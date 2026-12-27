@@ -33,7 +33,13 @@ Left for later:
 - [ ] Referenced pictures outside a shared subfolder listed before sharing (built in 0.1.0-beta3; owner test lp25)
 - [ ] Merge and deletions between members (deletions go to each member's trash), key rotation (built in 0.1.0-beta3; owner tests lp23, lp26)
 
-## 4. Locked folders and desktop bridge (beta4)
+## 4. Owner decisions after beta3 (beta4) — design section 11
+- [ ] Location data is removed from a photo when it is inserted (camera and gallery); the orientation is kept; the gallery original is not touched
+- [ ] "Stop sharing" for the group creator: the group stays, members keep their copies
+- [ ] The mass-delete stop asks only from 3 files up (and more than 20%)
+- [ ] pond-kit v0.4.0 merged into pond-kit main
+
+## 5. Locked folders and desktop bridge (beta5)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair

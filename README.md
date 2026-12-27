@@ -14,7 +14,7 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Groups of accounts with safety numbers, each able to share one folder of notes, end-to-end encrypted on the way.
 - English and French, light and dark.
 
-Locked folders (beta4) are planned: see [WORKPLAN.md](WORKPLAN.md).
+Locked folders (beta5) are planned: see [WORKPLAN.md](WORKPLAN.md).
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.

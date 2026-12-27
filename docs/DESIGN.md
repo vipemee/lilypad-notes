@@ -54,7 +54,7 @@ in strict mode, no network from the page. Web images load only on a tap.
   (`name (conflict date).md`) and listed in Conflicts.
 - Before a file is replaced, the previous version is kept (last 10 per note, 30 days).
 - Delete = move to `LilyPad/trash/` on the server, never a direct delete.
-- A sync that would remove more than 20% of the notes stops and asks.
+- A sync that would remove 3 files or more, and more than 20% of the notes, stops and asks.
 - The app never rewrites a note the user did not edit. Line endings and front matter are kept as found.
 - Development and first tests use a copy folder (`Notes-test`), not `Notes`. The folder is a setting.
 
@@ -132,3 +132,16 @@ Text is merged as in section 6; a deletion moves the file to each member's trash
 - Server behaviour for `If-Match` and `If-None-Match` on Murena.
 - Whether pins should follow Nextcloud favourites.
 - pond-kit's groups have not been run against a real Murena server yet (FrogTick tests ft6, ft21 to ft28).
+
+## 11. Decisions after beta3 (owner, 2026-12-27)
+
+1. A photo inserted from the camera or the gallery loses its location data (and its other descriptive data). Its
+   orientation stays right. The original in the gallery is not touched.
+2. The group creator can stop sharing a folder. The group stays and every member keeps their copy.
+3. A shared folder is received automatically.
+4. Many deletions in a shared folder are confirmed twice when both limits are reached: for the shared folder, and
+   for the notes folder.
+5. Previous versions are kept on the phone only.
+6. The mass-delete stop asks only from 3 files up, keeping the 20% rule.
+7. The pond-kit changes go to pond-kit main.
+
