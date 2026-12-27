@@ -46,7 +46,10 @@ Left for later:
 - [ ] Waits and tries again when the server asks (429, 503) or a read times out (built in 0.1.0-beta5; owner tests lp33, lp34)
 - [ ] Fewer requests for a shared folder; progress shown; failures written in the journal (status or kind, no names) (built in 0.1.0-beta5; owner tests lp33, lp34)
 
-## 6. Locked folders and desktop bridge (beta6)
+## 6. Send a recipe's ingredients to a list app (beta6)
+- [ ] Lines under an "Ingredients" / "Ingrédients" heading (sub-headings included) or the selected lines, all ticked, the unticked ones left out, shared as plain text (no server, no servings scaling)
+
+## 7. Locked folders and desktop bridge (beta7)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair

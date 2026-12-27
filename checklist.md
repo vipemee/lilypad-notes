@@ -58,6 +58,13 @@ It has never run on a phone nor against a real Murena server. Install it on both
 - [ ] **lp34** Check that the notes are also on the invited account in Murena Drive (folder `Notes-test`).
 - [ ] **lp35** If it still stops: save the journal of both phones, and note the message and the counts shown.
 
+## Try the sixth beta (0.1.0-beta6): ingredients
+
+With FrogTick 0.1.0-beta12 installed.
+
+- [ ] **lp36** In a recipe with an "Ingrédients" heading (and sub-headings), menu "Envoyer les ingrédients", untick two, send to FrogTick: choose a new list, then send again to the same list. Quantities are in the quantity field and nothing is listed twice.
+- [ ] **lp37** In the editor, select a few lines and send them.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

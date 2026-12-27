@@ -32,6 +32,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Editing
 import io.github.vipemee.lilypad.core.History
 import io.github.vipemee.lilypad.core.Journal
+import io.github.vipemee.lilypad.core.Ingredients
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Photos
 import io.github.vipemee.pond.ui.button
@@ -205,6 +206,7 @@ class EditActivity : AppCompatActivity() {
         if (opened == null) return false
         add(UNDO, R.string.undo, R.drawable.ic_undo, history.canUndo)
         add(REDO, R.string.redo, R.drawable.ic_redo, history.canRedo)
+        menu.add(Menu.NONE, INGREDIENTS, Menu.NONE, R.string.send_ingredients)
         return true
     }
 
@@ -212,9 +214,25 @@ class EditActivity : AppCompatActivity() {
         when (item.itemId) {
             UNDO -> history.undo()?.let { replay(it) }
             REDO -> history.redo()?.let { replay(it) }
+            INGREDIENTS -> ingredients()
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    /** The selected lines, whole; without a selection, those under the "Ingredients" heading. */
+    private fun ingredients() {
+        val text = field.text.toString()
+        val from = minOf(field.selectionStart, field.selectionEnd)
+        val to = maxOf(field.selectionStart, field.selectionEnd)
+        val lines = if (from in 0 until to) {
+            val start = text.lastIndexOf('\n', from - 1) + 1
+            val end = text.indexOf('\n', to - 1).let { if (it < 0) text.length else it }
+            Ingredients.selected(text.substring(start, end))
+        } else {
+            Ingredients.of(text)
+        }
+        sendIngredients(lines, Paths.name(path).substringBeforeLast('.'))
     }
 
     private fun replay(edit: History.Edit) {
@@ -349,6 +367,7 @@ class EditActivity : AppCompatActivity() {
     companion object {
         private const val PATH = "path"
         private const val CAMERA = "camera"
+        private const val INGREDIENTS = 3
         private const val UNDO = 1
         private const val REDO = 2
 

@@ -1,5 +1,6 @@
 package io.github.vipemee.lilypad
 
+import io.github.vipemee.lilypad.core.Ingredients
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -308,6 +309,7 @@ class ReadActivity : AppCompatActivity() {
         menu.add(Menu.NONE, MOVE, Menu.NONE, R.string.move_to)
         menu.add(Menu.NONE, DELETE, Menu.NONE, R.string.delete)
         menu.add(Menu.NONE, VERSIONS, Menu.NONE, R.string.versions)
+        menu.add(Menu.NONE, INGREDIENTS, Menu.NONE, R.string.send_ingredients)
         menu.add(Menu.NONE, FOLD, Menu.NONE, R.string.fold_all)
         menu.add(Menu.NONE, UNFOLD, Menu.NONE, R.string.unfold_all)
         menu.add(Menu.NONE, PIN, Menu.NONE, R.string.pin).setCheckable(true).isChecked = path in marks.pins
@@ -328,6 +330,7 @@ class ReadActivity : AppCompatActivity() {
             RENAME -> renameNote(path) { reopen(it) }
             MOVE -> moveNote(path) { reopen(it) }
             DELETE -> deleteNote(path) { finish() }
+            INGREDIENTS -> sendIngredients(Ingredients.of(library.text(path).orEmpty()), Paths.name(path).substringBeforeLast('.'))
             VERSIONS -> startActivity(ListActivity.intent(this, ListActivity.What.VERSIONS, path))
             PIN -> {
                 marks.pin(path, path !in marks.pins)
@@ -371,6 +374,7 @@ class ReadActivity : AppCompatActivity() {
     companion object {
         const val PATH = "path"
         const val WORDS = "words"
+        private const val INGREDIENTS = 11
         private const val FIND = 1
         private const val OUTLINE = 2
         private const val FOLD = 3

@@ -199,4 +199,7 @@
     <string name="syncing_count">Syncing… %1$d/%2$d</string>
     <string name="share_progress">Shared folder: %1$d/%2$d</string>
     <string name="share_incomplete">Shared folder: %1$d file(s) not exchanged yet. Pull down to go on.</string>
+    <string name="send_ingredients">Send ingredients</string>
+    <string name="send">Send</string>
+    <string name="no_ingredients">No lines found: put them under an \"Ingredients\" heading, or select them in the editor.</string>
 </resources>

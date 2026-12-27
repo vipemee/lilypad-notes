@@ -1,5 +1,12 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta6 (2026-12-27, send a recipe's ingredients)
+
+- "Send ingredients" in a note's menu: the lines under an "Ingredients" (or "Ingrédients") heading, sub-headings included, all ticked. Untick what you have and send the rest to FrogTick (0.1.0-beta12 or later) or any app.
+- In the editor, the same takes the selected lines when there is a selection.
+- Plain Android sharing: nothing goes through a server. Quantities are not changed for another number of people.
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta5 (2026-12-27, shared folders that stopped half way)
 
 **Install it over the version you have, on every phone. Do not uninstall first: what is waiting to be sent is kept and goes out.**
