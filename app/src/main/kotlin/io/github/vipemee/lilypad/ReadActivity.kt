@@ -1,0 +1,338 @@
+package io.github.vipemee.lilypad
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.vipemee.lilypad.core.Note
+import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.pond.ui.button
+import io.github.vipemee.pond.ui.color
+import io.github.vipemee.pond.ui.dp
+import io.github.vipemee.pond.ui.input
+import io.github.vipemee.pond.ui.label
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import io.github.vipemee.pond.R as PondR
+
+/** The rendered note. It is only read: nothing on this screen changes a file. */
+class ReadActivity : AppCompatActivity() {
+    private lateinit var path: String
+    private lateinit var web: WebView
+    private lateinit var page: ReaderPage
+    private lateinit var findBar: LinearLayout
+    private lateinit var findField: EditText
+    private lateinit var position: TextView
+    private var loaded = false
+    /** The version of the note shown. */
+    private var shown: String? = null
+    private val onChange: () -> Unit = { if (loaded && library.items[path]?.have != shown) renderNote(emptyList()) }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        path = intent.getStringExtra(PATH).orEmpty()
+        if (!library.isFile(path)) return finish()
+        page = ReaderPage(applicationContext, library, Paths.parent(path))
+        marks.opened(path, System.currentTimeMillis())
+
+        findField = input(getString(R.string.find_hint), "", InputType.TYPE_CLASS_TEXT)
+        position = label("", muted = true, size = 13f).apply { setPadding(dp(8), 0, dp(8), 0) }
+        findBar = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), 0)
+            setBackgroundColor(color(PondR.color.hm_surface))
+            addView(findField, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(position)
+            fun small(text: String, description: Int, action: () -> Unit) {
+                val button = button(text, outlined = true, onClick = action)
+                button.contentDescription = getString(description)
+                button.minWidth = 0
+                button.minimumWidth = 0
+                button.setPadding(0, 0, 0, 0)
+                addView(button, LinearLayout.LayoutParams(dp(48), -2))
+            }
+            small("\u2191", R.string.previous) { web.evaluateJavascript("LilyPad.step(-1)", null) }
+            small("\u2193", R.string.next) { web.evaluateJavascript("LilyPad.step(1)", null) }
+            small("\u2715", R.string.close) { closeFind() }
+            visibility = View.GONE
+        }
+        findField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable) {
+                if (!findField.hasFocus()) return
+                val words = JSONArray().put(s.toString())
+                web.evaluateJavascript("LilyPad.find($words, false); LilyPad.step(1)", null)
+            }
+        })
+
+        web = WebView(this)
+        secure(web.settings)
+        web.webViewClient = client
+        web.webChromeClient = object : WebChromeClient() {
+            // The page puts the position of the match there: it has no other way to tell the app.
+            override fun onReceivedTitle(view: WebView, title: String?) {
+                if (title != null && title.matches(Regex("\\d+/\\d+"))) position.text = title
+            }
+        }
+        frame(
+            Paths.title(path), true,
+            findBar to LinearLayout.LayoutParams(-1, -2),
+            web to LinearLayout.LayoutParams(-1, 0, 1f),
+        ).setNavigationOnClickListener { finish() }
+        web.loadUrl(ReaderPage.URL)
+    }
+
+    /** JavaScript for the app's own scripts only (the page's policy); no access to files, none to the app. */
+    private fun secure(settings: WebSettings) {
+        settings.javaScriptEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        settings.domStorageEnabled = false
+        settings.setGeolocationEnabled(false)
+        settings.javaScriptCanOpenWindowsAutomatically = false
+        settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        settings.textZoom = (resources.configuration.fontScale * 100).toInt()
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
+    }
+
+    private val client = object : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = page.respond(request.url)
+
+        // The view never leaves its page: a link is opened by the app.
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            open(request.url)
+            return true
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (url != ReaderPage.URL || loaded) return
+            loaded = true
+            val words = intent.getStringArrayExtra(WORDS)?.toList().orEmpty()
+            if (words.isNotEmpty()) findBar.visibility = View.VISIBLE
+            renderNote(words)
+        }
+    }
+
+    private fun renderNote(words: List<String>) {
+        val text = library.text(path)
+        shown = library.items[path]?.have
+        val body = text?.let { Note.parse(it).body } ?: getString(R.string.not_downloaded)
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val data = JSONObject()
+            .put("body", body)
+            .put("dark", dark)
+            .put("words", JSONArray(words))
+            .put("labels", JSONObject().put("broken", getString(R.string.missing_file)).put("web", getString(R.string.show_web_image)))
+        web.evaluateJavascript("LilyPad.render($data)", null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::web.isInitialized) library.listen(onChange)
+    }
+
+    override fun onPause() {
+        library.unlisten(onChange)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (::web.isInitialized) {
+            (web.parent as? LinearLayout)?.removeView(web)
+            web.destroy()
+        }
+        super.onDestroy()
+    }
+
+    // ── links ─────────────────────────────────────────────────────────────
+
+    /** A link tapped in the page. */
+    internal fun open(url: Uri) {
+        if (url.host != ReaderPage.HOST) return external(url)
+        when (url.path) {
+            "/link" -> {
+                val wiki = url.getQueryParameter("w")
+                val link = url.getQueryParameter("h")
+                if (wiki != null) {
+                    show(page.resolveWiki(wiki), wiki)
+                } else if (link != null) {
+                    if (Paths.isExternal(link) || link.startsWith("//")) external(Uri.parse(if (link.startsWith("//")) "https:$link" else link))
+                    else show(page.resolve(link), Paths.percentDecode(link))
+                }
+            }
+            "/webimage" -> url.getQueryParameter("u")?.let { webImage(it) }
+        }
+    }
+
+    private fun show(target: String?, name: String) {
+        when {
+            target == null -> toast(getString(R.string.missing_file) + ": " + name)
+            Paths.isNote(target) -> startActivity(intent(this, target))
+            else -> attachment(target)
+        }
+    }
+
+    /** Asked first: the address of a link can differ from its text. */
+    private fun external(url: Uri) {
+        if (url.scheme?.lowercase() !in listOf("http", "https", "mailto")) return toast(getString(R.string.link_refused))
+        MaterialAlertDialogBuilder(this).setTitle(R.string.open_link).setMessage(url.toString())
+            .setPositiveButton(R.string.open) { _, _ -> start(Intent(Intent.ACTION_VIEW, url)) }
+            .setNegativeButton(PondR.string.pond_cancel, null).show()
+    }
+
+    private fun start(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure { toast(getString(R.string.no_app)) }
+    }
+
+    private fun attachment(target: String) {
+        toast(getString(PondR.string.pond_working))
+        thread {
+            val copy = runCatching {
+                library.fetch(target)?.let { source ->
+                    val dir = File(cacheDir, "open").apply { mkdirs() }
+                    source.copyTo(File(dir, Paths.name(target)), overwrite = true)
+                }
+            }.getOrNull()
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (copy == null) return@runOnUiThread toast(getString(R.string.not_downloaded))
+                val uri = FileProvider.getUriForFile(this, "$packageName.files", copy)
+                start(Intent(Intent.ACTION_VIEW).setDataAndType(uri, ReaderPage.type(target)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }
+        }
+    }
+
+    /** Fetched because the user asked: without the account, and only an image over HTTPS. */
+    private fun webImage(address: String) {
+        val secure = if (address.startsWith("//")) "https:$address" else address
+        if (!secure.startsWith("https://", ignoreCase = true)) return toast(getString(R.string.web_image_http))
+        val max = Setting.MAX_FILE_MB.get(this) * 1024L * 1024
+        val timeout = Setting.HTTP_TIMEOUT_S.get(this).toLong()
+        thread {
+            val result = runCatching {
+                val client = OkHttpClient.Builder().followSslRedirects(false).callTimeout(timeout, TimeUnit.SECONDS).build()
+                client.newCall(Request.Builder().url(secure).build()).execute().use { response ->
+                    val type = response.body?.contentType()
+                    if (!response.isSuccessful || type?.type != "image") throw IOException("not an image")
+                    val source = response.body!!.source()
+                    if (source.request(max + 1)) throw IOException("too large")
+                    "${type.type}/${type.subtype}" to source.readByteArray()
+                }
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                result.onSuccess { (type, data) ->
+                    val key = Integer.toHexString(address.hashCode())
+                    page.add(key, type, data)
+                    web.evaluateJavascript("LilyPad.webImage(${JSONObject.quote(address)}, '$key')", null)
+                }.onFailure { toast(getString(R.string.web_image_failed)) }
+            }
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    // ── menu ──────────────────────────────────────────────────────────────
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        fun shown(id: Int, title: Int, icon: Int) = menu.add(Menu.NONE, id, Menu.NONE, title).apply {
+            setIcon(icon)
+            this.icon?.setTint(color(PondR.color.hm_on_topbar))
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        }
+        shown(FIND, R.string.find_in_note, R.drawable.ic_search)
+        shown(OUTLINE, R.string.outline, R.drawable.ic_outline)
+        menu.add(Menu.NONE, FOLD, Menu.NONE, R.string.fold_all)
+        menu.add(Menu.NONE, UNFOLD, Menu.NONE, R.string.unfold_all)
+        menu.add(Menu.NONE, PIN, Menu.NONE, R.string.pin).setCheckable(true).isChecked = path in marks.pins
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            FIND -> {
+                findBar.visibility = View.VISIBLE
+                findField.requestFocus()
+                getSystemService(InputMethodManager::class.java).showSoftInput(findField, 0)
+            }
+            OUTLINE -> outline()
+            FOLD -> web.evaluateJavascript("LilyPad.foldAll(true)", null)
+            UNFOLD -> web.evaluateJavascript("LilyPad.foldAll(false)", null)
+            PIN -> {
+                marks.pin(path, path !in marks.pins)
+                item.isChecked = path in marks.pins
+            }
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    private fun closeFind() {
+        findBar.visibility = View.GONE
+        findField.clearFocus()
+        findField.setText("")
+        position.text = ""
+        web.evaluateJavascript("LilyPad.clearFind()", null)
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(findField.windowToken, 0)
+    }
+
+    private fun outline() {
+        web.evaluateJavascript("LilyPad.outline()") { answer ->
+            val headings = runCatching { JSONArray(answer) }.getOrNull()
+            if (headings == null || headings.length() == 0) {
+                toast(getString(R.string.no_heading))
+                return@evaluateJavascript
+            }
+            val names = Array(headings.length()) { i ->
+                headings.getJSONObject(i).let { "\u2003".repeat(it.getInt("level") - 1) + it.getString("text") }
+            }
+            MaterialAlertDialogBuilder(this).setTitle(R.string.outline)
+                .setItems(names) { _, i -> web.evaluateJavascript("LilyPad.goHeading($i)", null) }.show()
+        }
+    }
+
+    companion object {
+        const val PATH = "path"
+        const val WORDS = "words"
+        private const val FIND = 1
+        private const val OUTLINE = 2
+        private const val FOLD = 3
+        private const val UNFOLD = 4
+        private const val PIN = 5
+
+        fun intent(context: Context, path: String, words: List<String> = emptyList()): Intent =
+            Intent(context, ReadActivity::class.java).putExtra(PATH, path).putExtra(WORDS, words.toTypedArray())
+    }
+}

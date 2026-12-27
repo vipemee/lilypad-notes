@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strict TLS policy:
+     - no cleartext traffic (credentials never transit over HTTP)
+     - only system certificate authorities are trusted
+       (no user CA, no self-signed CA) -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,183 @@
+package io.github.vipemee.lilypad.core
+
+import org.json.JSONObject
+import java.io.IOException
+
+/** A file or folder as the server lists it. [modified] in milliseconds, 0 when unknown. */
+class Remote(val name: String, val tag: String, val isFolder: Boolean, val modified: Long)
+
+/**
+ * The server's notes folder. It can only be read: there is no way here to change anything on the server.
+ * Paths are relative to the notes folder.
+ */
+interface NotesSource {
+    /** Direct children; empty when the folder does not exist. */
+    fun list(folder: String): List<Remote>
+    fun get(path: String): ByteArray
+}
+
+/** The file is bigger than the app accepts: it is left out, and asked again when it changes. */
+class TooLarge : IOException("file too large")
+
+/** The copy of the notes folder in the app's private storage. */
+interface Mirror {
+    fun write(path: String, data: ByteArray)
+    fun delete(path: String)
+    fun exists(path: String): Boolean
+}
+
+/** What is known of one file or folder of the server. */
+data class Item(
+    val path: String,
+    val isFolder: Boolean,
+    val tag: String,
+    val modified: Long,
+    /** The server date when the app saw the file first. */
+    val created: Long,
+    /** The version of the content in the mirror; null when there is none. */
+    val have: String? = null,
+)
+
+/** Saved between runs as one JSON text. */
+class SyncState(val items: MutableMap<String, Item> = LinkedHashMap()) {
+    fun toJson(): String {
+        val o = JSONObject()
+        items.values.forEach { i ->
+            val j = JSONObject().put("t", i.tag).put("m", i.modified).put("c", i.created)
+            if (i.isFolder) j.put("d", true)
+            i.have?.let { j.put("h", it) }
+            o.put(i.path, j)
+        }
+        return o.toString()
+    }
+
+    companion object {
+        fun fromJson(text: String): SyncState {
+            val o = JSONObject(text)
+            val state = SyncState()
+            o.keys().forEach { path ->
+                val j = o.getJSONObject(path)
+                state.items[path] = Item(
+                    path, j.optBoolean("d"), j.getString("t"), j.getLong("m"), j.getLong("c"),
+                    if (j.has("h")) j.getString("h") else null,
+                )
+            }
+            return state
+        }
+    }
+}
+
+class SyncResult(
+    /** Files written to the mirror. */
+    val written: List<String>,
+    /** Files no longer on the server, removed from the mirror. */
+    val removed: List<String>,
+    /** Files that could not be read this time. */
+    val failed: Int,
+    val tooLarge: Int,
+    /** The server showed nothing at all while the phone has notes: nothing was removed. */
+    val emptyRemote: Boolean,
+)
+
+class Cancelled : IOException("cancelled")
+
+/**
+ * One-way sync, server to phone. Folder version tags change with anything below them, so an unchanged folder
+ * is not listed again unless [full]. [state] is only changed, and [save]d, once the whole tree was listed:
+ * a failed or interrupted listing changes nothing.
+ */
+class Sync(
+    private val source: NotesSource,
+    private val mirror: Mirror,
+    private val state: SyncState,
+    /** Whether a file that is not a note is kept for offline reading now. Notes always are. */
+    private val wanted: (String) -> Boolean,
+    private val save: (SyncState) -> Unit,
+    /** Checked before each step. */
+    private val cancelled: () -> Boolean = { false },
+    private val maxDepth: Int = 32,
+) {
+    private fun check() {
+        if (cancelled()) throw Cancelled()
+    }
+
+    fun run(full: Boolean = false): SyncResult {
+        val listed = LinkedHashMap<String, Item>()
+        val children = state.items.values.groupBy { Paths.parent(it.path) }
+
+        fun reuse(folder: String) {
+            for (item in children[folder].orEmpty()) {
+                listed[item.path] = item
+                if (item.isFolder) reuse(item.path)
+            }
+        }
+
+        fun walk(folder: String, depth: Int) {
+            check()
+            for (r in source.list(folder)) {
+                if (!Paths.isSafeName(r.name) || Paths.isHidden(r.name)) continue
+                val path = Paths.join(folder, r.name)
+                val old = state.items[path]?.takeIf { it.isFolder == r.isFolder }
+                val item = Item(
+                    path, r.isFolder, r.tag, r.modified,
+                    created = old?.created ?: r.modified,
+                    have = old?.have,
+                )
+                listed[path] = item
+                if (r.isFolder && depth < maxDepth) {
+                    if (!full && old != null && r.tag.isNotEmpty() && old.tag == r.tag) reuse(path) else walk(path, depth + 1)
+                }
+            }
+        }
+        walk("", 0)
+
+        if (listed.isEmpty() && state.items.values.any { !it.isFolder }) {
+            return SyncResult(emptyList(), emptyList(), 0, 0, emptyRemote = true)
+        }
+
+        check()
+        val removed = state.items.values.filter { !it.isFolder && listed[it.path]?.isFolder != false }.map { it.path }
+        removed.forEach { mirror.delete(it) }
+        state.items.clear()
+        state.items.putAll(listed)
+        save(state)
+
+        val written = ArrayList<String>()
+        var failed = 0
+        var tooLarge = 0
+        var sinceSave = 0
+        // Notes first: they are what an interrupted first sync should leave behind.
+        val missing = state.items.values
+            .filter { !it.isFolder && (it.have != it.tag || !mirror.exists(it.path)) && (Paths.isNote(it.path) || wanted(it.path)) }
+            .sortedBy { !Paths.isNote(it.path) }
+        try {
+            for (item in missing) {
+                check()
+                try {
+                    val data = source.get(item.path)
+                    check()
+                    mirror.write(item.path, data)
+                    state.items[item.path] = item.copy(have = item.tag)
+                    written.add(item.path)
+                } catch (e: Cancelled) {
+                    throw e
+                } catch (e: TooLarge) {
+                    tooLarge++
+                } catch (e: IOException) {
+                    failed++
+                    // Several failures and nothing read: the network is gone, not one file.
+                    if (written.isEmpty() && failed >= 3) throw e
+                } catch (e: SecurityException) {
+                    failed++
+                }
+                if (++sinceSave >= 50) {
+                    save(state)
+                    sinceSave = 0
+                }
+            }
+        } finally {
+            if (!cancelled()) save(state)
+        }
+        return SyncResult(written, removed, failed, tooLarge, emptyRemote = false)
+    }
+}

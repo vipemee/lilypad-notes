@@ -1,17 +1,22 @@
 # LilyPad Notes — workplan
 
-Design: `docs/DESIGN.md` (draft, awaiting owner approval). Nothing below starts before approval.
+Design: `docs/DESIGN.md` (approved by the owner). Device items are ticked only after the owner confirms them (`checklist.md`).
 Each phase ends with a published beta and owner tests in `checklist.md`.
 
 ## 0. Setup
-- [ ] Repo, `:core` + `:app`, CI, release signing key, AGENTS.md (same working process as the sibling apps)
+- [x] Repo, `:core` + `:app`, CI, release signing key, AGENTS.md (same working process as the sibling apps) (0.1.0-beta1)
 
 ## 1. Read (beta1) — the app writes nothing to the server
-- [ ] pond-kit: second own folder, server date in listings
-- [ ] Sign in, one-way sync of the notes folder
-- [ ] Folders and cards, compact view, pins (local), sorting
-- [ ] Read view: tables, code, checkboxes (display), math, Mermaid, links, outline, folding, images
-- [ ] Search: ranked, extracts, typo tolerance, match jumping
+- [x] pond-kit: second own folder, server date in listings (pond-kit v0.3.1, unit tested)
+- [ ] Sign in, one-way sync of the notes folder (built in 0.1.0-beta1; owner tests lp3, lp8, lp9)
+- [ ] Folders and cards, compact view, pins (local), sorting (built in 0.1.0-beta1; owner test lp6)
+- [ ] Read view: tables, code, checkboxes (display), math, Mermaid, links, outline, folding, images (built in 0.1.0-beta1; owner tests lp4, lp7)
+- [ ] Search: ranked, extracts, typo tolerance, match jumping (built in 0.1.0-beta1; owner test lp5)
+
+Left for later, not in beta1:
+- [ ] Conflicts screen, with the sync client's "conflicted copy" files (with phase 2)
+- [ ] Sync in the background (beta1 syncs on opening and on pull)
+- [ ] Footnotes and Obsidian callouts in the read view (shown as plain text / quotes)
 
 ## 2. Write (beta2) — on `Notes-test` first
 - [ ] pond-kit: conditional put, move

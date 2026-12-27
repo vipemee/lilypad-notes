@@ -1,0 +1,390 @@
+package io.github.vipemee.lilypad
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.TextUtils
+import android.text.format.DateUtils
+import android.text.style.StyleSpan
+import android.util.LruCache
+import android.view.Gravity
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.vipemee.lilypad.core.Card
+import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.lilypad.core.Sort
+import io.github.vipemee.lilypad.core.Sorting
+import io.github.vipemee.pond.pond
+import io.github.vipemee.pond.ui.LoginActivity
+import io.github.vipemee.pond.ui.button
+import io.github.vipemee.pond.ui.color
+import io.github.vipemee.pond.ui.dp
+import io.github.vipemee.pond.ui.label
+import java.util.concurrent.Executors
+import io.github.vipemee.pond.R as PondR
+
+/** The dark top bar above [content], clear of the system bars and the keyboard. */
+fun AppCompatActivity.frame(title: String, back: Boolean, vararg content: Pair<View, LinearLayout.LayoutParams>): Toolbar {
+    val bar = Toolbar(this)
+    bar.setBackgroundColor(color(PondR.color.hm_topbar))
+    bar.setTitleTextColor(color(PondR.color.hm_on_topbar))
+    setSupportActionBar(bar)
+    supportActionBar?.title = title
+    supportActionBar?.setDisplayHomeAsUpEnabled(back)
+    bar.navigationIcon?.setTint(color(PondR.color.hm_on_topbar))
+    bar.overflowIcon?.mutate()?.setTint(color(PondR.color.hm_on_topbar))
+    val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    root.addView(bar, LinearLayout.LayoutParams(-1, -2))
+    content.forEach { (view, params) -> root.addView(view, params) }
+    ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+        v.setPadding(i.left, i.top, i.right, i.bottom)
+        WindowInsetsCompat.CONSUMED
+    }
+    setContentView(root)
+    return bar
+}
+
+fun Context.cardBackground() = GradientDrawable().apply {
+    setColor(color(PondR.color.hm_surface))
+    setStroke(dp(1), color(PondR.color.hm_outline))
+    cornerRadius = dp(10).toFloat()
+}
+
+/** A list of views built as they scroll into sight. */
+class Rows : RecyclerView.Adapter<Rows.Holder>() {
+    class Holder(val frame: ViewGroup) : RecyclerView.ViewHolder(frame)
+
+    var rows: List<() -> View> = emptyList()
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
+
+    override fun getItemCount() = rows.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(
+        LinearLayout(parent.context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = RecyclerView.LayoutParams(-1, -2)
+            setPadding(context.dp(12), context.dp(4), context.dp(12), context.dp(4))
+        },
+    )
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        holder.frame.removeAllViews()
+        holder.frame.addView(rows[position](), LinearLayout.LayoutParams(-1, -2))
+    }
+}
+
+/** The notes screen: breadcrumb, folders first, then cards. */
+class MainActivity : AppCompatActivity() {
+    private var folder = ""
+    private lateinit var crumbs: LinearLayout
+    private lateinit var crumbsScroll: HorizontalScrollView
+    private lateinit var status: TextView
+    private lateinit var puller: SwipeRefreshLayout
+    internal val adapter = Rows()
+    private val onChange: () -> Unit = { render() }
+
+    private val images = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val decoder = Executors.newSingleThreadExecutor()
+
+    private val up = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = open(Paths.parent(folder))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        folder = savedInstanceState?.getString(FOLDER).orEmpty()
+        crumbs = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(12), 0)
+        }
+        crumbsScroll = HorizontalScrollView(this).apply { addView(crumbs) }
+        status = label("", muted = true, size = 13f).apply { setPadding(dp(16), dp(4), dp(16), dp(4)) }
+        val list = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(context)
+            adapter = this@MainActivity.adapter
+        }
+        puller = SwipeRefreshLayout(this).apply {
+            setColorSchemeColors(color(PondR.color.hm_primary))
+            addView(list, ViewGroup.LayoutParams(-1, -1))
+            setOnRefreshListener { if (pond.account == null) isRefreshing = false else library.sync(full = true) { isRefreshing = false } }
+        }
+        frame(
+            getString(R.string.app_name), false,
+            crumbsScroll to LinearLayout.LayoutParams(-1, -2),
+            status to LinearLayout.LayoutParams(-1, -2),
+            puller to LinearLayout.LayoutParams(-1, 0, 1f),
+        )
+        onBackPressedDispatcher.addCallback(this, up)
+        if (savedInstanceState == null && !TourActivity.shown(this)) startActivity(Intent(this, TourActivity::class.java))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(FOLDER, folder)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        library.listen(onChange)
+        if (pond.account != null) {
+            library.accountChanged()
+            val every = Setting.AUTO_SYNC_MIN.get(this)
+            val age = System.currentTimeMillis() - library.syncedAt
+            if (!library.syncing && (library.syncedAt == 0L || age >= every * 60_000L)) library.sync()
+        }
+        render()
+    }
+
+    override fun onPause() {
+        library.unlisten(onChange)
+        puller.isRefreshing = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        decoder.shutdownNow()
+        super.onDestroy()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        fun add(id: Int, title: Int, icon: Int) = menu.add(Menu.NONE, id, Menu.NONE, title).apply {
+            setIcon(icon)
+            this.icon?.setTint(color(PondR.color.hm_on_topbar))
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        }
+        add(SEARCH, R.string.search, R.drawable.ic_search)
+        add(SORT, R.string.sort, R.drawable.ic_sort)
+        menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact
+        menu.add(Menu.NONE, SYNC, Menu.NONE, R.string.sync_now)
+        menu.add(Menu.NONE, SETTINGS, Menu.NONE, R.string.settings)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            SEARCH -> startActivity(Intent(this, SearchActivity::class.java))
+            SORT -> chooseSort()
+            COMPACT -> {
+                marks.compact = !marks.compact
+                item.isChecked = marks.compact
+                render()
+            }
+            SYNC -> library.sync(full = true)
+            SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    private fun chooseSort() {
+        val names = arrayOf(getString(R.string.sort_modified), getString(R.string.sort_title), getString(R.string.sort_created), getString(R.string.sort_opened))
+        MaterialAlertDialogBuilder(this).setTitle(R.string.sort)
+            .setSingleChoiceItems(names, marks.sort(folder).ordinal) { dialog, i ->
+                marks.sort(folder, Sort.entries[i])
+                dialog.dismiss()
+                render()
+            }.show()
+    }
+
+    private fun open(path: String) {
+        folder = path
+        render()
+    }
+
+    private fun render() {
+        val signedIn = pond.account != null
+        // A folder removed by a sync, or another account: back to what is there.
+        while (folder.isNotEmpty() && library.items[folder]?.isFolder != true) folder = Paths.parent(folder)
+        up.isEnabled = folder.isNotEmpty()
+        renderCrumbs()
+
+        val notes = if (signedIn) library.index.notes(folder) else emptyList()
+        val folders = if (signedIn) library.folders(folder).sortedWith(compareBy(Sorting.TITLES) { Paths.name(it.first) }) else emptyList()
+        val message = when {
+            !signedIn -> null
+            library.syncing -> getString(R.string.syncing)
+            else -> library.problem
+        }
+        status.text = message.orEmpty()
+        status.visibility = if (message == null) View.GONE else View.VISIBLE
+
+        val rows = ArrayList<() -> View>()
+        if (!signedIn) {
+            rows.add { label(getString(R.string.signed_out_text)) }
+            rows.add { button(getString(PondR.string.pond_sign_in)) { LoginActivity.ask(this) } }
+            rows.add { button(getString(R.string.tour_name), outlined = true) { startActivity(Intent(this, TourActivity::class.java)) } }
+        } else {
+            folders.forEach { (path, count) -> rows.add { folderRow(path, count) } }
+            val opened = marks.opened()
+            val pins = marks.pins
+            val byPath = notes.associateBy { it.path }
+            Sorting.sort(notes.map { Card(it.path, it.title, it.modified, it.created, opened[it.path] ?: 0) }, marks.sort(folder), pins)
+                .forEach { card -> rows.add { noteRow(byPath.getValue(card.path), card.path in pins) } }
+            if (notes.isEmpty() && folders.isEmpty() && !library.syncing) {
+                rows.add { label(getString(if (folder.isEmpty()) R.string.empty_root else R.string.empty_folder, Prefs.folder(this)), muted = true) }
+                if (folder.isEmpty()) rows.add { button(getString(R.string.change_folder), outlined = true) { startActivity(Intent(this, SettingsActivity::class.java)) } }
+            }
+        }
+        adapter.rows = rows
+    }
+
+    private fun renderCrumbs() {
+        crumbs.removeAllViews()
+        crumbsScroll.visibility = if (folder.isEmpty()) View.GONE else View.VISIBLE
+        if (folder.isEmpty()) return
+        val parts = folder.split('/')
+        val path = listOf("") + parts.indices.map { parts.take(it + 1).joinToString("/") }
+        path.forEachIndexed { i, p ->
+            if (i > 0) crumbs.addView(label("\u203A", muted = true))
+            val name = if (p.isEmpty()) Prefs.folder(this) else Paths.name(p)
+            crumbs.addView(
+                label(name, muted = i == path.lastIndex).apply {
+                    setPadding(dp(8), dp(12), dp(8), dp(12))
+                    if (i < path.lastIndex) {
+                        setTextColor(color(PondR.color.hm_primary))
+                        setOnClickListener { open(p) }
+                    }
+                },
+            )
+        }
+        crumbsScroll.post { crumbsScroll.fullScroll(View.FOCUS_RIGHT) }
+    }
+
+    private fun folderRow(path: String, notes: Int): View = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(52)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = cardBackground()
+        addView(
+            ImageView(context).apply {
+                setImageResource(R.drawable.ic_folder)
+                setColorFilter(color(PondR.color.hm_primary))
+            },
+            LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) },
+        )
+        addView(label(Paths.name(path)), LinearLayout.LayoutParams(0, -2, 1f))
+        addView(label(notes.toString(), muted = true, size = 13f))
+        setOnClickListener { open(path) }
+    }
+
+    private fun noteRow(note: NoteRow, pinned: Boolean): View = LinearLayout(this).apply {
+        val compact = marks.compact
+        orientation = LinearLayout.HORIZONTAL
+        minimumHeight = dp(48)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = cardBackground()
+        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(
+            label(note.title).apply {
+                setTypeface(typeface, Typeface.BOLD)
+                if (pinned) {
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_pin, 0, 0, 0)
+                    compoundDrawablePadding = dp(6)
+                    compoundDrawablesRelative[0]?.mutate()?.setTint(color(PondR.color.hm_primary))
+                    contentDescription = getString(R.string.pinned_note, note.title)
+                }
+            },
+        )
+        if (!compact) {
+            val excerpt = SpannableStringBuilder()
+            // The first line often repeats the title.
+            note.excerpt.dropWhile { it.heading && it.text.equals(note.title, ignoreCase = true) }.forEach { line ->
+                if (excerpt.isNotEmpty()) excerpt.append('\n')
+                val from = excerpt.length
+                excerpt.append(line.text)
+                if (line.heading) excerpt.setSpan(StyleSpan(Typeface.BOLD), from, excerpt.length, 0)
+            }
+            if (excerpt.isNotEmpty()) {
+                texts.addView(
+                    label(excerpt, muted = true, size = 13f).apply {
+                        maxLines = Setting.EXCERPT_LINES.get(context)
+                        ellipsize = TextUtils.TruncateAt.END
+                    },
+                )
+            }
+        }
+        texts.addView(
+            label(
+                DateUtils.formatDateTime(
+                    context, if (marks.sort(folder) == Sort.CREATED) note.created else note.modified,
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+                ),
+                muted = true, size = 12f,
+            ),
+        )
+        addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        if (!compact) thumbnail(note)?.let { addView(it, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(8) }) }
+        setOnClickListener { startActivity(ReadActivity.intent(context, note.path)) }
+        setOnLongClickListener {
+            val choice = getString(if (pinned) R.string.unpin else R.string.pin)
+            MaterialAlertDialogBuilder(context).setTitle(note.title).setItems(arrayOf(choice)) { _, _ ->
+                marks.pin(note.path, !pinned)
+                render()
+            }.show()
+            true
+        }
+    }
+
+    /** From the copy on the phone only: a list asks nothing from the network. */
+    private fun thumbnail(note: NoteRow): ImageView? {
+        val link = note.image ?: return null
+        val folder = Paths.parent(note.path)
+        val path = Paths.candidates(folder, link).firstOrNull { library.isFile(it) }
+            ?: Paths.wiki(folder, link, library.files()) ?: return null
+        val file = library.stored(path) ?: return null
+        val view = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        val key = "${file.path} ${file.lastModified()}"
+        images.get(key)?.let {
+            view.setImageBitmap(it)
+            return view
+        }
+        val size = dp(64)
+        decoder.execute {
+            val bitmap = runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, bounds)
+                var sample = 1
+                while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
+                BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            }.getOrNull() ?: return@execute
+            images.put(key, bitmap)
+            view.post { view.setImageBitmap(bitmap) }
+        }
+        return view
+    }
+
+    private companion object {
+        const val FOLDER = "folder"
+        const val SEARCH = 1
+        const val SORT = 2
+        const val COMPACT = 3
+        const val SYNC = 4
+        const val SETTINGS = 5
+    }
+}

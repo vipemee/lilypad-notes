@@ -1,0 +1,36 @@
+/* Pond colours, as in pond-kit's values/colors.xml and values-night. */
+:root { --bg: #EEF3EA; --ink: #223A2C; --muted: #5D7466; --line: #D3E0CC; --soft: #F5F9F2; --link: #247A4C; --mark: #FFE08A; --current: #F5A623; }
+body.dark { --bg: #10181A; --ink: #E3EBE0; --muted: #9DB3A4; --line: #33473B; --soft: #18241F; --link: #7BCB9A; --mark: #6B5A14; --current: #A86A00; }
+
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+body { font-family: sans-serif; font-size: 16px; line-height: 1.5; overflow-wrap: break-word; }
+article { padding: 12px 14px 40vh; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.1em 0 .5em; }
+h1 { font-size: 1.6em; } h2 { font-size: 1.35em; } h3 { font-size: 1.17em; } h4, h5, h6 { font-size: 1em; }
+a { color: var(--link); }
+img { max-width: 100%; height: auto; }
+blockquote { margin: .8em 0; padding: 0 0 0 12px; border-left: 3px solid var(--line); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); }
+code { font-family: monospace; font-size: .92em; background: var(--soft); border-radius: 4px; padding: 0 3px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; line-height: 1.4; }
+pre code, pre code.hljs { background: none; padding: 0; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; min-width: 3em; }
+th { background: var(--soft); }
+ul, ol { padding-left: 1.5em; }
+li.task { list-style: none; }
+li.task input { margin: 0 .5em 0 -1.4em; vertical-align: middle; }
+.katex-display { overflow-x: auto; overflow-y: hidden; }
+.mermaid { margin: .8em 0; overflow-x: auto; text-align: center; }
+.mermaid svg { max-width: 100%; height: auto; }
+.broken, .web { display: inline-block; border: 1px dashed var(--muted); border-radius: 8px; padding: 6px 10px; color: var(--muted); font-size: .9em; overflow-wrap: anywhere; }
+a.web { color: var(--link); text-decoration: none; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+mark.current { background: var(--current); }
+
+/* Folding. */
+.foldable { cursor: pointer; }
+.foldable::before { content: "\25BE"; display: inline-block; width: 1em; color: var(--muted); font-size: .8em; }
+.foldable.folded::before { content: "\25B8"; }
+.section.folded { display: none; }
