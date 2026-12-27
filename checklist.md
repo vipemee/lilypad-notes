@@ -16,6 +16,21 @@ Get it from https://github.com/vipemee/lilypad-notes/releases (or Obtainium, wit
 - [ ] **lp9** (when lp3 to lp8 are good) Settings, notes folder: `Notes`. Check the time of the first sync, that everything is listed, and that scrolling and search stay fast.
 - [ ] **lp10** If something fails: Settings, "Save the journal to a file", and pass it on (it holds no note names or content).
 
+## Try the second beta (0.1.0-beta2): writing and groups
+
+It has never run on a phone nor against a real Murena server. Keep the notes folder on `Notes-test` for these tests.
+
+- [ ] **lp12** Update (Obtainium or the release page). The notes and pins of beta1 are still there.
+- [ ] **lp13** Edit a note: type, use each toolbar button, undo, redo, leave with Back. Check the result on the computer (or Murena Drive). Tick a checkbox in the read view and check it there too.
+- [ ] **lp14** New note, new folder, rename, move a note with pictures (they still show), delete. The deleted note is in `LilyPad/trash` on Murena Drive; restore it from the menu Trash.
+- [ ] **lp15** Insert a picture from the gallery and one from the camera. Both appear on the computer, in a `resources` folder.
+- [ ] **lp16** Airplane mode: change two notes (marked "Not sent"), switch the network back on, pull down.
+- [ ] **lp17** Change the same note on the phone (offline) and on the computer: first on different lines (merged), then on the same line (a conflict copy appears, menu Conflicts).
+- [ ] **lp18** Delete a third of `Notes-test` on the computer, pull down: the phone asks before removing them.
+- [ ] **lp19** Settings, notes folder `Notes`: it says "read-only" and nothing can be edited. Do not allow writing there before lp13 to lp18 are good.
+- [ ] **lp20** Groups (needs a second account and phone, or ask a relative): create, invite, join, compare the safety numbers, exclude or leave, delete.
+- [ ] **lp21** With Obsidian or your usual editor on the computer, check that edited notes look unchanged apart from your edit (line endings, header between `---`).
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

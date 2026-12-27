@@ -47,15 +47,17 @@ import io.github.vipemee.pond.R as PondR
 /** The rendered note. It is only read: nothing on this screen changes a file. */
 class ReadActivity : AppCompatActivity() {
     private lateinit var path: String
+    /** Only the page knows it: a link written in a note cannot tick a box. */
+    private val token = java.util.UUID.randomUUID().toString()
     private lateinit var web: WebView
     private lateinit var page: ReaderPage
     private lateinit var findBar: LinearLayout
     private lateinit var findField: EditText
     private lateinit var position: TextView
     private var loaded = false
-    /** The version of the note shown. */
-    private var shown: String? = null
-    private val onChange: () -> Unit = { if (loaded && library.items[path]?.have != shown) renderNote(emptyList()) }
+    /** The note as shown. */
+    internal var shown: Opened? = null
+    private val onChange: () -> Unit = { refresh() }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -145,22 +147,37 @@ class ReadActivity : AppCompatActivity() {
         }
     }
 
+    /** Draws again when the text changed, by a sync or in the editor. */
+    private fun refresh() {
+        if (!loaded) return
+        // Deleted or renamed elsewhere.
+        if (!library.isFile(path)) return finish()
+        val now = library.open(path)
+        val before = shown
+        if (now != null && before != null && now.data.contentEquals(before.data)) shown = now
+        else if (now != null) renderNote(emptyList())
+    }
+
     private fun renderNote(words: List<String>) {
-        val text = library.text(path)
-        shown = library.items[path]?.have
+        shown = library.open(path)
+        val text = shown?.let { String(it.data) }
         val body = text?.let { Note.parse(it).body } ?: getString(R.string.not_downloaded)
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val data = JSONObject()
             .put("body", body)
             .put("dark", dark)
             .put("words", JSONArray(words))
+            .put("tick", if (library.writable && text != null) token else "")
             .put("labels", JSONObject().put("broken", getString(R.string.missing_file)).put("web", getString(R.string.show_web_image)))
         web.evaluateJavascript("LilyPad.render($data)", null)
     }
 
     override fun onResume() {
         super.onResume()
-        if (::web.isInitialized) library.listen(onChange)
+        if (::web.isInitialized) {
+            library.listen(onChange)
+            refresh()
+        }
     }
 
     override fun onPause() {
@@ -182,6 +199,7 @@ class ReadActivity : AppCompatActivity() {
     internal fun open(url: Uri) {
         if (url.host != ReaderPage.HOST) return external(url)
         when (url.path) {
+            "/tick" -> tick(url)
             "/link" -> {
                 val wiki = url.getQueryParameter("w")
                 val link = url.getQueryParameter("h")
@@ -194,6 +212,17 @@ class ReadActivity : AppCompatActivity() {
             }
             "/webimage" -> url.getQueryParameter("u")?.let { webImage(it) }
         }
+    }
+
+    private fun tick(url: Uri) {
+        if (url.getQueryParameter("k") != token) return
+        val before = shown ?: return
+        val line = url.getQueryParameter("l")?.toIntOrNull() ?: return
+        val after = library.tick(path, before, line, url.getQueryParameter("c") == "1")
+        if (after == null) return renderNote(emptyList())
+        // The box already shows it: the page is not drawn again.
+        shown = library.open(path) ?: after
+        send()
     }
 
     private fun show(target: String?, name: String) {
@@ -274,6 +303,11 @@ class ReadActivity : AppCompatActivity() {
         }
         shown(FIND, R.string.find_in_note, R.drawable.ic_search)
         shown(OUTLINE, R.string.outline, R.drawable.ic_outline)
+        shown(EDIT, R.string.edit, R.drawable.ic_edit)
+        menu.add(Menu.NONE, RENAME, Menu.NONE, R.string.rename)
+        menu.add(Menu.NONE, MOVE, Menu.NONE, R.string.move_to)
+        menu.add(Menu.NONE, DELETE, Menu.NONE, R.string.delete)
+        menu.add(Menu.NONE, VERSIONS, Menu.NONE, R.string.versions)
         menu.add(Menu.NONE, FOLD, Menu.NONE, R.string.fold_all)
         menu.add(Menu.NONE, UNFOLD, Menu.NONE, R.string.unfold_all)
         menu.add(Menu.NONE, PIN, Menu.NONE, R.string.pin).setCheckable(true).isChecked = path in marks.pins
@@ -290,13 +324,24 @@ class ReadActivity : AppCompatActivity() {
             OUTLINE -> outline()
             FOLD -> web.evaluateJavascript("LilyPad.foldAll(true)", null)
             UNFOLD -> web.evaluateJavascript("LilyPad.foldAll(false)", null)
+            EDIT -> if (mayWrite()) startActivity(EditActivity.intent(this, path))
+            RENAME -> renameNote(path) { reopen(it) }
+            MOVE -> moveNote(path) { reopen(it) }
+            DELETE -> deleteNote(path) { finish() }
+            VERSIONS -> startActivity(ListActivity.intent(this, ListActivity.What.VERSIONS, path))
             PIN -> {
                 marks.pin(path, path !in marks.pins)
                 item.isChecked = path in marks.pins
+                send()
             }
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    private fun reopen(to: String) {
+        startActivity(intent(this, to))
+        finish()
     }
 
     private fun closeFind() {
@@ -331,6 +376,11 @@ class ReadActivity : AppCompatActivity() {
         private const val FOLD = 3
         private const val UNFOLD = 4
         private const val PIN = 5
+        private const val EDIT = 6
+        private const val RENAME = 7
+        private const val MOVE = 8
+        private const val DELETE = 9
+        private const val VERSIONS = 10
 
         fun intent(context: Context, path: String, words: List<String> = emptyList()): Intent =
             Intent(context, ReadActivity::class.java).putExtra(PATH, path).putExtra(WORDS, words.toTypedArray())

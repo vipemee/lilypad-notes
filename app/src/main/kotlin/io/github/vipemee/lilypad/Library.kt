@@ -6,24 +6,38 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AtomicFile
 import io.github.vipemee.lilypad.core.Cancelled
+import io.github.vipemee.lilypad.core.Editable
 import io.github.vipemee.lilypad.core.Item
+import io.github.vipemee.lilypad.core.Journal
+import io.github.vipemee.lilypad.core.Links
 import io.github.vipemee.lilypad.core.Mirror
+import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Note
-import io.github.vipemee.lilypad.core.NotesSource
 import io.github.vipemee.lilypad.core.Paths
-import io.github.vipemee.lilypad.core.Remote
+import io.github.vipemee.lilypad.core.Push
+import io.github.vipemee.lilypad.core.PushResult
 import io.github.vipemee.lilypad.core.Sync
 import io.github.vipemee.lilypad.core.SyncResult
 import io.github.vipemee.lilypad.core.SyncState
+import io.github.vipemee.lilypad.core.Tasks
+import io.github.vipemee.lilypad.core.Versions
+import io.github.vipemee.lilypad.core.writeSafely
 import io.github.vipemee.pond.Cloud
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
+/** A file as read to be changed: the change is made from it, whatever happens meanwhile. */
+class Opened(val data: ByteArray, val tag: String)
+
 /**
- * The copy of the notes folder in the app's private storage, and what keeps it up to date. The screens only
- * read this copy. Syncs and clearing run one at a time on one thread.
+ * The copy of the notes folder in the app's private storage, the changes made on the phone, and what brings
+ * the two and the server together. The screens only read and change these. Syncs and clearing run one at a
+ * time on one thread.
  */
 class Library(private val context: Context) {
     private val mirrorDir = File(context.filesDir, "notes")
@@ -39,8 +53,43 @@ class Library(private val context: Context) {
     @Volatile private var generation = 0
     private val writing = Any()
 
-    /** The listing as last saved. */
-    @Volatile var items: Map<String, Item> = loadState().items.toMap()
+    /** The server's listing as last saved. */
+    @Volatile private var server: Map<String, Item> = loadState().items.toMap()
+
+    private val indexer = Executors.newSingleThreadExecutor()
+
+    private var journalOwner: String? = null
+    private var journalCache: Journal? = null
+
+    private fun key(owner: String) = MessageDigest.getInstance("SHA-256").digest(owner.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /**
+     * What is not sent yet, for the account and folder the copy is of; kept through a sign-out, for the same
+     * account and folder. Null before a first sign-in.
+     */
+    val journal: Journal?
+        @Synchronized get() {
+            val owner = prefs(context).getString("owner", null) ?: return null
+            if (owner != journalOwner) {
+                journalCache = Journal(File(context.filesDir, "pending/${key(owner)}"))
+                journalOwner = owner
+            }
+            return journalCache
+        }
+
+    private val versionsDir = File(context.filesDir, "versions")
+    val versions = Versions(versionsDir, { Setting.VERSIONS_KEPT.get(context) }, { Setting.VERSIONS_DAYS.get(context) })
+
+    /** The server's files with the changes of the phone: what the screens show. */
+    @Volatile var items: Map<String, Item> = journal?.view(server) ?: server
+        private set
+
+    private fun refreshItems() {
+        items = journal?.view(server) ?: server
+    }
+
+    /** How many notes a sync would have removed, when it stopped to ask; 0 otherwise. */
+    @Volatile var stopped = 0
         private set
 
     @Volatile var syncing = false
@@ -89,20 +138,22 @@ class Library(private val context: Context) {
 
     // ── sync ──────────────────────────────────────────────────────────────
 
-    private fun source(cloud: Cloud, root: String) = object : NotesSource {
-        private fun full(path: String) = if (path.isEmpty()) root else "$root/$path"
-        override fun list(folder: String) = cloud.list(full(folder)).map { Remote(it.name, it.tag, it.isFolder, it.modified) }
-        override fun get(path: String) = cloud.get(full(path))
-    }
-
     private fun mirror(started: Int) = object : Mirror {
-        override fun write(path: String, data: ByteArray) = store(started, local(path), data)
+        override fun write(path: String, data: ByteArray) {
+            val file = local(path)
+            // What is replaced is kept.
+            if (file.isFile && !file.readBytes().contentEquals(data)) versions.keep(path, file.readBytes())
+            store(started, file, data)
+        }
 
         override fun delete(path: String) {
             synchronized(writing) {
                 if (started != generation) return
                 val file = local(path)
-                if (file.isFile) file.delete()
+                if (file.isFile) {
+                    versions.keep(path, file.readBytes())
+                    file.delete()
+                }
                 // Folders left empty go too.
                 var dir = file.parentFile
                 while (dir != null && dir != mirrorDir && dir.delete()) dir = dir.parentFile
@@ -110,6 +161,7 @@ class Library(private val context: Context) {
         }
 
         override fun exists(path: String) = local(path).isFile
+        override fun read(path: String) = local(path).takeIf { it.isFile }?.readBytes()
     }
 
     private fun local(path: String): File {
@@ -129,19 +181,18 @@ class Library(private val context: Context) {
             }
             file.parentFile!!.mkdirs()
             if (file.isDirectory) file.deleteRecursively()
-            val temp = File(context.filesDir, "incoming.tmp")
-            temp.writeBytes(data)
-            if (!temp.renameTo(file)) throw IOException("could not store a file")
+            writeSafely(file, data)
         }
     }
 
     private fun wifi(): Boolean = context.getSystemService(ConnectivityManager::class.java)?.let { !it.isActiveNetworkMetered } == true
 
     /**
-     * Brings the copy up to date; [full] lists every folder again. [done] is called on the main thread with
-     * what to tell the user, or null.
+     * Brings the copy up to date, then sends what was changed on the phone when the folder may be written;
+     * [full] lists every folder again; [remove] goes on after a sync stopped by many removals. [done] is called
+     * on the main thread with what to tell the user, or null.
      */
-    fun sync(full: Boolean = false, done: (String?) -> Unit = {}) {
+    fun sync(full: Boolean = false, remove: Boolean = false, done: (String?) -> Unit = {}) {
         val start = generation
         io.execute {
             if (start != generation) {
@@ -155,17 +206,35 @@ class Library(private val context: Context) {
             }
             syncing = true
             changed()
+            var held = 0
             val message = try {
                 cloud.checkAccount()
                 val keep = Prefs.keep(context)
                 val wanted = keep == Keep.ALL || (keep == Keep.WIFI && wifi())
                 val state = loadState()
+                val notes = CloudNotes(cloud, Prefs.folder(context))
+                val pending = journal
+                val writable = Prefs.writable(context)
                 val result = Sync(
-                    source(cloud, Prefs.folder(context)), mirror(start), state, { wanted },
+                    notes, mirror(start), state, { wanted },
                     { commit(start, it) }, { start != generation },
+                    stop = { gone ->
+                        val all = state.items.values.count { !it.isFolder && Paths.isNote(it.path) }
+                        val deleted = if (writable) pending?.gone()?.keys?.count { Paths.isNote(it) } ?: 0 else 0
+                        val going = gone.size + deleted
+                        if (!remove && going * 100 > all * Setting.REMOVE_PERCENT.get(context)) going else 0
+                    },
                 ).run(full)
-                if (start == generation) syncedAt = System.currentTimeMillis()
-                tell(result)
+                held = result.stopped
+                if (start == generation && held == 0) syncedAt = System.currentTimeMillis()
+                var said = tell(result)
+                if (held == 0) {
+                    pins(cloud)
+                    if (writable && !result.emptyRemote && pending != null && !pending.isEmpty && start == generation) {
+                        said = send(start, notes, pending, state) ?: said
+                    }
+                }
+                said
             } catch (e: Cancelled) {
                 null
             } catch (e: Exception) {
@@ -179,7 +248,9 @@ class Library(private val context: Context) {
                 )
             }
             if (start == generation) {
+                stopped = held
                 problem = message
+                refreshItems()
                 // Also what an interrupted sync brought.
                 runCatching { reindex(start) }.onFailure { AppLog.error("index", it) }
             }
@@ -189,9 +260,41 @@ class Library(private val context: Context) {
         }
     }
 
+    private fun send(start: Int, notes: CloudNotes, pending: Journal, state: SyncState): String? {
+        val push = Push(
+            notes, pending, state, mirror(start), versions,
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()), { start != generation || !Prefs.writable(context) },
+        )
+        try {
+            return tell(push.run())
+        } finally {
+            commit(start, state)
+        }
+    }
+
+    private fun tell(result: PushResult): String? {
+        AppLog.write("send", "sent ${result.sent}, conflicts ${result.conflicts.size}, kept ${result.kept.size}, restored ${result.restored.size}, failed ${result.failed}")
+        return when {
+            result.conflicts.isNotEmpty() -> context.getString(R.string.sync_conflicts, result.conflicts.size)
+            result.kept.isNotEmpty() -> context.getString(R.string.sync_kept, result.kept.size)
+            result.restored.isNotEmpty() -> context.getString(R.string.sync_restored, result.restored.size)
+            result.failed > 0 -> context.getString(R.string.sync_not_sent, result.failed)
+            else -> null
+        }
+    }
+
+    private fun pins(cloud: Cloud) {
+        try {
+            syncPins(cloud, { context.marks.allPins }, { context.marks.allPins = it })
+        } catch (e: Exception) {
+            AppLog.error("pins", e)
+        }
+    }
+
     private fun tell(result: SyncResult): String? {
         AppLog.write("sync", "written ${result.written.size}, removed ${result.removed.size}, failed ${result.failed}, too large ${result.tooLarge}")
         return when {
+            result.stopped > 0 -> context.getString(R.string.sync_stopped, result.stopped)
             result.emptyRemote -> context.getString(R.string.sync_empty_remote, Prefs.folder(context))
             result.failed > 0 -> context.getString(R.string.sync_some_failed, result.failed)
             result.tooLarge > 0 -> context.getString(R.string.sync_too_large, result.tooLarge)
@@ -204,13 +307,14 @@ class Library(private val context: Context) {
         synchronized(writing) {
             if (start != generation) return
             saveState(state)
-            items = state.items.toMap()
+            server = state.items.toMap()
+            refreshItems()
         }
         reindex(start)
         changed()
     }
 
-    private fun reindex(start: Int) {
+    @Synchronized private fun reindex(start: Int) {
         val listed = items
         val known = index.tags()
         index.remove(known.keys.filter { listed[it]?.isFolder != false })
@@ -221,7 +325,7 @@ class Library(private val context: Context) {
             val have = item.have ?: continue
             if (item.isFolder || !Paths.isNote(item.path) || known[item.path] == have) continue
             runCatching {
-                val note = Note.parse(local(item.path).readText())
+                val note = Note.parse(String(data(item.path) ?: return@runCatching))
                 index.put(item.path, note, note.created ?: item.created, item.modified, have, lines, max)
             }.onFailure { AppLog.error("index", it) }
         }
@@ -259,8 +363,14 @@ class Library(private val context: Context) {
         }
     }
 
-    /** The text of a note, from the copy; null when the phone does not have it. */
-    fun text(path: String): String? = if (!isFile(path)) null else runCatching { local(path).readText() }.getOrNull()
+    /** The content of a file: what was changed on the phone, else the copy of the server's. */
+    private fun data(path: String): ByteArray? {
+        val pending = journal
+        return pending?.content(path) ?: local(pending?.origin(path) ?: path).takeIf { it.isFile }?.readBytes()
+    }
+
+    /** The text of a note; null when the phone does not have it. */
+    fun text(path: String): String? = if (!isFile(path)) null else runCatching { data(path)?.let { String(it) } }.getOrNull()
 
     private fun openedName(item: Item): String =
         MessageDigest.getInstance("SHA-256").digest("${item.path}\n${item.tag}".toByteArray()).joinToString("") { "%02x".format(it) }
@@ -268,7 +378,8 @@ class Library(private val context: Context) {
     /** The copy of a picture or attachment already on the phone, current or not; asks nothing from the network. */
     fun stored(path: String): File? {
         val item = items[path]?.takeIf { !it.isFolder } ?: return null
-        val copy = local(path)
+        journal?.contentFileOf(path)?.let { return it }
+        val copy = local(journal?.origin(path) ?: path)
         if (item.have == item.tag && copy.isFile) return copy
         val opened = File(openedDir, openedName(item))
         return opened.takeIf { it.isFile } ?: copy.takeIf { it.isFile }
@@ -281,18 +392,191 @@ class Library(private val context: Context) {
     fun fetch(path: String): File? {
         val start = generation
         val item = items[path]?.takeIf { !it.isFolder } ?: return null
-        val copy = local(path)
+        journal?.contentFileOf(path)?.let { return it }
+        val origin = journal?.origin(path) ?: path
+        val copy = local(origin)
         if (item.have == item.tag && copy.isFile) return copy
         val opened = File(openedDir, openedName(item))
         if (opened.isFile) return opened
         return try {
             val cloud = context.app.pond.cloud ?: return stored(path)
-            store(start, opened, source(cloud, Prefs.folder(context)).get(path))
+            store(start, opened, CloudNotes(cloud, Prefs.folder(context)).get(origin))
             opened
         } catch (e: Exception) {
             AppLog.error("fetch", e)
             stored(path)
         }
+    }
+
+    // ── changing ──────────────────────────────────────────────────────────
+
+    val writable: Boolean get() = Prefs.writable(context) && journal != null
+
+    /** Whether [path] has something that is not on the server yet. */
+    fun unsent(path: String): Boolean = journal?.unsent(path) == true
+
+    private fun changes(): Journal {
+        check(Prefs.writable(context)) { "the notes folder is read-only" }
+        return journal ?: error("signed out")
+    }
+
+    /** Shows a change at once, then puts it in the search index. */
+    private fun changedHere() {
+        refreshItems()
+        changed()
+        val start = generation
+        indexer.execute {
+            runCatching { reindex(start) }.onFailure { AppLog.error("index", it) }
+            changed()
+        }
+    }
+
+    /** The server version of [path] the phone holds; "" when there is something not sent. */
+    private fun tagOf(path: String): String {
+        val pending = journal
+        if (pending != null && pending.content(path) != null) return ""
+        val item = server[pending?.origin(path) ?: path]
+        return item?.have ?: ""
+    }
+
+    /** To change a file: keep what this returns, and give it to [save]. Null when the phone does not have it. */
+    fun open(path: String): Opened? {
+        val tag = tagOf(path)
+        return if (!isFile(path)) null else data(path)?.let { Opened(it, tag) }
+    }
+
+    /**
+     * [path] now holds [data], changed from [from]. Returns what the next change of the same editing starts
+     * from.
+     */
+    fun save(path: String, data: ByteArray, from: Opened): Opened {
+        val pending = changes()
+        if (from.data.contentEquals(data)) return from
+        if (!pending.unsent(path)) versions.keep(path, from.data)
+        pending.edit(path, data, from.data, from.tag)
+        changedHere()
+        return Opened(data, "")
+    }
+
+    /** A free path for [name] in [folder], or null when the name cannot be used. [but]: the file being renamed. */
+    private fun free(folder: String, name: String, but: String? = null): String? {
+        val clean = Names.clean(name)?.takeIf { !Paths.isHidden(it) } ?: return null
+        val pending = journal
+        // Names that differ by case only are one file on a computer.
+        val others = items.keys + pending?.gone()?.keys.orEmpty() + pending?.moves()?.values.orEmpty()
+        // Its own name, and the one it still has on the server, are free for it.
+        val own = but?.let { setOf(it, pending?.origin(it)) }.orEmpty()
+        val taken = others.filter { it !in own }.map { it.lowercase() }.toSet()
+        return Names.free(Paths.join(folder, clean)) { it.lowercase() in taken }
+    }
+
+    private fun noteName(name: String) = if (name.trim().endsWith(".md", ignoreCase = true)) name.trim() else "${name.trim()}.md"
+
+    /** The new note's path, or null when the name cannot be used. */
+    fun create(folder: String, name: String, text: String = ""): String? {
+        if (Names.clean(name) == null) return null
+        val pending = changes()
+        val path = free(folder, noteName(name)) ?: return null
+        pending.create(path, text.toByteArray())
+        changedHere()
+        return path
+    }
+
+    fun createFolder(folder: String, name: String): String? {
+        val pending = changes()
+        val path = free(folder, name) ?: return null
+        pending.addFolder(path)
+        changedHere()
+        return path
+    }
+
+    /** To the trash. */
+    fun delete(path: String) {
+        val pending = changes()
+        data(path)?.let { versions.keep(path, it) }
+        val origin = server[pending.origin(path)]
+        pending.delete(path, origin?.have ?: origin?.tag)
+        context.marks.pin(path, false)
+        changedHere()
+    }
+
+    /**
+     * Renames or moves a note. [adjust]: the links of the note to files are written again for its new folder.
+     * Returns the new path, or null when the name cannot be used.
+     */
+    fun move(path: String, folder: String, name: String, adjust: Boolean = true): String? {
+        val pending = changes()
+        if (Names.clean(name) == null) return null
+        val wanted = noteName(name)
+        if (Paths.join(folder, Names.clean(wanted)!!) == path) return path
+        val target = free(folder, wanted, but = path) ?: return null
+        val from = Paths.parent(path)
+        if (adjust && from != folder) {
+            val before = open(path)
+            val text = before?.let { Editable.decode(it.data) }
+            if (text != null) save(path, Links.rebase(text, from, folder, files().toSet()).toByteArray(), before)
+        }
+        context.marks.movePin(path, target)
+        pending.move(path, target)
+        versions.rename(path, target)
+        changedHere()
+        return target
+    }
+
+    /**
+     * Copies a picture for a note of [noteFolder]: to the nearest "resources" folder, else one next to the
+     * note. Returns the link to write in the note; null when it is too large or cannot be named.
+     */
+    fun addImage(noteFolder: String, name: String, data: ByteArray): String? {
+        val pending = changes()
+        if (data.size > Setting.MAX_FILE_MB.get(context) * 1024L * 1024) return null
+        val folders = items.values.filter { it.isFolder }.map { it.path }.toSet()
+        val path = free(Links.resources(noteFolder, folders), name) ?: return null
+        pending.create(path, data)
+        changedHere()
+        return Links.relative(noteFolder, path)
+    }
+
+    /** Sets the checkbox of [line] of the note as it was [shown]; null when it cannot be done. */
+    fun tick(path: String, shown: Opened, line: Int, checked: Boolean): Opened? {
+        if (!writable) return null
+        val text = Editable.decode(shown.data) ?: return null
+        val new = Tasks.set(text, line, checked) ?: return null
+        return save(path, new.toByteArray(), shown)
+    }
+
+    // ── the server's trash ────────────────────────────────────────────────
+
+    /** Runs on the sync thread; [done] on the main thread. */
+    private fun <T> online(work: (Cloud) -> T, done: (Result<T>) -> Unit) {
+        io.execute {
+            val result = runCatching { work(context.app.pond.cloud ?: throw IOException("signed out")) }
+            result.onFailure { AppLog.error("trash", it) }
+            main.post { done(result) }
+        }
+    }
+
+    fun trash(done: (Result<List<Trashed>>) -> Unit) = online({ trashed(it) }, done)
+
+    /** Whether a file of the trash can go back: it came from the notes folder, which may be written. */
+    fun restorable(file: Trashed): Boolean = writable && file.original.startsWith(Prefs.folder(context) + "/")
+
+    fun restore(file: Trashed, done: (Result<String>) -> Unit) = online({ cloud ->
+        check(restorable(file)) { "the notes folder is read-only" }
+        val notes = CloudNotes(cloud, Prefs.folder(context))
+        val wanted = file.original.removePrefix(Prefs.folder(context) + "/")
+        var folder = ""
+        for (part in Paths.parent(wanted).split('/').filter { it.isNotEmpty() }) {
+            folder = Paths.join(folder, part)
+            notes.mkdir(folder)
+        }
+        val there = cloud.list(Paths.parent(file.original)).map { it.name.lowercase() }.toSet()
+        val target = Names.free(wanted) { Paths.name(it).lowercase() in there }
+        cloud.move(file.path, "${Prefs.folder(context)}/$target")
+        target
+    }) { result ->
+        if (result.isSuccess) sync()
+        done(result)
     }
 
     // ── clearing ──────────────────────────────────────────────────────────
@@ -306,6 +590,7 @@ class Library(private val context: Context) {
         if (previous != now) {
             if (previous != null || items.isNotEmpty()) wipe()
             prefs(context).edit().putString("owner", now).apply()
+            changedHere()
         }
     }
 
@@ -313,12 +598,16 @@ class Library(private val context: Context) {
     fun wipe() {
         synchronized(writing) {
             generation++
+            server = emptyMap()
             items = emptyMap()
+            stopped = 0
             syncedAt = 0
             problem = null
             stateFile.delete()
             mirrorDir.deleteRecursively()
             openedDir.deleteRecursively()
+            // Copies of notes too. What was not sent is kept: it exists nowhere else.
+            versionsDir.deleteRecursively()
             File(context.cacheDir, "open").deleteRecursively()
         }
         context.marks.clear()
@@ -343,5 +632,6 @@ class Library(private val context: Context) {
     /** For tests: waits for what was asked before. */
     internal fun idle() {
         io.submit {}.get()
+        indexer.submit {}.get()
     }
 }

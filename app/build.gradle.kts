@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.vipemee.lilypad"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-beta1"
+        versionCode = 2
+        versionName = "0.1.0-beta2"
         resourceConfigurations += listOf("en", "fr")
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -58,7 +58,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    implementation("io.github.vipemee:pond-kit:0.3.1")
+    implementation("io.github.vipemee:pond-kit:0.4.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.12.2")

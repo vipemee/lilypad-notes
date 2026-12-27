@@ -164,6 +164,7 @@ class SyncTest {
             files.remove(path)
         }
         override fun exists(path: String) = path in files
+        override fun read(path: String) = files[path]?.toByteArray()
     }
 
     private val server = Server().apply {

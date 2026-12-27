@@ -26,45 +26,162 @@ private fun hash(data: ByteArray) = MessageDigest.getInstance("SHA-1").digest(da
 fun snapshot(): Map<String, String> = fixture.walkTopDown().filter { it.isFile }
     .associate { it.relativeTo(fixture).invariantSeparatorsPath to hash(it.readBytes()) }
 
-/** A server whose "Notes-test" folder is the fixture. It records, and refuses, every attempt to change it. */
-class FakeCloud : Cloud {
+/** A Nextcloud in memory: each account has files; a share mounts an owner's folder under its name. */
+class Server {
+    /** "owner:path" to content. */
+    val files = LinkedHashMap<String, ByteArray>()
+    val folders = HashSet<String>()
+    class Share(val id: Long, val owner: String, val path: String, val with: String, val note: String)
+    val shares = ArrayList<Share>()
+    private var version = 0L
+    private val tags = HashMap<String, Long>()
+
+    /** The fixture as the folder [root] of [user]. */
+    fun load(user: String, root: String) {
+        folders.add("$user:$root")
+        fixture.walkTopDown().filter { it != fixture }.forEach {
+            val path = "$user:$root/${it.relativeTo(fixture).invariantSeparatorsPath}"
+            if (it.isDirectory) folders.add(path) else set(path, it.readBytes())
+        }
+    }
+
+    fun set(path: String, data: ByteArray) {
+        files[path] = data
+        tags[path] = ++version
+    }
+
+    fun text(path: String) = files[path]?.let { String(it) }
+
+    private fun under(path: String) = (files.keys + folders).filter { it == path || it.startsWith("$path/") }
+
+    fun tag(path: String): String =
+        if (path in files) "v${tags[path]}" else hash(under(path).sorted().joinToString { "$it ${tags[it]}" }.toByteArray())
+
+    fun move(from: String, to: String) {
+        for (p in under(from)) {
+            val target = to + p.removePrefix(from)
+            files.remove(p)?.let { files[target] = it }
+            tags.remove(p)?.let { tags[target] = it }
+            if (folders.remove(p)) folders.add(target)
+        }
+    }
+
+    fun delete(path: String) {
+        under(path).forEach {
+            files.remove(it)
+            folders.remove(it)
+        }
+    }
+
+    fun exists(path: String) = path in files || path in folders || under(path).isNotEmpty()
+
+    fun next() = ++version
+}
+
+/**
+ * The account of [user] on [server], behind the confinement the app declares. It records every change asked
+ * of it.
+ */
+class FakeCloud(val server: Server, private val user: String) : Cloud {
+    var guard: Confinement? = null
     val writes = ArrayList<String>()
     val asked = ArrayList<String>()
     var offline = false
-    /** Files hidden from the listing, as if removed on the server. */
+    /** Paths of the account hidden from the listing, as if removed on the server. */
     val removed = HashSet<String>()
 
-    private fun file(path: String): File {
+    private fun real(path: String, write: Boolean = false): String {
         if (offline) throw IOException("offline")
-        check(path == "Notes-test" || path.startsWith("Notes-test/")) { "outside the notes folder: $path" }
-        return File(fixture, path.removePrefix("Notes-test").removePrefix("/"))
+        guard?.check(path, write)
+        val first = path.substringBefore('/')
+        val share = server.shares.firstOrNull { it.with == user && it.path.substringAfterLast('/') == first }
+        return if (share == null) "$user:$path" else "${share.owner}:${share.path}${path.removePrefix(first)}"
     }
 
     override fun list(path: String): List<Cloud.Entry> {
+        val dir = real(path)
         asked.add("list $path")
-        return file(path).listFiles().orEmpty().filter { "$path/${it.name}" !in removed }.sortedBy { it.name }.map { f ->
-            val tag = hash(f.walkTopDown().filter { it.isFile }.joinToString { it.name + hash(it.readBytes()) }.toByteArray())
-            Cloud.Entry(f.name, tag, f.isDirectory, 1_700_000_000_000L + f.name.length * 1000L)
+        val names = (server.files.keys + server.folders).filter { it.startsWith("$dir/") }.map { it.removePrefix("$dir/").substringBefore('/') }
+        return names.distinct().sorted().filter { "$path/$it" !in removed }.map { name ->
+            val child = "$dir/$name"
+            Cloud.Entry(name, server.tag(child), child !in server.files, 1_700_000_000_000L + name.length * 1000L)
         }
     }
 
     override fun get(path: String): ByteArray {
+        val at = real(path)
         asked.add("get $path")
-        return file(path).takeIf { it.isFile }?.readBytes() ?: throw Cloud.NotFound("not found")
+        return server.files[at] ?: throw Cloud.NotFound("not found")
     }
 
-    private fun write(what: String): Nothing {
-        writes.add(what)
-        throw AssertionError("the app tried to write: $what")
+    private fun parentThere(at: String) {
+        val parent = at.substringBeforeLast('/', "")
+        if (parent.isNotEmpty() && !server.exists(parent)) throw Cloud.NotFound("no such folder")
     }
 
-    override fun put(path: String, data: ByteArray) = write("put $path")
-    override fun mkdir(path: String) = write("mkdir $path")
-    override fun delete(path: String) = write("delete $path")
-    override fun resolve(typed: String): String? = null
-    override fun share(path: String, account: String, note: String): Long = write("share $path")
-    override fun unshare(shareId: Long) = write("unshare")
-    override fun received(): List<Cloud.Received> = emptyList()
+    override fun put(path: String, data: ByteArray) {
+        val at = real(path, true)
+        writes.add("put $path")
+        parentThere(at)
+        server.set(at, data)
+    }
+
+    override fun putIf(path: String, data: ByteArray, tag: String?): String {
+        val at = real(path, true)
+        writes.add("put $path")
+        parentThere(at)
+        if (if (tag == null) at in server.files else at !in server.files || server.tag(at) != tag) throw Cloud.Changed()
+        server.set(at, data)
+        return server.tag(at)
+    }
+
+    override fun move(from: String, to: String) {
+        val a = real(from, true)
+        val b = real(to, true)
+        writes.add("move $from $to")
+        if (!server.exists(a)) throw Cloud.NotFound("nothing to move")
+        parentThere(b)
+        if (server.exists(b)) throw Cloud.Changed()
+        server.move(a, b)
+    }
+
+    override fun checkOwn(path: String) {
+        real(path)
+    }
+
+    override fun mkdir(path: String) {
+        val at = real(path, true)
+        if (at !in server.folders) {
+            writes.add("mkdir $path")
+            server.folders.add(at)
+        }
+    }
+
+    override fun delete(path: String) {
+        val at = real(path, true)
+        writes.add("delete $path")
+        server.delete(at)
+    }
+
+    /** As Nextcloud, does not propose the account itself. */
+    override fun resolve(typed: String): String? = typed.trim().lowercase().takeIf { it != user }
+
+    override fun share(path: String, account: String, note: String): Long {
+        guard?.checkShare(path)
+        writes.add("share $path")
+        val id = server.next()
+        server.shares.add(Server.Share(id, user, path, account, note))
+        return id
+    }
+
+    override fun unshare(shareId: Long) {
+        server.shares.removeAll { it.id == shareId }
+    }
+
+    override fun received(): List<Cloud.Received> = server.shares.filter { it.with == user }.map {
+        val name = it.path.substringAfterLast('/')
+        Cloud.Received("/$name", name, it.owner, it.note)
+    }
 }
 
 class MemoryStorage : PondStorage {
@@ -81,12 +198,13 @@ class MemoryStorage : PondStorage {
 }
 
 class TestApp : App() {
-    val cloud = FakeCloud()
+    val server = Server().apply { load("ann", "Notes-test") }
+    val cloud = FakeCloud(server, "ann")
 
     override fun makeHost(): Host {
         val fake = cloud
         return object : Host(this, MemoryStorage()) {
-            override fun connect(account: LoginFlow.Account, guard: Confinement): Cloud = fake
+            override fun connect(account: LoginFlow.Account, guard: Confinement): Cloud = fake.also { it.guard = guard }
         }
     }
 }
@@ -109,6 +227,11 @@ fun signIn() {
 fun signInAndSync() {
     signIn()
     testApp.library.sync()
+    settle()
+}
+
+fun sync(full: Boolean = false, remove: Boolean = false) {
+    testApp.library.sync(full, remove)
     settle()
 }
 

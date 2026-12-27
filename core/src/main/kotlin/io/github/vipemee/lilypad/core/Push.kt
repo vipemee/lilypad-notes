@@ -1,0 +1,199 @@
+package io.github.vipemee.lilypad.core
+
+import java.io.IOException
+
+/** The server has another version than the one the change started from, or a file where none was expected. */
+class Changed : IOException("changed on the server")
+
+/**
+ * The server's notes folder, to be changed. There is no way here to delete: [trash] moves to the app's trash.
+ * Every change says which version it replaces.
+ */
+interface NotesServer : NotesSource {
+    /**
+     * Replaces the version [tag] of [path] and no other; null: only if there is no file yet. Throws [Changed].
+     * Returns the new version tag, or null when the server does not tell.
+     */
+    fun put(path: String, data: ByteArray, tag: String?): String?
+    /** Never over another file: [Changed] then. */
+    fun move(from: String, to: String)
+    /** No error when it is there already. */
+    fun mkdir(folder: String)
+    fun trash(path: String)
+}
+
+class PushResult(
+    var sent: Int = 0,
+    /** Copies made because both sides changed the same lines. */
+    val conflicts: MutableList<String> = ArrayList(),
+    /** Deleted here but changed on the server: kept. */
+    val kept: MutableList<String> = ArrayList(),
+    /** Deleted on the server but changed here: put back. */
+    val restored: MutableList<String> = ArrayList(),
+    var failed: Int = 0,
+)
+
+/**
+ * Sends the [journal] to the server, after a [Sync] has brought [state] up to date. A file is only replaced in
+ * the version the change started from; a newer one is merged with it, or both are kept.
+ */
+class Push(
+    private val server: NotesServer,
+    private val journal: Journal,
+    private val state: SyncState,
+    private val mirror: Mirror,
+    private val versions: Versions,
+    /** For the name of a conflict copy: "2026-12-27". */
+    private val today: String,
+    private val cancelled: () -> Boolean = { false },
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val result = PushResult()
+
+    private fun step(work: () -> Unit) {
+        if (cancelled()) throw Cancelled()
+        try {
+            work()
+        } catch (e: Cancelled) {
+            throw e
+        } catch (e: Changed) {
+            result.failed++ // the next sync sees the newer version
+        } catch (e: IOException) {
+            result.failed++
+            // Several failures and nothing sent: the network is gone, not one file.
+            if (result.sent == 0 && result.failed >= 3) throw e
+        } catch (e: SecurityException) {
+            result.failed++
+        }
+    }
+
+    fun run(): PushResult {
+        for (folder in journal.folders()) step {
+            mkdirs(folder)
+            journal.folderMade(folder)
+        }
+        for ((to, from) in journal.moves()) step { move(from, to) }
+        val stillToMove = journal.moves().keys
+        for (path in journal.dirty().keys) if (path !in stillToMove) step { send(path) }
+        for ((path, tag) in journal.gone()) step { delete(path, tag) }
+        return result
+    }
+
+    private fun mkdirs(folder: String) {
+        if (folder.isEmpty()) return
+        var path = ""
+        for (part in folder.split('/')) {
+            path = Paths.join(path, part)
+            if (state.items[path]?.isFolder != true) {
+                server.mkdir(path)
+                state.items[path] = Item(path, true, "", 0, 0)
+            }
+        }
+    }
+
+    private fun taken(path: String): Boolean =
+        path in state.items || path in journal.dirty() || path in journal.moves() || path in journal.gone()
+
+    private fun move(from: String, to: String) {
+        val item = state.items[from]
+        if (item == null) return journal.orphan(to)
+        mkdirs(Paths.parent(to))
+        var target = to
+        try {
+            server.move(from, target)
+        } catch (e: Changed) {
+            target = Names.free(to) { taken(it) }
+            server.move(from, target)
+            journal.retarget(to, target)
+        }
+        journal.moved(target)
+        versions.rename(from, target)
+        state.items.remove(from)
+        val data = mirror.read(from)
+        if (data != null) {
+            mirror.write(target, data)
+            mirror.delete(from)
+        }
+        state.items[target] = item.copy(path = target)
+        result.sent++
+    }
+
+    private fun send(path: String) {
+        val change = journal.dirty()[path] ?: return
+        val data = journal.content(path) ?: return
+        val item = state.items[path]?.takeIf { !it.isFolder }
+        if (item == null) {
+            mkdirs(Paths.parent(path))
+            if (change.tag != null) result.restored.add(path)
+            upload(path, data, null)
+            return
+        }
+        if (change.tag != null && change.tag == item.tag) {
+            journal.base(path)?.let { versions.keep(path, it) }
+            upload(path, data, item.tag)
+            return
+        }
+        // The server's version is not the one the change started from.
+        val theirs = server.get(path)
+        val base = journal.base(path)
+        if (theirs.contentEquals(data)) {
+            done(path, data, data, item.tag)
+            return
+        }
+        versions.keep(path, theirs)
+        if (base != null && theirs.contentEquals(base)) {
+            upload(path, data, item.tag)
+            return
+        }
+        val merged = if (base != null && Names.isText(path)) merge(base, data, theirs) else null
+        if (merged != null) {
+            versions.keep(path, data)
+            val tag = server.put(path, merged, item.tag)
+            done(path, data, merged, tag)
+            return
+        }
+        val copy = Names.free(Names.conflict(path, today)) { taken(it) }
+        journal.split(path, copy)
+        result.conflicts.add(copy)
+        mirror.write(path, theirs)
+        state.items[path] = item.copy(have = item.tag)
+        send(copy)
+    }
+
+    /** Null when a side is not text, or both changed the same lines. */
+    private fun merge(base: ByteArray, ours: ByteArray, theirs: ByteArray): ByteArray? {
+        val (b, o, t) = listOf(base, ours, theirs).map { Editable.decode(it) ?: return null }
+        return Lines.merge(b, o, t)?.toByteArray()
+    }
+
+    private fun upload(path: String, data: ByteArray, replacing: String?) {
+        val tag = server.put(path, data, replacing)
+        done(path, data, data, tag)
+    }
+
+    /** [server] now holds [held], made from the change [from]. */
+    private fun done(path: String, from: ByteArray, held: ByteArray, tag: String?) {
+        val old = state.items[path]
+        mirror.write(path, held)
+        val at = now()
+        // Without a tag, the next sync reads the file again.
+        state.items[path] = Item(path, false, tag ?: "", at, old?.created ?: at, have = tag)
+        journal.sent(path, from, if (from.contentEquals(held)) tag ?: "" else "")
+        result.sent++
+    }
+
+    private fun delete(path: String, tag: String) {
+        if (path in journal.dirty()) return // its last text is to go to the trash with it: next time
+        val item = state.items[path]?.takeIf { !it.isFolder } ?: return journal.deleted(path)
+        if (item.tag != tag) {
+            result.kept.add(path)
+            return journal.deleted(path)
+        }
+        mirror.read(path)?.let { versions.keep(path, it) }
+        server.trash(path)
+        state.items.remove(path)
+        mirror.delete(path)
+        journal.deleted(path)
+        result.sent++
+    }
+}

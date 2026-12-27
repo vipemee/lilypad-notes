@@ -86,6 +86,25 @@ class SettingsActivity : AppCompatActivity() {
             }),
         )
 
+        page.heading(getString(R.string.writing))
+        val folder = Prefs.folder(this)
+        if (folder == Prefs.DEFAULT_FOLDER) {
+            page.note(getString(R.string.writing_test_folder, folder))
+        } else if (Prefs.writable(this)) {
+            page.add(card(getString(R.string.writing_on, folder), getString(R.string.writing_turn_off), onClick = {
+                Prefs.allowWrite(this, false)
+                render()
+            }))
+        } else {
+            page.add(card(getString(R.string.writing_off, folder), getString(R.string.writing_turn_on), onClick = {
+                confirm(getString(R.string.writing_confirm, folder), getString(R.string.writing_allow)) {
+                    Prefs.allowWrite(this, true)
+                    library.sync(full = true)
+                    render()
+                }
+            }))
+        }
+
         page.heading(getString(R.string.images))
         page.add(
             card(keepName(Prefs.keep(this)), getString(R.string.images_explain), onClick = {

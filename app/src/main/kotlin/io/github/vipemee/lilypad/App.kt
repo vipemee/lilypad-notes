@@ -40,7 +40,7 @@ val Context.app: App get() = applicationContext as App
 val Context.library: Library get() = app.library
 val Context.marks: Marks get() = app.marks
 
-/** How the app plugs into the account of pond-kit. The groups come with sharing, in a later version. */
+/** How the app plugs into the account of pond-kit. */
 open class Host(private val context: Context, storage: PondStorage? = null) : PondHost() {
     override val rootFolder get() = Prefs.ROOT
     override val linkScheme get() = "lilypad"
@@ -50,14 +50,16 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
     override val loginPollMs get() = Setting.LOGIN_POLL_S.get(context) * 1000L
     override val loginAttempts get() = Setting.LOGIN_ATTEMPTS.get(context)
 
-    /** The notes folder, which is never written. */
-    override val otherFolders get() = listOf(Confinement.Folder(Prefs.folder(context), writable = false))
+    /** The notes folder, read-only unless writing is allowed there. */
+    override val otherFolders get() = listOf(Confinement.Folder(Prefs.folder(context), Prefs.writable(context)))
 
     val pond by lazy { Pond(this) }
 
     override fun connect(account: LoginFlow.Account, guard: Confinement): Cloud = MurenaCloud(
         account.server, account.login, account.appPassword, guard, { httpTimeoutMs }, userAgent,
-        ReadOnly.client({ Setting.MAX_FILE_MB.get(context) * 1024L * 1024 }),
+        Guard.client(
+            Guard(Prefs.ROOT, { Prefs.folder(context).takeIf { Prefs.writable(context) } }, { Setting.MAX_FILE_MB.get(context) * 1024L * 1024 }),
+        ),
     )
 
     override fun log(tag: String, message: String) {

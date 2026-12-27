@@ -9,6 +9,8 @@ var LilyPad = (function () {
   var marks = [];
   var current = -1;
   var labels = { broken: 'Missing file', web: 'Show web image' };
+  /* What the app gave to say a box was ticked; empty when the note cannot be changed. */
+  var ticking = '';
 
   function escape(text) {
     return md.utils.escapeHtml(text);
@@ -171,7 +173,7 @@ var LilyPad = (function () {
   md.renderer.rules.table_open = function () { return '<div class="scroll"><table>'; };
   md.renderer.rules.table_close = function () { return '</table></div>'; };
 
-  /* "- [ ]" and "- [x]": shown, not tickable yet. */
+  /* "- [ ]" and "- [x]". Each box knows its line, so that the app can set it in the file. */
   md.core.ruler.after('inline', 'tasks', function (state) {
     var tokens = state.tokens;
     for (var i = 2; i < tokens.length; i++) {
@@ -182,7 +184,9 @@ var LilyPad = (function () {
       if (!found) continue;
       first.content = first.content.slice(found[0].length);
       var box = new state.Token('html_inline', '', 0);
-      box.content = '<input type="checkbox" disabled' + (found[1] === ' ' ? '' : ' checked') + '> ';
+      var line = tokens[i - 1].map ? tokens[i - 1].map[0] : -1;
+      box.content = '<input type="checkbox" data-line="' + line + '"' + (ticking && line >= 0 ? '' : ' disabled') +
+        (found[1] === ' ' ? '' : ' checked') + '> ';
       inline.children.unshift(box);
       tokens[i - 2].attrJoin('class', 'task');
     }
@@ -236,6 +240,13 @@ var LilyPad = (function () {
     reveal(h);
     h.scrollIntoView();
   }
+
+  note.addEventListener('change', function (event) {
+    var box = event.target;
+    if (!ticking || box.tagName !== 'INPUT' || box.type !== 'checkbox') return;
+    // The app answers this address itself and the page stays.
+    location.href = '/tick?k=' + encodeURIComponent(ticking) + '&l=' + box.getAttribute('data-line') + '&c=' + (box.checked ? 1 : 0);
+  });
 
   note.addEventListener('click', function (event) {
     var link = event.target.closest('a');
@@ -359,6 +370,7 @@ var LilyPad = (function () {
   return {
     render: function (data) {
       labels = data.labels || labels;
+      ticking = data.tick || '';
       document.body.classList.toggle('dark', !!data.dark);
       document.getElementById('code-style').setAttribute('href', data.dark ? 'vendor/github-dark.min.css' : 'vendor/github.min.css');
       marks = [];

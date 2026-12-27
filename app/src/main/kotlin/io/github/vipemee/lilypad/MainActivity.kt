@@ -31,10 +31,12 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Card
+import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Sort
 import io.github.vipemee.lilypad.core.Sorting
 import io.github.vipemee.pond.pond
+import io.github.vipemee.pond.ui.GroupsActivity
 import io.github.vipemee.pond.ui.LoginActivity
 import io.github.vipemee.pond.ui.button
 import io.github.vipemee.pond.ui.color
@@ -106,6 +108,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var puller: SwipeRefreshLayout
     internal val adapter = Rows()
     private val onChange: () -> Unit = { render() }
+    /** The count of the removals already asked about, so that one question is not repeated at each change. */
+    private var asked = 0
 
     private val images = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -132,7 +136,7 @@ class MainActivity : AppCompatActivity() {
         puller = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(color(PondR.color.hm_primary))
             addView(list, ViewGroup.LayoutParams(-1, -1))
-            setOnRefreshListener { if (pond.account == null) isRefreshing = false else library.sync(full = true) { isRefreshing = false } }
+            setOnRefreshListener { if (pond.account == null) isRefreshing = false else syncAll(true) { isRefreshing = false } }
         }
         frame(
             getString(R.string.app_name), false,
@@ -156,7 +160,8 @@ class MainActivity : AppCompatActivity() {
             library.accountChanged()
             val every = Setting.AUTO_SYNC_MIN.get(this)
             val age = System.currentTimeMillis() - library.syncedAt
-            if (!library.syncing && (library.syncedAt == 0L || age >= every * 60_000L)) library.sync()
+            val due = library.syncedAt == 0L || age >= every * 60_000L
+            if (!library.syncing && (due || library.journal?.isEmpty == false)) syncAll(false)
         }
         render()
     }
@@ -165,6 +170,12 @@ class MainActivity : AppCompatActivity() {
         library.unlisten(onChange)
         puller.isRefreshing = false
         super.onPause()
+    }
+
+    /** The notes, and the groups: what a creator has to admit, what changed for a member. */
+    private fun syncAll(full: Boolean, done: () -> Unit = {}) {
+        library.sync(full) { done() }
+        pond.sync()
     }
 
     override fun onDestroy() {
@@ -178,8 +189,13 @@ class MainActivity : AppCompatActivity() {
             this.icon?.setTint(color(PondR.color.hm_on_topbar))
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         }
+        add(NEW, R.string.new_note, R.drawable.ic_add)
         add(SEARCH, R.string.search, R.drawable.ic_search)
         add(SORT, R.string.sort, R.drawable.ic_sort)
+        menu.add(Menu.NONE, NEW_FOLDER, Menu.NONE, R.string.new_folder)
+        menu.add(Menu.NONE, GROUPS, Menu.NONE, R.string.groups)
+        menu.add(Menu.NONE, CONFLICTS, Menu.NONE, R.string.conflicts)
+        menu.add(Menu.NONE, TRASH, Menu.NONE, R.string.trash)
         menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact
         menu.add(Menu.NONE, SYNC, Menu.NONE, R.string.sync_now)
         menu.add(Menu.NONE, SETTINGS, Menu.NONE, R.string.settings)
@@ -188,6 +204,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            NEW -> newNote(folder)
+            NEW_FOLDER -> newFolder(folder)
+            GROUPS -> startActivity(Intent(this, GroupsActivity::class.java))
+            CONFLICTS -> startActivity(ListActivity.intent(this, ListActivity.What.CONFLICTS))
+            TRASH -> startActivity(ListActivity.intent(this, ListActivity.What.TRASH))
             SEARCH -> startActivity(Intent(this, SearchActivity::class.java))
             SORT -> chooseSort()
             COMPACT -> {
@@ -195,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                 item.isChecked = marks.compact
                 render()
             }
-            SYNC -> library.sync(full = true)
+            SYNC -> syncAll(true)
             SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
@@ -226,13 +247,16 @@ class MainActivity : AppCompatActivity() {
 
         val notes = if (signedIn) library.index.notes(folder) else emptyList()
         val folders = if (signedIn) library.folders(folder).sortedWith(compareBy(Sorting.TITLES) { Paths.name(it.first) }) else emptyList()
-        val message = when {
-            !signedIn -> null
-            library.syncing -> getString(R.string.syncing)
-            else -> library.problem
-        }
-        status.text = message.orEmpty()
-        status.visibility = if (message == null) View.GONE else View.VISIBLE
+        val waiting = library.journal?.pending ?: 0
+        val message = if (!signedIn) "" else listOfNotNull(
+            if (library.syncing) getString(R.string.syncing) else library.problem,
+            getString(R.string.not_sent_count, waiting).takeIf { waiting > 0 && !library.syncing },
+            getString(R.string.read_only_folder).takeIf { !library.writable },
+        ).joinToString("\n")
+        status.text = message
+        status.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
+        status.setOnClickListener { if (library.stopped > 0) askRemovals() }
+        if (library.stopped == 0) asked = 0 else if (library.stopped != asked && !library.syncing) askRemovals()
 
         val rows = ArrayList<() -> View>()
         if (!signedIn) {
@@ -252,6 +276,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
         adapter.rows = rows
+    }
+
+    /** A sync stopped before removing many notes: only the user knows whether that was meant. */
+    private fun askRemovals() {
+        asked = library.stopped
+        MaterialAlertDialogBuilder(this).setTitle(R.string.removals_title)
+            .setMessage(getString(R.string.removals_text, library.stopped))
+            .setPositiveButton(R.string.removals_go) { _, _ -> library.sync(full = true, remove = true) }
+            .setNegativeButton(R.string.removals_wait, null).show()
     }
 
     private fun renderCrumbs() {
@@ -329,24 +362,32 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
-        texts.addView(
-            label(
-                DateUtils.formatDateTime(
-                    context, if (marks.sort(folder) == Sort.CREATED) note.created else note.modified,
-                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
-                ),
-                muted = true, size = 12f,
-            ),
+        val date = DateUtils.formatDateTime(
+            context, if (marks.sort(folder) == Sort.CREATED) note.created else note.modified,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
         )
+        val state = listOfNotNull(
+            date,
+            getString(R.string.not_sent).takeIf { library.unsent(note.path) },
+            getString(R.string.conflict).takeIf { Names.isConflict(note.path) },
+        ).joinToString(" \u2013 ")
+        texts.addView(label(state, muted = true, size = 12f))
         addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         if (!compact) thumbnail(note)?.let { addView(it, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(8) }) }
         setOnClickListener { startActivity(ReadActivity.intent(context, note.path)) }
         setOnLongClickListener {
-            val choice = getString(if (pinned) R.string.unpin else R.string.pin)
-            MaterialAlertDialogBuilder(context).setTitle(note.title).setItems(arrayOf(choice)) { _, _ ->
-                marks.pin(note.path, !pinned)
-                render()
-            }.show()
+            val choices = listOf<Pair<Int, () -> Unit>>(
+                (if (pinned) R.string.unpin else R.string.pin) to {
+                    marks.pin(note.path, !pinned)
+                    render()
+                    send()
+                },
+                R.string.rename to { renameNote(note.path) {} },
+                R.string.move_to to { moveNote(note.path) {} },
+                R.string.delete to { deleteNote(note.path) {} },
+            )
+            MaterialAlertDialogBuilder(context).setTitle(note.title)
+                .setItems(choices.map { getString(it.first) }.toTypedArray()) { _, i -> choices[i].second() }.show()
             true
         }
     }
@@ -386,5 +427,10 @@ class MainActivity : AppCompatActivity() {
         const val COMPACT = 3
         const val SYNC = 4
         const val SETTINGS = 5
+        const val NEW = 6
+        const val NEW_FOLDER = 7
+        const val GROUPS = 8
+        const val CONFLICTS = 9
+        const val TRASH = 10
     }
 }

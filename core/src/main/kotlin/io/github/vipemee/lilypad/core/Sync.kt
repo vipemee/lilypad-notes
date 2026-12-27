@@ -24,6 +24,7 @@ interface Mirror {
     fun write(path: String, data: ByteArray)
     fun delete(path: String)
     fun exists(path: String): Boolean
+    fun read(path: String): ByteArray?
 }
 
 /** What is known of one file or folder of the server. */
@@ -77,13 +78,15 @@ class SyncResult(
     val tooLarge: Int,
     /** The server showed nothing at all while the phone has notes: nothing was removed. */
     val emptyRemote: Boolean,
+    /** Too many notes would go: nothing was changed, and the user is asked. How many. */
+    val stopped: Int = 0,
 )
 
 class Cancelled : IOException("cancelled")
 
 /**
- * One-way sync, server to phone. Folder version tags change with anything below them, so an unchanged folder
- * is not listed again unless [full]. [state] is only changed, and [save]d, once the whole tree was listed:
+ * Server to phone; what was changed on the phone is kept apart ([Journal]) and sent by [Push]. Folder version tags
+ * change with anything below them, so an unchanged folder is not listed again unless [full]. [state] is only changed, and [save]d, once the whole tree was listed:
  * a failed or interrupted listing changes nothing.
  */
 class Sync(
@@ -96,6 +99,11 @@ class Sync(
     /** Checked before each step. */
     private val cancelled: () -> Boolean = { false },
     private val maxDepth: Int = 32,
+    /**
+     * Asked with the notes that are gone from the server, before anything changes: how many would be removed
+     * in all, or 0 to go on.
+     */
+    private val stop: (gone: List<String>) -> Int = { 0 },
 ) {
     private fun check() {
         if (cancelled()) throw Cancelled()
@@ -137,6 +145,8 @@ class Sync(
 
         check()
         val removed = state.items.values.filter { !it.isFolder && listed[it.path]?.isFolder != false }.map { it.path }
+        val stopped = stop(removed.filter { Paths.isNote(it) })
+        if (stopped > 0) return SyncResult(emptyList(), emptyList(), 0, 0, emptyRemote = false, stopped = stopped)
         removed.forEach { mirror.delete(it) }
         state.items.clear()
         state.items.putAll(listed)

@@ -6,11 +6,13 @@ Open-source (AGPL-3.0) Markdown notes on Android, read from the Murena Notes fol
 
 ## Project conventions
 
-- `:core` is plain Kotlin (paths, links, note parsing, sync, search, sorting), unit tested; `:app` the Android screens. Account and sign-in come from [pond-kit](https://github.com/vipemee/pond-kit), checked out next to this folder; CI builds with the tag named in `.github/workflows/release.yml`.
+- `:core` is plain Kotlin (paths, links, note parsing, sync, merge, pending changes, search, sorting), unit tested; `:app` the Android screens. Account and sign-in come from [pond-kit](https://github.com/vipemee/pond-kit), checked out next to this folder; CI builds with the tag named in `.github/workflows/release.yml`.
 - pond-kit is shared with FrogTick and HopMap: change it on a branch of its own, keep their behaviour, run its tests, publish a new tag.
 - Numbers the app goes by are settings (`Settings.kt`), not constants.
 - **The real notes are never touched by development.** Tests use the synthetic notes of `app/src/test/resources/fixture`. No personal data or secrets in this public repository.
-- Until two-way sync (beta2), the app writes nothing to the server: `ReadOnly.kt` and the read-only folder declared to pond-kit enforce it, `ReadOnlyTest` checks it.
+- Writing: `Notes-test` only, unless the user allows another folder (`Prefs.writable`). Enforced by the folder declared to pond-kit and by `Guard.kt`, which also forbids any deletion in the notes folder or the trash; `GuardTest` checks it.
+- The data-safety rules of design section 6 each have a test (`WriteTest`, `WritingTest`, `GuardTest`): keep it so.
+- A change is made from the version the user saw (`Opened`), never from whatever the copy holds when it is saved.
 - A note is untrusted: raw HTML off, strict content policy, no network from the read view (`assets/reader`, `ReaderPage.kt`). Bundled libraries are pinned and listed in `THIRD_PARTY.md`.
 - Build: `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` (JDK 17, Android SDK 37).
 - No dev phone: the owner tests published betas; device tests go in `checklist.md`, and device items of `WORKPLAN.md` are ticked only after the owner confirms them.

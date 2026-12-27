@@ -14,20 +14,19 @@ Each phase ends with a published beta and owner tests in `checklist.md`.
 - [ ] Read view: tables, code, checkboxes (display), math, Mermaid, links, outline, folding, images (built in 0.1.0-beta1; owner tests lp4, lp7)
 - [ ] Search: ranked, extracts, typo tolerance, match jumping (built in 0.1.0-beta1; owner test lp5)
 
-Left for later, not in beta1:
-- [ ] Conflicts screen, with the sync client's "conflicted copy" files (with phase 2)
+Left for later:
 - [ ] Sync in the background (beta1 syncs on opening and on pull)
 - [ ] Footnotes and Obsidian callouts in the read view (shown as plain text / quotes)
 
 ## 2. Write and groups (beta2) — on `Notes-test` first
-- [ ] pond-kit: move (conditional put is there since 0.2.2), new tag
-- [ ] Writing allowed in `Notes-test` only; any other notes folder stays read-only until "allow writing in this folder" is turned on and confirmed (off by default, off again when the folder changes)
-- [ ] Editor (highlighting, toolbar, undo/redo, autosave), checkbox ticking in the read view
-- [ ] New note and folder, rename, move, delete, insert image (gallery or camera)
-- [ ] Two-way sync, merge of changes on different lines, conflict copies, previous versions, trash, mass-delete stop (one test for each rule of design section 6)
-- [ ] Conflicts screen (also the sync client's "conflicted copy" files), Trash screen, status of each note
-- [ ] Pins in `LilyPad/state.json`
-- [ ] Groups screen from pond-kit: sign-in reuse, create, invite, accept, verify members, exclude, leave, delete (no folder sharing yet)
+- [x] pond-kit: move (conditional put is there since 0.2.2), new tag (pond-kit v0.4.0, unit tested)
+- [ ] Writing allowed in `Notes-test` only; any other notes folder stays read-only until "allow writing in this folder" is turned on and confirmed (off by default, off again when the folder changes) (built in 0.1.0-beta2; owner test lp19)
+- [ ] Editor (highlighting, toolbar, undo/redo, autosave), checkbox ticking in the read view (built in 0.1.0-beta2; owner test lp13)
+- [ ] New note and folder, rename, move, delete, insert image (gallery or camera) (built in 0.1.0-beta2; owner tests lp14, lp15)
+- [ ] Two-way sync, merge of changes on different lines, conflict copies, previous versions, trash, mass-delete stop (one test for each rule of design section 6) (built in 0.1.0-beta2; owner tests lp16, lp17, lp18, lp21)
+- [ ] Conflicts screen (also the sync client's "conflicted copy" files), Trash screen, status of each note (built in 0.1.0-beta2; owner tests lp14, lp17)
+- [ ] Pins in `LilyPad/state.json` (built in 0.1.0-beta2; owner test lp12)
+- [ ] Groups screen from pond-kit: sign-in reuse, create, invite, accept, verify members, exclude, leave, delete (no folder sharing yet) (built in 0.1.0-beta2; owner test lp20)
 
 ## 3. Share (beta3)
 - [ ] Share a folder with a group (`Notes/<name>` for each member), encrypted objects and image blobs
