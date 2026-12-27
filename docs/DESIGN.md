@@ -1,0 +1,134 @@
+# LilyPad Notes — design (draft for approval, 2026-12-27)
+
+Markdown notes on Android, from the Murena Notes folder. Third "Pond" app after HopMap and FrogTick.
+AGPLv3, English and French, no Google services.
+
+## 1. Decisions already taken (owner, 2026-12-27)
+
+New app (FrogTick shell + pond-kit), not a fork. Reads the `.md` files directly. Groups share a folder with its
+images, everyone edits, end-to-end encrypted. Full Markdown. Rendered read view + source editor. Folders + rich
+cards, compact view, pinned notes. Ranked offline search with typo tolerance and match jumping. Sort by
+modified, title, creation, recently opened, remembered per folder. Not in v1: tags, search filters, manual order.
+
+## 2. Application
+
+- `io.github.vipemee.lilypad`, Kotlin, minSdk 26, arm64, built and released like FrogTick.
+- `:core` (plain JVM, unit tested): paths, links, index, search, sorting, sync, merge. `:app`: screens.
+- From pond-kit: account, sign-in, groups, safety numbers. From FrogTick: frame, menu, settings, tour, journal,
+  trash screen.
+
+## 3. Screens
+
+1. **Notes**: breadcrumb, folders first, then cards (title, formatted excerpt, first image, date). Pinned on
+   top. Compact switch, sort menu, search, new note, pull to sync. Status icon per note: not sent, conflict.
+2. **Read**: rendered page, checkboxes tick in place, outline panel from headings, foldable sections, find in
+   note. Relative `.md` links and `[[wiki]]` links open the note; back returns.
+3. **Edit**: source text with highlighting, toolbar (heading, bold, list, checkbox, table, code, link, image),
+   undo/redo, autosave.
+4. **Search**: results with highlighted extracts; a tap opens at the first match, arrows go to the next.
+5. **Groups** (pond-kit), with a "Shared folder" row per group. **Settings**, **Trash**, **Conflicts**.
+
+## 4. Markdown rendering — one point to approve
+
+Read view: a local WebView with bundled libraries (markdown-it, KaTeX, Mermaid, highlight.js). Native Android
+rendering (Markwon, used by Nextcloud Notes) has no Mermaid and makes folding and wide tables hard. Nextcloud's
+editor highlighting and toolbar are still reused for the edit screen.
+
+Notes from group members are untrusted: raw HTML off, strict content policy, scripts only from the app, Mermaid
+in strict mode, no network from the page. Web images load only on a tap.
+
+## 5. Images and attachments
+
+- Links resolve from the note's folder, including `../`, `%20` and spaces. Never outside the notes root.
+- Kept on the phone for offline reading; setting: all, on Wi-Fi only, or when opened.
+- Insert from gallery or camera: copied to the nearest existing `resources` folder (else one next to the note),
+  relative link written.
+- A broken link shows a placeholder with its path.
+
+## 6. Files and safety of the real notes
+
+- Local copy of the notes folder in the app's private storage; the screens only read that copy.
+- Sync (WebDAV): compare server version tags; upload only if the server version is the one we started from
+  (`If-Match`), new files only if absent (`If-None-Match`).
+- Changed on both sides: text is merged when the changed lines do not overlap; otherwise both are kept
+  (`name (conflict date).md`) and listed in Conflicts.
+- Before a file is replaced, the previous version is kept (last 10 per note, 30 days).
+- Delete = move to `LilyPad/trash/` on the server, never a direct delete.
+- A sync that would remove more than 20% of the notes stops and asks.
+- The app never rewrites a note the user did not edit. Line endings and front matter are kept as found.
+- Development and first tests use a copy folder (`Notes-test`), not `Notes`. The folder is a setting.
+
+Pins are kept in `LilyPad/state.json`, not in the notes. "Recently opened" stays on the phone. Creation date:
+front matter `created`, else the server date the first time the app sees the file (approximate for old notes).
+
+## 6b. Editing on a computer (owner requirement, 2026-12-27)
+
+No desktop or web app of our own. Notes are edited with an existing Markdown editor on the folder that the
+Nextcloud/Murena desktop client syncs. The app therefore keeps the files portable:
+
+- Plain UTF-8 `.md`, relative standard links for images and notes; `[[wiki]]` links are read, never required.
+- No app data inside the notes folder; nothing essential lives only on the phone (pins: see section 6).
+- Hidden files and folders (such as `.obsidian`) are ignored.
+- Changes made elsewhere (edit, rename, move, delete) are picked up at the next sync. Sync-client
+  "conflicted copy" files are listed in Conflicts.
+- Math, Mermaid and checkboxes use the common syntax, so the same note renders on both sides.
+- Shared folders: an edit made on a computer reaches the group when that member's phone next syncs.
+
+Suggested editor: Obsidian (free, closed source) with "Use [[Wikilinks]]" off, new links as relative paths,
+attachments in a `resources` subfolder of the current folder. Open-source alternative: VSCodium.
+
+## 6c. Locked folders and the desktop bridge (owner decision, 2026-12-27)
+
+Encryption is optional, per folder. A locked folder stays under `Notes/<name>`, but its files and file names are
+encrypted on the phone before upload; Murena and other note apps cannot read them. Unlocked folders are as above.
+
+The **bridge** is a small local program on the computer, not a web app:
+
+- Paired with the phone by QR code, on the model of hopmap-viewer pairing; it receives the folder keys.
+- Reads and writes the encrypted files in the folder the Murena desktop client already syncs (no sign-in of its
+  own) and keeps a plain copy in a local, never-synced folder that Obsidian or another editor opens.
+- Encrypts edits back; same conflict, previous-version and trash rules as the phone.
+- The plain copy is readable on the computer's disk: use disk encryption.
+- "Remove the plain copy" and unpair from the phone.
+
+Recovery: an optional recovery key, shown once when the first folder is locked, to print or save; it can be skipped
+after a clear warning. A paired computer can also give the keys back to a new phone. Without either, the locked
+notes are lost.
+
+Locking an existing folder does not erase the readable copies in Murena's versions and trash: the app says so and
+tells the user to empty them. Shared locked folders stay locked for every member.
+
+Until phase 4, do not put new sensitive data in the notes on the assumption that it is protected.
+
+## 7. Search and sorting
+
+SQLite full-text index on title, headings and body, accents ignored. Ranking: title, then heading, then body;
+exact before prefix before typo. Typos: close words from the index vocabulary (one or two letters of
+difference) when exact results are few.
+
+## 8. Group folders
+
+The shared folder is an ordinary folder `Notes/<name>` for each member, so other note apps still see it. The
+exchange goes through the encrypted group folder, on FrogTick's model: each phone writes only its own objects
+(`objects/<fileId>/<memberId>.bin`), so uploads never collide; images are encrypted blobs named by their hash.
+Text is merged as in section 6; a deletion moves the file to each member's trash.
+
+- A top-level folder is safe to share. For a subfolder, referenced images outside it are listed before sharing;
+  the user chooses to share them too or not.
+- As in FrogTick, only the exchange is end-to-end encrypted. The plain copies in each member's `Notes` are
+  readable by Murena. App texts must say so.
+- A membership change makes each phone rewrite its objects; for large image folders this costs data.
+
+## 9. Changes needed in pond-kit
+
+1. Allow a second own folder (the notes folder) beside `LilyPad/`. The app password opens the whole account;
+   this confinement is the app's own limit, so it stays exact and tested.
+2. `Cloud`: conditional `put`, `move`, and server date in listings.
+3. New tag, FrogTick and HopMap tests rerun. Their behaviour does not change.
+
+## 10. To check during development
+
+- Which folder Murena Notes uses on this account, and that subfolders show as categories there.
+- Server behaviour for `If-Match` and `If-None-Match` on Murena.
+- Whether pins should follow Nextcloud favourites.
+- pond-kit's groups have not been run against a real Murena server yet (FrogTick tests ft6, ft21 to ft28).
