@@ -136,7 +136,7 @@ class MainActivity : AppCompatActivity() {
         puller = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(color(PondR.color.hm_primary))
             addView(list, ViewGroup.LayoutParams(-1, -1))
-            setOnRefreshListener { if (pond.account == null) isRefreshing = false else syncAll(true) { isRefreshing = false } }
+            setOnRefreshListener { if (pond.account == null) isRefreshing = false else app.syncAll(true) { isRefreshing = false } }
         }
         frame(
             getString(R.string.app_name), false,
@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
             val every = Setting.AUTO_SYNC_MIN.get(this)
             val age = System.currentTimeMillis() - library.syncedAt
             val due = library.syncedAt == 0L || age >= every * 60_000L
-            if (!library.syncing && (due || library.journal?.isEmpty == false)) syncAll(false)
+            if (!library.syncing && (due || library.journal?.isEmpty == false)) app.syncAll()
         }
         render()
     }
@@ -170,12 +170,6 @@ class MainActivity : AppCompatActivity() {
         library.unlisten(onChange)
         puller.isRefreshing = false
         super.onPause()
-    }
-
-    /** The notes, and the groups: what a creator has to admit, what changed for a member. */
-    private fun syncAll(full: Boolean, done: () -> Unit = {}) {
-        library.sync(full) { done() }
-        pond.sync()
     }
 
     override fun onDestroy() {
@@ -216,7 +210,7 @@ class MainActivity : AppCompatActivity() {
                 item.isChecked = marks.compact
                 render()
             }
-            SYNC -> syncAll(true)
+            SYNC -> app.syncAll(true)
             SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
@@ -283,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         asked = library.stopped
         MaterialAlertDialogBuilder(this).setTitle(R.string.removals_title)
             .setMessage(getString(R.string.removals_text, library.stopped))
-            .setPositiveButton(R.string.removals_go) { _, _ -> library.sync(full = true, remove = true) }
+            .setPositiveButton(R.string.removals_go) { _, _ -> library.sync(full = true, remove = true) { app.syncAll() } }
             .setNegativeButton(R.string.removals_wait, null).show()
     }
 

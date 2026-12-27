@@ -82,7 +82,7 @@
     <string name="tour_welcome_title">LilyPad Notes</string>
     <string name="tour_welcome_text">Your Markdown notes from your Murena account, on the phone, also without a network.</string>
     <string name="tour_read">Read, write and find</string>
-    <string name="tour_read_text">Folders and cards, pinned notes, search that forgives a typo, a read view with tables, code, math and diagrams, and an editor. Groups can be set up; sharing a folder comes next.</string>
+    <string name="tour_read_text">Folders and cards, pinned notes, search that forgives a typo, a read view with tables, code, math and diagrams, an editor, and folders shared with a group.</string>
     <string name="tour_beta">This is a beta</string>
     <string name="tour_beta_text">The app writes in the folder “Notes-test” only. Any other folder stays read-only until you allow writing in it, in Settings.</string>
     <string name="tour_account_title">Your account</string>
@@ -178,4 +178,18 @@
     <string name="set_remove_percent">Ask before a sync removes more than (% of notes)</string>
     <string name="set_highlight_max">Editor: colour notes up to (thousands of characters)</string>
     <string name="set_undo_steps">Editor: undo steps</string>
+    <string name="shared_folder">Shared folder: %1$s</string>
+    <string name="share_folder">Share a folder</string>
+    <string name="share_no_folder">There is no folder with notes to share. Make one first.</string>
+    <string name="share_confirm">Share “%1$s” with this group? Everyone in it can read, change and delete these notes. The exchange is end-to-end encrypted, but each member keeps a plain copy in their notes folder, which Murena can read.</string>
+    <string name="share_outside">Notes of this folder show files kept outside it. Send them too? Each member gets them at the same place relative to the folder, unless a file of that name is there.</string>
+    <string name="share_outside_cannot">These are too far away and cannot be sent; move them into the folder to share them:</string>
+    <string name="share_with_them">Send them too</string>
+    <string name="share_without_them">Without them</string>
+    <string name="shared_nothing">No folder is shared yet.</string>
+    <string name="shared_readable">Each member’s copy is an ordinary folder of their notes, readable by Murena.</string>
+    <string name="shared_read_only">The notes folder is read-only: nothing is sent or received. Allow writing in Settings.</string>
+    <string name="shared_elsewhere">It is in the notes folder “%1$s”: choose that folder again to sync it.</string>
+    <string name="shared_gone">This folder is not on the phone any more (renamed or emptied): nothing is deleted for the others.</string>
+    <string name="shared_stopped">Sharing stopped: many files would be deleted (%1$d).</string>
 </resources>

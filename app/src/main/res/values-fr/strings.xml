@@ -81,7 +81,7 @@
     <string name="tour_welcome_title">LilyPad Notes</string>
     <string name="tour_welcome_text">Vos notes Markdown de votre compte Murena, sur le téléphone, même sans réseau.</string>
     <string name="tour_read">Lire, écrire et retrouver</string>
-    <string name="tour_read_text">Dossiers et cartes, notes épinglées, recherche qui pardonne une faute, lecture avec tableaux, code, formules et diagrammes, et un éditeur. Les groupes peuvent être créés ; le partage d’un dossier viendra ensuite.</string>
+    <string name="tour_read_text">Dossiers et cartes, notes épinglées, recherche qui pardonne une faute, lecture avec tableaux, code, formules et diagrammes, un éditeur, et des dossiers partagés avec un groupe.</string>
     <string name="tour_beta">Ceci est une version bêta</string>
     <string name="tour_beta_text">L’application n’écrit que dans le dossier « Notes-test ». Tout autre dossier reste en lecture seule tant que vous n’autorisez pas l’écriture dans les réglages.</string>
     <string name="tour_account_title">Votre compte</string>
@@ -177,4 +177,18 @@
     <string name="set_remove_percent">Demander avant qu’une synchronisation supprime plus de (% des notes)</string>
     <string name="set_highlight_max">Éditeur : colorer les notes jusqu’à (milliers de caractères)</string>
     <string name="set_undo_steps">Éditeur : pas d’annulation</string>
+    <string name="shared_folder">Dossier partagé : %1$s</string>
+    <string name="share_folder">Partager un dossier</string>
+    <string name="share_no_folder">Aucun dossier avec des notes à partager. Créez-en un d’abord.</string>
+    <string name="share_confirm">Partager « %1$s » avec ce groupe ? Chaque membre peut lire, modifier et supprimer ces notes. L’échange est chiffré de bout en bout, mais chacun garde une copie en clair dans son dossier de notes, que Murena peut lire.</string>
+    <string name="share_outside">Des notes de ce dossier montrent des fichiers placés en dehors. Les envoyer aussi ? Chaque membre les reçoit au même endroit par rapport au dossier, sauf si un fichier de ce nom s’y trouve.</string>
+    <string name="share_outside_cannot">Ceux-ci sont trop loin et ne peuvent pas être envoyés ; déplacez-les dans le dossier pour les partager :</string>
+    <string name="share_with_them">Les envoyer aussi</string>
+    <string name="share_without_them">Sans eux</string>
+    <string name="shared_nothing">Aucun dossier n’est encore partagé.</string>
+    <string name="shared_readable">La copie de chaque membre est un dossier ordinaire de ses notes, lisible par Murena.</string>
+    <string name="shared_read_only">Le dossier des notes est en lecture seule : rien n’est envoyé ni reçu. Autorisez l’écriture dans les réglages.</string>
+    <string name="shared_elsewhere">Il est dans le dossier de notes « %1$s » : choisissez de nouveau ce dossier pour le synchroniser.</string>
+    <string name="shared_gone">Ce dossier n’est plus sur le téléphone (renommé ou vidé) : rien n’est supprimé chez les autres.</string>
+    <string name="shared_stopped">Partage arrêté : beaucoup de fichiers seraient supprimés (%1$d).</string>
 </resources>

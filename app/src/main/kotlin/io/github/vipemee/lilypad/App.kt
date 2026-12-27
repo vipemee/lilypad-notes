@@ -1,5 +1,6 @@
 package io.github.vipemee.lilypad
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import io.github.vipemee.pond.Cloud
@@ -12,6 +13,9 @@ import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.PondHost
 import io.github.vipemee.pond.PondOwner
 import io.github.vipemee.pond.PondStorage
+import io.github.vipemee.pond.SyncWork
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 const val KEY_ALIAS = "lilypad-files"
 
@@ -26,6 +30,22 @@ open class App : Application(), PondOwner {
     override val pond: Pond get() = host.pond
 
     protected open fun makeHost(): Host = Host(this)
+
+    /**
+     * The notes, then the groups and their shared folders, then the notes again when the group brought
+     * something.
+     */
+    fun syncAll(full: Boolean = false, done: () -> Unit = {}) {
+        library.sync(full) {
+            pond.sync {
+                if (host.sharedChanged.getAndSet(false)) {
+                    library.sync { done() }
+                } else {
+                    done()
+                }
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -54,6 +74,22 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
     override val otherFolders get() = listOf(Confinement.Folder(Prefs.folder(context), Prefs.writable(context)))
 
     val pond by lazy { Pond(this) }
+
+    /** Set when an exchange changed files here: they are then to be sent to this account's notes folder. */
+    val sharedChanged = AtomicBoolean()
+
+    override fun syncWork(): SyncWork = ShareWork(context, sharedChanged)
+
+    override fun groupRows(activity: Activity, group: GroupView) = sharedRows(activity, group)
+
+    /** Just admitted: the shared folder can be read. */
+    override fun joined(group: GroupView) {
+        context.app.syncAll()
+    }
+
+    override fun groupGone(group: GroupView, left: Boolean) {
+        File(context.filesDir, "shared/${group.id}").deleteRecursively()
+    }
 
     override fun connect(account: LoginFlow.Account, guard: Confinement): Cloud = MurenaCloud(
         account.server, account.login, account.appPassword, guard, { httpTimeoutMs }, userAgent,

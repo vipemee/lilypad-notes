@@ -1,5 +1,22 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta3 (2026-12-27, sharing a folder)
+
+### New features
+- Share one folder of notes with a group (Groups, "Share a folder"). Each member gets it as an ordinary folder of their notes, and changes, pictures and deletions travel both ways.
+- The exchange through the group folder is end-to-end encrypted, names included. Pictures are stored once, under names the server cannot link to their content.
+- Pictures kept outside the shared folder are listed first: send them too, or not.
+- Changes on different lines are merged; else both versions are kept, the same way on every phone. A change beats a deletion. Deleted notes go to each member's trash.
+- Excluding a member changes the key; what is shared is written again with it.
+
+### Good to know
+- The plain copies in each member's notes folder can be read by Murena.
+- Sharing needs writing allowed in the notes folder (the folder "Notes-test", or your explicit permission).
+- A shared folder is told by its name: renaming it on one phone stops its exchange there, and deletes nothing for the others. Renaming a note inside it is, for the others, a deletion and a new note.
+- A member who leaves or is excluded keeps the copy they have.
+- Many deletions are asked about twice: in Groups for the shared folder, and on the main screen when they are also more than 20% of all your notes.
+- Tested with unit and Robolectric tests against a simulated server only: never on a phone or a real Murena server.
+
 ## 0.1.0-beta2 (2026-12-27, writing and groups)
 
 ### New features

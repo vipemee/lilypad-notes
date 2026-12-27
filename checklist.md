@@ -31,6 +31,17 @@ It has never run on a phone nor against a real Murena server. Keep the notes fol
 - [ ] **lp20** Groups (needs a second account and phone, or ask a relative): create, invite, join, compare the safety numbers, exclude or leave, delete.
 - [ ] **lp21** With Obsidian or your usual editor on the computer, check that edited notes look unchanged apart from your edit (line endings, header between `---`).
 
+## Try the third beta (0.1.0-beta3): sharing a folder
+
+It has never run on a phone nor against a real Murena server. It needs two accounts and two phones, both with the notes folder on `Notes-test`.
+
+- [ ] **lp22** Put a test folder with a few notes and pictures in `Notes-test`. In Groups, create a group, invite the second account, check the safety numbers, then "Share a folder". The second phone gets the folder, pictures included.
+- [ ] **lp23** Change a note on each phone, on different lines then on the same line. Add a note, move one, delete one (the other phone has it in its trash).
+- [ ] **lp24** Change a note of the shared folder on the computer: after the phone has synced, the other member gets it.
+- [ ] **lp25** With a note that shows a picture kept outside the shared folder: it is listed when sharing; try "send them too".
+- [ ] **lp26** Exclude the second account (or have it leave): it keeps its copy and gets no more changes.
+- [ ] **lp27** In Murena Drive, look into `LilyPad`: the group folder holds only unreadable files.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

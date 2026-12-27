@@ -88,6 +88,10 @@ class Library(private val context: Context) {
         items = journal?.view(server) ?: server
     }
 
+    /** Whether the last sync read the whole notes folder, so that what is not listed is really not there. */
+    @Volatile var complete = false
+        private set
+
     /** How many notes a sync would have removed, when it stopped to ask; 0 otherwise. */
     @Volatile var stopped = 0
         private set
@@ -226,6 +230,7 @@ class Library(private val context: Context) {
                     },
                 ).run(full)
                 held = result.stopped
+                if (start == generation) complete = held == 0 && result.failed == 0 && !result.emptyRemote
                 if (start == generation && held == 0) syncedAt = System.currentTimeMillis()
                 var said = tell(result)
                 if (held == 0) {
@@ -238,6 +243,7 @@ class Library(private val context: Context) {
             } catch (e: Cancelled) {
                 null
             } catch (e: Exception) {
+                complete = false
                 AppLog.error("sync", e)
                 context.getString(
                     when (e) {
@@ -405,6 +411,42 @@ class Library(private val context: Context) {
         } catch (e: Exception) {
             AppLog.error("fetch", e)
             stored(path)
+        }
+    }
+
+    /**
+     * The content of a file as it is now, fetched if need be; null when an up to date copy cannot be had. Not for
+     * the main thread.
+     */
+    fun current(path: String): ByteArray? {
+        journal?.content(path)?.let { return it }
+        val start = generation
+        val item = items[path]?.takeIf { !it.isFolder } ?: return null
+        val origin = journal?.origin(path) ?: path
+        val copy = local(origin)
+        if (item.have == item.tag && copy.isFile) return copy.readBytes()
+        val opened = File(openedDir, openedName(item))
+        if (opened.isFile) return opened.readBytes()
+        return try {
+            val cloud = context.app.pond.cloud ?: return null
+            CloudNotes(cloud, Prefs.folder(context)).get(origin).also { store(start, opened, it) }
+        } catch (e: Exception) {
+            AppLog.error("fetch", e)
+            null
+        }
+    }
+
+    /** [path] now holds [data], as another member of a group made it. */
+    fun receive(path: String, data: ByteArray) {
+        val pending = changes()
+        pending.undelete(path)
+        refreshItems()
+        if (isFile(path)) {
+            val now = current(path) ?: throw IOException("the file is not on the phone yet")
+            save(path, data, Opened(now, tagOf(path)))
+        } else {
+            pending.create(path, data)
+            changedHere()
         }
     }
 
@@ -601,6 +643,7 @@ class Library(private val context: Context) {
             server = emptyMap()
             items = emptyMap()
             stopped = 0
+            complete = false
             syncedAt = 0
             problem = null
             stateFile.delete()

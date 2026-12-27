@@ -24,7 +24,7 @@ fun AppCompatActivity.mayWrite(): Boolean {
 }
 
 /** Asks for the server after a change made here; after a sync still running, which may have missed it. */
-fun AppCompatActivity.send() = library.sync()
+fun AppCompatActivity.send() = app.syncAll()
 
 fun AppCompatActivity.newNote(folder: String) {
     if (!mayWrite()) return

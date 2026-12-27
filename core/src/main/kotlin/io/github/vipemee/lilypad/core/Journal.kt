@@ -148,6 +148,11 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
         save()
     }
 
+    /** A deletion not sent yet is given up: the file is wanted again. */
+    @Synchronized fun undelete(path: String) {
+        if (gone.remove(path) != null) save()
+    }
+
     private fun rename(from: String, to: String) {
         val d = dirty.remove(from) ?: return
         writeSafely(contentFile(to), contentFile(from).readBytes())

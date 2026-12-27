@@ -11,10 +11,10 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Ranked offline search that ignores accents and forgives a typo.
 - Editor with toolbar, undo/redo and autosave; checkboxes tick in the read view; new, rename, move, delete; pictures from the gallery or camera.
 - Two-way sync with merge, conflict copies, previous versions, a trash, and a question before many notes are removed.
-- Groups of accounts with safety numbers (sharing a folder with them is next).
+- Groups of accounts with safety numbers, each able to share one folder of notes, end-to-end encrypted on the way.
 - English and French, light and dark.
 
-Folders shared with a group (beta3) and locked folders (beta4) are planned: see [WORKPLAN.md](WORKPLAN.md).
+Locked folders (beta4) are planned: see [WORKPLAN.md](WORKPLAN.md).
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.

@@ -183,6 +183,21 @@ object Links {
     private val LINK = Regex("(!?\\[[^\\]]*]\\(\\s*)(<[^>]*>|(?:[^()\\n]|\\([^()\\n]*\\))*?)(\\s+\"[^\"]*\")?(\\s*\\))")
     private val FENCE = Regex("^ {0,3}(```|~~~)")
 
+    private val EMBED = Regex("!\\[\\[([^\\[\\]\\n]+)]]")
+
+    /** The files of [files] that [text], a note of [folder], shows or links to. */
+    fun targets(text: String, folder: String, files: Set<String>): Set<String> {
+        val found = LinkedHashSet<String>()
+        var fenced = false
+        for (line in Lines.split(text)) {
+            if (FENCE.containsMatchIn(line)) fenced = !fenced
+            if (fenced) continue
+            LINK.findAll(line).forEach { m -> Paths.candidates(folder, m.groupValues[2]).firstOrNull { it in files }?.let { found.add(it) } }
+            EMBED.findAll(line).forEach { m -> Paths.wiki(folder, m.groupValues[1], files)?.let { found.add(it) } }
+        }
+        return found
+    }
+
     /**
      * [text], a note going from [from] to [to], with its links to files of [files] written so that they still
      * lead there. Code blocks are left alone.
