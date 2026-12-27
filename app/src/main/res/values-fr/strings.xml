@@ -110,6 +110,10 @@
     <string name="tour_ready_text">Tirez la liste vers le bas pour synchroniser. Un appui long sur une carte permet d’épingler, renommer, déplacer ou supprimer la note.</string>
     <string name="new_note">Nouvelle note</string>
     <string name="new_folder">Nouveau dossier</string>
+    <string name="blank_note">Note vide</string>
+    <string name="recipe_note">Recette</string>
+    <string name="recipe_ingredients">Ingrédients</string>
+    <string name="recipe_steps">Recette</string>
     <string name="name">Nom</string>
     <string name="name_invalid">Ce nom ne peut pas être utilisé.</string>
     <string name="rename">Renommer</string>

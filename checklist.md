@@ -65,6 +65,9 @@ With FrogTick 0.1.0-beta12 installed.
 - [ ] **lp36** In a recipe with an "Ingrédients" heading (and sub-headings), menu "Envoyer les ingrédients", untick two, send to FrogTick: choose a new list, then send again to the same list. Quantities are in the quantity field and nothing is listed twice.
 - [ ] **lp37** In the editor, select a few lines and send them.
 
+- [ ] **lp38** (beta7) Tap "+", choose "Recipe", give a name: the note opens with the title, "Ingrédients" (cursor on the empty item) and "Recette". "Blank note" still gives an empty note.
+- [ ] **lp39** In a new recipe, "Send ingredients" says no lines are found; after filling two items and leaving one empty, only the two are offered.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

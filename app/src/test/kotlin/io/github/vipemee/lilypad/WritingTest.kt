@@ -1,7 +1,13 @@
 package io.github.vipemee.lilypad
 
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import io.github.vipemee.lilypad.core.Editing
+import io.github.vipemee.lilypad.core.Ingredients
+import org.robolectric.Shadows.shadowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -40,6 +46,39 @@ class WritingTest {
         assertNull(library.problem)
         assertEquals(1, library.versions.list(welcome).size)
     }
+
+    @Test fun plusOffersABlankNoteOrARecipe() {
+        signInAndSync()
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        fun make(kind: Int, name: String): android.content.Intent {
+            main.newNote("")
+            idle()
+            val kinds = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+            assertEquals(listOf("Blank note", "Recipe"), (0 until kinds.count).map { kinds.adapter.getItem(it).toString() })
+            kinds.performItemClick(kinds.getChildAt(kind), kind, kind.toLong())
+            idle()
+            val named = ShadowDialog.getLatestDialog() as AlertDialog
+            field(named.window!!.decorView)!!.setText(name)
+            named.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            settle()
+            return shadowOf(main).nextStartedActivity
+        }
+        make(0, "Empty")
+        assertEquals("", String(library.open("Empty.md")!!.data))
+        val opened = make(1, "Crêpes")
+        val text = "# Crêpes\n\n## Ingredients\n\n- \n\n## Recipe\n\n"
+        assertEquals(text, String(library.open("Crêpes.md")!!.data))
+        val editor = Robolectric.buildActivity(EditActivity::class.java, opened).setup().get()
+        val field = field(editor.window.decorView)!!
+        assertEquals(text.indexOf("- ") + 2, field.selectionStart)
+        assertEquals(emptyList<String>(), Ingredients.of(field.text.toString()))
+        sync()
+        assertEquals(text, remote("Crêpes.md"))
+    }
+
+    private fun field(view: View): EditText? = view as? EditText
+        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { field(group.getChildAt(it)) } }
 
     @Test fun nothingUntouchedIsWritten() {
         signInAndSync()

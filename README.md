@@ -12,10 +12,11 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Editor with toolbar, undo/redo and autosave; checkboxes tick in the read view; new, rename, move, delete; pictures from the gallery or camera.
 - Two-way sync with merge, conflict copies, previous versions, a trash, and a question before many notes are removed.
 - Groups of accounts with safety numbers, each able to share one folder of notes, end-to-end encrypted on the way.
+- A built-in recipe template.
 - Send a recipe's ingredients to FrogTick or any app that takes text.
 - English and French, light and dark.
 
-Locked folders (beta7) are planned: see [WORKPLAN.md](WORKPLAN.md).
+Locked folders (beta8) are planned: see [WORKPLAN.md](WORKPLAN.md).
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.

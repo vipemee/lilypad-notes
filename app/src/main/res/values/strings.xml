@@ -111,6 +111,10 @@
     <string name="tour_ready_text">Pull the list down to sync. A long press on a card pins, renames, moves or deletes the note.</string>
     <string name="new_note">New note</string>
     <string name="new_folder">New folder</string>
+    <string name="blank_note">Blank note</string>
+    <string name="recipe_note">Recipe</string>
+    <string name="recipe_ingredients">Ingredients</string>
+    <string name="recipe_steps">Recipe</string>
     <string name="name">Name</string>
     <string name="name_invalid">This name cannot be used.</string>
     <string name="rename">Rename</string>

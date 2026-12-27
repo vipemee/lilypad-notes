@@ -95,6 +95,7 @@ class EditActivity : AppCompatActivity() {
             textSize = 16f
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setText(source!!.text)
+            if (savedInstanceState == null) setSelection(intent.getIntExtra(CURSOR, 0).coerceIn(0, text.length))
         }
         field.addTextChangedListener(watcher)
         val bar = LinearLayout(this).apply { setPadding(dp(8), 0, dp(8), 0) }
@@ -368,6 +369,7 @@ class EditActivity : AppCompatActivity() {
         private const val PATH = "path"
         private const val CAMERA = "camera"
         private const val INGREDIENTS = 3
+        private const val CURSOR = "cursor"
         private const val UNDO = 1
         private const val REDO = 2
 
@@ -378,6 +380,7 @@ class EditActivity : AppCompatActivity() {
             Regex("!?\\[[^\\]\\n]*]\\([^)\\n]*\\)|\\[\\[[^\\]\\n]+]]|(?m)^\\s*(?:[-*+]|\\d+[.)])(?: \\[[ xX]])? ") to Style.LINK,
         )
 
-        fun intent(context: Context, path: String): Intent = Intent(context, EditActivity::class.java).putExtra(PATH, path)
+        fun intent(context: Context, path: String, cursor: Int = 0): Intent =
+            Intent(context, EditActivity::class.java).putExtra(PATH, path).putExtra(CURSOR, cursor)
     }
 }

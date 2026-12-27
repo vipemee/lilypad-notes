@@ -6,7 +6,7 @@ object Ingredients {
     /** "Ingredients", "Ingrédients (4 personnes)", also in bold or after a sign. */
     private val TITLE = Regex("(?i)^[^\\p{L}]*ingr[eé]dients?(?!\\p{L}).*")
     private val FENCE = Regex("^\\s*(```|~~~)")
-    private val MARKER = Regex("^\\s*(?:>\\s*)*(?:(?:[-*+•]|\\d+[.)])\\s+)?(?:\\[[ xX]?]\\s*|[☐☑☒]\\s*)?")
+    private val MARKER = Regex("^\\s*(?:>\\s*)*(?:(?:[-*+•]|\\d+[.)])(?:\\s+|$))?(?:\\[[ xX]?]\\s*|[☐☑☒]\\s*)?")
     private val LISTED = Regex("^\\s*(?:>\\s*)*(?:[-*+•]|\\d+[.)])\\s+.*|^\\s*[☐☑☒].*")
     private val RULE = Regex("^\\s*\\|?[\\s:|-]*-[\\s:|-]*$")
 
@@ -49,7 +49,8 @@ object Ingredients {
 
     /** With lists, the other lines are prose; without any, each line is an ingredient. Table rows count. */
     private fun lines(rows: List<String>): List<String> {
-        val listed = rows.any { LISTED.matches(it) || it.trim().startsWith("|") }
+        // An item left empty, as in a new recipe, does not turn the lines around it into prose.
+        val listed = rows.any { it.trim().startsWith("|") || LISTED.matches(it) && said(plain(it.replaceFirst(MARKER, ""))) }
         val out = ArrayList<String>()
         for ((i, row) in rows.withIndex()) {
             val trimmed = row.trim()
@@ -63,10 +64,13 @@ object Ingredients {
                 else -> continue
             }
             // "For the dough:" announces, it is not bought.
-            if (value.isNotEmpty() && !value.endsWith(':')) out.add(value)
+            if (said(value) && !value.endsWith(':')) out.add(value)
         }
         return out
     }
+
+    /** A bullet, a box or a line of dashes alone says nothing. */
+    private fun said(value: String) = value.any { it.isLetterOrDigit() }
 
     private fun plain(text: String) = text
         .replace(Regex("!\\[\\[[^\\]]*]]|!\\[[^\\]]*]\\([^)]*\\)|<[^>]*>"), "")

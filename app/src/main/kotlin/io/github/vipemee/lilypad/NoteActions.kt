@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Sorting
+import io.github.vipemee.lilypad.core.Templates
 import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.confirm
 import io.github.vipemee.pond.R as PondR
@@ -26,11 +27,22 @@ fun AppCompatActivity.mayWrite(): Boolean {
 /** Asks for the server after a change made here; after a sync still running, which may have missed it. */
 fun AppCompatActivity.send() = app.syncAll()
 
+/** A blank note or a recipe to fill in, then its name. */
 fun AppCompatActivity.newNote(folder: String) {
     if (!mayWrite()) return
-    ask(getString(R.string.new_note), getString(R.string.name), "", TEXT) { name ->
-        val path = library.create(folder, name)
-        if (path == null) say(R.string.name_invalid) else startActivity(EditActivity.intent(this, path))
+    val kinds = arrayOf(getString(R.string.blank_note), getString(R.string.recipe_note))
+    MaterialAlertDialogBuilder(this).setTitle(R.string.new_note)
+        .setItems(kinds) { _, i -> nameNote(folder, kinds[i], recipe = i == 1) }.show()
+}
+
+private fun AppCompatActivity.nameNote(folder: String, kind: String, recipe: Boolean) {
+    ask(kind, getString(R.string.name), "", TEXT) { name ->
+        val filled = if (!recipe) null else Templates.recipe(
+            name.trim().replace(Regex("(?i)\\.md$"), ""),
+            getString(R.string.recipe_ingredients), getString(R.string.recipe_steps),
+        )
+        val path = library.create(folder, name, filled?.text.orEmpty())
+        if (path == null) say(R.string.name_invalid) else startActivity(EditActivity.intent(this, path, filled?.cursor ?: 0))
     }
 }
 

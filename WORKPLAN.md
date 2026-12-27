@@ -49,7 +49,11 @@ Left for later:
 ## 6. Send a recipe's ingredients to a list app (beta6)
 - [ ] Lines under an "Ingredients" / "Ingrédients" heading (sub-headings included) or the selected lines, all ticked, the unticked ones left out, shared as plain text (no server, no servings scaling)
 
-## 7. Locked folders and desktop bridge (beta7)
+## 7. Recipe template (beta7)
+- [ ] "+" offers a blank note or a "Recipe" note: title heading, "## Ingredients" with an empty list item, "## Recipe" (French: "## Ingrédients", "## Recette"); built in, no template editor
+- [ ] Sending the ingredients never sends an empty line or an empty list item
+
+## 8. Locked folders and desktop bridge (beta8)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair

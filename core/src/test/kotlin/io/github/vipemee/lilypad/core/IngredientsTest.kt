@@ -34,6 +34,22 @@ Pour servir :
         assertEquals(emptyList<String>(), Ingredients.of("## Ingredientsless\n- x\n"))
     }
 
+    @Test fun nothingEmptyIsEverSent() {
+        val recipe = Templates.recipe("Crêpes", "Ingrédients", "Recette")
+        assertEquals("# Crêpes\n\n## Ingrédients\n\n- \n\n## Recette\n\n", recipe.text)
+        assertEquals("\n\n## Recette\n\n", recipe.text.substring(recipe.cursor))
+        assertEquals(emptyList<String>(), Ingredients.of(recipe.text))
+        // The space after the dash may be trimmed by another program.
+        for (empty in listOf("-", "- ", "*", "+ ", "1.", "- [ ]", "- [ ] ", "- [x]", "[ ]", "> -", "---", "***", "- **  **", "☐")) {
+            assertEquals(empty, emptyList<String>(), Ingredients.of("## Ingredients\n\n$empty\n\n## Recipe\nstir\n"))
+            assertEquals(empty, emptyList<String>(), Ingredients.selected(empty))
+            assertEquals(empty, listOf("milk"), Ingredients.of("## Ingredients\n- milk\n$empty\n"))
+            assertEquals(empty, listOf("flour", "2 eggs"), Ingredients.of("## Ingredients\n$empty\n\nflour\n2 eggs\n"))
+        }
+        val filled = recipe.text.substring(0, recipe.cursor) + "250 g de farine\n- " + recipe.text.substring(recipe.cursor)
+        assertEquals(listOf("250 g de farine"), Ingredients.of(filled))
+    }
+
     @Test fun aSelectionIsTakenAsItIs() {
         assertEquals(listOf("milk", "2 eggs"), Ingredients.selected("## Cream\n- milk\n- [x] 2 eggs\n"))
         assertEquals(listOf("salt", "pepper"), Ingredients.selected("salt\npepper"))

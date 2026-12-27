@@ -1,5 +1,9 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta7 (2026-12-27, recipe template)
+- "+" now asks: a blank note or a "Recipe" note, with the title, "Ingredients" (first item ready to fill) and "Recipe" headings (in French "Ingrédients" and "Recette").
+- "Send ingredients" never sends empty lines or empty list items.
+
 ## 0.1.0-beta6 (2026-12-27, send a recipe's ingredients)
 
 - "Send ingredients" in a note's menu: the lines under an "Ingredients" (or "Ingrédients") heading, sub-headings included, all ticked. Untick what you have and send the rest to FrogTick (0.1.0-beta12 or later) or any app.
