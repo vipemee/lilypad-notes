@@ -19,15 +19,20 @@ Left for later, not in beta1:
 - [ ] Sync in the background (beta1 syncs on opening and on pull)
 - [ ] Footnotes and Obsidian callouts in the read view (shown as plain text / quotes)
 
-## 2. Write (beta2) — on `Notes-test` first
-- [ ] pond-kit: conditional put, move
-- [ ] Editor, checkbox ticking, new / rename / move, insert image
-- [ ] Two-way sync, merge, conflicts, previous versions, trash, mass-delete stop
+## 2. Write and groups (beta2) — on `Notes-test` first
+- [ ] pond-kit: move (conditional put is there since 0.2.2), new tag
+- [ ] Writing allowed in `Notes-test` only; any other notes folder stays read-only until "allow writing in this folder" is turned on and confirmed (off by default, off again when the folder changes)
+- [ ] Editor (highlighting, toolbar, undo/redo, autosave), checkbox ticking in the read view
+- [ ] New note and folder, rename, move, delete, insert image (gallery or camera)
+- [ ] Two-way sync, merge of changes on different lines, conflict copies, previous versions, trash, mass-delete stop (one test for each rule of design section 6)
+- [ ] Conflicts screen (also the sync client's "conflicted copy" files), Trash screen, status of each note
 - [ ] Pins in `LilyPad/state.json`
+- [ ] Groups screen from pond-kit: sign-in reuse, create, invite, accept, verify members, exclude, leave, delete (no folder sharing yet)
 
 ## 3. Share (beta3)
-- [ ] Share a folder with a group, encrypted objects and image blobs
-- [ ] Merge and deletions between members, key rotation
+- [ ] Share a folder with a group (`Notes/<name>` for each member), encrypted objects and image blobs
+- [ ] Referenced pictures outside a shared subfolder listed before sharing
+- [ ] Merge and deletions between members (deletions go to each member's trash), key rotation
 
 ## 4. Locked folders and desktop bridge (beta4)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
