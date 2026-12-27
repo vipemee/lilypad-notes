@@ -16,10 +16,27 @@ class ShareTest {
         val files = LinkedHashMap<String, ByteArray>()
         private val tags = HashMap<String, Int>()
         private var version = 0
-        override fun list(folder: String) = files.keys.filter { it.startsWith("$folder/") }
-            .map { it.removePrefix("$folder/").substringBefore('/') }.distinct().map { it to (tags["$folder/$it"] ?: 0).toString() }
-        override fun get(path: String) = files.getValue(path)
+        val asked = ArrayList<String>()
+        /** Requests answered with a failure. */
+        var trouble: (String) -> Boolean = { false }
+
+        private fun answer(request: String) {
+            asked.add(request)
+            if (trouble(request)) throw java.io.IOException("x: HTTP 429")
+        }
+
+        // As Nextcloud, a folder's tag changes with anything below it.
+        override fun list(folder: String): List<Pair<String, String>> {
+            answer("list $folder")
+            return files.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/").substringBefore('/') }.distinct()
+                .map { name -> name to files.keys.filter { it == "$folder/$name" || it.startsWith("$folder/$name/") }.maxOf { tags.getValue(it) }.toString() }
+        }
+        override fun get(path: String): ByteArray {
+            answer("get $path")
+            return files.getValue(path)
+        }
         override fun put(path: String, data: ByteArray) {
+            answer("put $path")
             files[path] = data
             tags[path] = ++version
         }
@@ -57,13 +74,17 @@ class ShareTest {
         fun sync(allow: Boolean = false): ShareResult {
             // Through the app's storage and back, as between two runs.
             val kept = ShareMemory.fromJson(memory.toJson())
-            val run = ShareSync("g", id, members, group, this, kept, keys, bases, owner, 20, allow)
-            val result = run.run()
-            run.prune()
+            val run = ShareSync("g", id, members, group, this, kept, keys, bases, owner, 20, allow, full = false)
+            try {
+                run.run()
+                run.prune()
+            } catch (e: java.io.IOException) {
+                // What was done is kept, as the app does.
+            }
             memory.files.clear(); memory.files.putAll(kept.files)
             memory.written.clear(); memory.written.putAll(kept.written)
             memory.seen.clear(); memory.seen.putAll(kept.seen)
-            return result
+            return run.result
         }
     }
 
@@ -209,6 +230,66 @@ class ShareTest {
         a.disk.remove("../resources/p.png")
         settle(a, b)
         assertEquals("theirs", b.disk["../resources/p.png"])
+    }
+
+    @Test fun aRoundThatStopsKeepsWhatItDidAndTheNextGoesOn() {
+        val files = (1..83).map { "n$it.md" to "note $it\n" }.toTypedArray()
+        val a = Phone("a", owner = true)
+        val b = Phone("b")
+        files.forEach { a.disk[it.first] = it.second }
+        // The server stops answering after 40 files.
+        var puts = 0
+        group.trouble = { it.startsWith("put") && ++puts > 40 }
+        assertTrue(a.sync().failed >= 3)
+        group.trouble = { false }
+        a.sync()
+        assertEquals("only what was missing", 83, puts.let { group.files.size })
+        var gets = 0
+        group.trouble = { it.startsWith("get") && ++gets > 44 }
+        b.sync()
+        assertEquals(44, b.disk.size)
+        group.trouble = { false }
+        gets = 0
+        group.asked.clear()
+        b.sync()
+        assertEquals(a.disk, b.disk)
+        assertEquals("what was received is not read again", 39, group.asked.count { it.startsWith("get") })
+        assertTrue("nor written back", group.asked.none { it.startsWith("put") })
+    }
+
+    @Test fun oneFileThatFailsDoesNotStopTheOthers() {
+        val a = Phone("a", owner = true)
+        many.forEach { a.disk[it.first] = it.second }
+        a.sync()
+        val bad = group.files.keys.first()
+        group.trouble = { it == "get $bad" }
+        val b = Phone("b")
+        assertEquals(1, b.sync().failed)
+        assertEquals(9, b.disk.size)
+        group.trouble = { false }
+        b.sync()
+        assertEquals(10, b.disk.size)
+    }
+
+    @Test fun deletionsWaitUntilAllWasReadSoThatTheyAreCountedTogether() {
+        val (a, b) = pair(*many)
+        (1..5).forEach { a.disk.remove("n$it.md") }
+        a.sync(allow = true)
+        var gets = 0
+        group.trouble = { it.startsWith("get") && ++gets > 2 }
+        b.sync()
+        assertEquals("nothing removed on a partial view", 10, b.disk.size)
+        group.trouble = { false }
+        assertEquals(5, b.sync().stopped)
+        assertEquals(10, b.disk.size)
+    }
+
+    @Test fun unchangedFilesAreNotListedAgain() {
+        val (a, b) = pair(*many)
+        settle(a, b)
+        group.asked.clear()
+        b.sync()
+        assertEquals(listOf("list objects"), group.asked)
     }
 
     @Test fun aPathThatLeadsAwayIsRefused() {

@@ -38,7 +38,7 @@ object AppLog {
         }
     }
 
-    private val SAFE = Regex("[A-Za-z -]+: HTTP \\d{3}|HTTP \\d{3}|file too large|cancelled")
+    private val SAFE = Regex("[A-Za-z -]+: HTTP \\d{3}|HTTP \\d{3}|refused: [A-Z]+|file too large|cancelled")
 
     /** The class of the error and where it happened; its message only when it cannot name anything. */
     fun error(where: String, e: Throwable) {

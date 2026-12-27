@@ -51,6 +51,13 @@ It has never run on a phone nor against a real Murena server. Install it on both
 - [ ] **lp30** Groups, "Stop sharing": the group stays, both phones keep their notes, a later change does not travel, and the other phone says sharing has stopped.
 - [ ] **lp31** Then share the same folder again: the other phone gets it as a new folder, next to its old copy.
 
+## Try the fifth beta (0.1.0-beta5): the shared folder that stopped
+
+- [ ] **lp32** Before updating the invited phone, save its journal (Settings, "Save the journal to a file") and pass it on.
+- [ ] **lp33** Update both phones over the installed version (do not uninstall). Open the app on the creator's phone first and wait until the counts are gone, then on the invited phone. All notes arrive, and "not sent" goes back to nothing.
+- [ ] **lp34** Check that the notes are also on the invited account in Murena Drive (folder `Notes-test`).
+- [ ] **lp35** If it still stops: save the journal of both phones, and note the message and the counts shown.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

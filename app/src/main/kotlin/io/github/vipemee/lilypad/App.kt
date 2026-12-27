@@ -15,6 +15,7 @@ import io.github.vipemee.pond.PondOwner
 import io.github.vipemee.pond.PondStorage
 import io.github.vipemee.pond.SyncWork
 import java.io.File
+import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
 
 const val KEY_ALIAS = "lilypad-files"
@@ -95,6 +96,7 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
         account.server, account.login, account.appPassword, guard, { httpTimeoutMs }, userAgent,
         Guard.client(
             Guard(Prefs.ROOT, { Prefs.folder(context).takeIf { Prefs.writable(context) } }, { Setting.MAX_FILE_MB.get(context) * 1024L * 1024 }),
+            OkHttpClient.Builder().addInterceptor(Retry()).build(),
         ),
     )
 

@@ -47,27 +47,39 @@ class Push(
     private val today: String,
     private val cancelled: () -> Boolean = { false },
     private val now: () -> Long = System::currentTimeMillis,
+    private val progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    private val failure: (Exception) -> Unit = {},
 ) {
+    private val failures = Failures()
+    private var done = 0
+    private var total = 0
+
     private val result = PushResult()
 
     private fun step(work: () -> Unit) {
         if (cancelled()) throw Cancelled()
         try {
             work()
+            failures.succeeded()
         } catch (e: Cancelled) {
             throw e
         } catch (e: Changed) {
             result.failed++ // the next sync sees the newer version
+            failure(e)
         } catch (e: IOException) {
             result.failed++
-            // Several failures and nothing sent: the network is gone, not one file.
-            if (result.sent == 0 && result.failed >= 3) throw e
+            failure(e)
+            if (failures.failed(e)) throw e
         } catch (e: SecurityException) {
             result.failed++
+            failure(e)
         }
+        done = minOf(done + 1, total)
+        progress(done, total)
     }
 
     fun run(): PushResult {
+        total = journal.folders().size + journal.pending
         for (folder in journal.folders()) step {
             mkdirs(folder)
             journal.folderMade(folder)

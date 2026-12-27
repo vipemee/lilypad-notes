@@ -1,5 +1,23 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta5 (2026-12-27, shared folders that stopped half way)
+
+**Install it over the version you have, on every phone. Do not uninstall first: what is waiting to be sent is kept and goes out.**
+
+### Fixed
+- A member who had no notes folder on the server yet could not send anything ("synchronisation impossible"), and then stopped receiving the shared folder. The folder is now made.
+- An upload that fails no longer stops the shared folder from being received.
+- A round that stops keeps what it did; the next one goes on. One file that fails no longer stops the others.
+- When the server asks to slow down, or a read times out, the app waits and tries again.
+
+### Changes
+- A shared folder needs far fewer requests: unchanged files are not asked about again, and a member no longer sends back what it just received.
+- The counts of files are shown while syncing and exchanging.
+- Failures are written in the journal (Settings), with the server's answer and no names.
+
+### Good to know
+- Tested with unit and Robolectric tests against a simulated server only: never on a phone or a real Murena server.
+
 ## 0.1.0-beta4 (2026-12-27, stop sharing, photos without their place)
 
 ### New features

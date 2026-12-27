@@ -110,6 +110,8 @@ class ShareResult(
     var sent: Int = 0,
     val conflicts: MutableList<String> = ArrayList(),
     var unreadable: Int = 0,
+    /** Files that could not be exchanged this time; they are next time. */
+    var failed: Int = 0,
     /** Too many files would be deleted, here or for the others: nothing was done, and the user is asked. */
     var stopped: Int = 0,
     /** The shared folder is not there any more on this phone: nothing is deleted for anyone. */
@@ -139,11 +141,29 @@ class ShareSync(
     /** Deletions above this share of the files stop the sync until the user agrees. */
     private val percent: Int,
     private val allow: Boolean = false,
+    /** List every file's folder again, also those that seem unchanged. */
+    private val full: Boolean = true,
+    private val progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    private val failure: (Exception) -> Unit = {},
 ) {
     /** A version read from the group folder. */
     private class Remote(val source: String, val tag: String, val path: String, val version: Version, val text: ByteArray?, val blob: String?, val epoch: Long)
 
-    private val result = ShareResult()
+    /** Also to be looked at when [run] fails half way. */
+    val result = ShareResult()
+    private val failures = Failures()
+    /** The folders there are under objects/. */
+    private val there = HashSet<String>()
+    /** Whether everything could be read: deletions wait for that. */
+    var complete = true
+        private set
+
+    /** One file's trouble; false when the server or network is what fails. */
+    private fun trouble(e: IOException): Boolean {
+        result.failed++
+        failure(e)
+        return !failures.failed(e)
+    }
 
     private fun outside(path: String) = path.startsWith("../")
 
@@ -162,14 +182,47 @@ class ShareSync(
 
     private fun union(vararg lists: List<String>) = lists.flatMap { it }.distinct().take(Version.HISTORY)
 
+    /**
+     * What the others changed is taken in file by file as it is read, so that a round that stops has kept what
+     * it did. Deletions wait until all was read, to be counted together.
+     */
     fun run(): ShareResult {
         if (!commit()) return result
-        val incoming = read()
-        if (!tooMany(incoming)) {
-            incoming.sortedBy { it.version.number }.forEach { take(it) }
-            send()
+        val before = alive().size
+        val deletions = ArrayList<Remote>()
+        val folders = remote.list("objects").filter { ID.matches(it.first) }
+        there.addAll(folders.map { it.first })
+        val scanned = LinkedHashMap<String, Pair<String, List<Pair<String, String>>>>()
+        var done = 0
+        for ((id, folderTag) in folders) {
+            progress(done++, folders.size)
+            if (!full && folderTag.isNotEmpty() && memory.seen["objects/$id"] == folderTag) continue
+            val versions = read(id, folderTag, scanned) ?: break
+            for (t in versions.sortedBy { it.version.number }) {
+                if (t.version.deleted && !outside(t.path)) deletions.add(t) else apply(t)
+            }
         }
+        progress(folders.size, folders.size)
+        if (complete) {
+            if (tooMany(deletions, before)) return result
+            deletions.sortedBy { it.version.number }.forEach { apply(it) }
+        }
+        // A folder whose files were all taken in is not listed again while it stays as it is.
+        for ((id, scan) in scanned) {
+            val (folderTag, files) = scan
+            if (files.all { (source, tag) -> memory.seen[source] == tag }) memory.seen["objects/$id"] = folderTag
+            else memory.seen.remove("objects/$id")
+        }
+        send()
         return result
+    }
+
+    private fun apply(t: Remote) {
+        try {
+            take(t)
+        } catch (e: IOException) {
+            trouble(e)
+        }
     }
 
     private fun alive() = memory.files.filter { !it.value.deleted && !outside(it.key) }.keys
@@ -216,17 +269,27 @@ class ShareSync(
         return ByteBuffer.allocate(8).putLong(keys.epoch).array() + AesGcm.seal(key, plain, aad(path, keys.epoch))
     }
 
-    private fun read(): List<Remote> {
+    /** The new versions of one file; null when the server cannot be had any more. */
+    private fun read(id: String, folderTag: String, scanned: MutableMap<String, Pair<String, List<Pair<String, String>>>>): List<Remote>? {
         val out = ArrayList<Remote>()
-        for ((id, _) in remote.list("objects")) {
-            if (!ID.matches(id)) continue
-            for ((file, tag) in remote.list("objects/$id")) {
+        val listed = try {
+            remote.list("objects/$id").also { failures.succeeded() }
+        } catch (e: IOException) {
+            complete = false
+            return if (trouble(e)) out else null
+        }
+        val others = ArrayList<Pair<String, String>>()
+        for ((file, tag) in listed) {
                 val author = file.removeSuffix(".bin")
-                if (author == member || author !in members) continue
+                if (author == member) continue
                 val source = "objects/$id/$file"
-                if (memory.seen[source] == tag) continue
+                others.add(source to tag)
+                // Not yet known as a member: looked at again later.
+                if (author !in members || memory.seen[source] == tag) continue
                 try {
-                    val opened = openSealed(source, remote.get(source))
+                    val data = remote.get(source)
+                    failures.succeeded()
+                    val opened = openSealed(source, data)
                     if (opened == null) {
                         result.unreadable++ // not marked seen: its author writes it again for the new key
                         continue
@@ -245,22 +308,23 @@ class ShareSync(
                         ),
                     )
                 } catch (e: IOException) {
-                    throw e
+                    complete = false
+                    if (!trouble(e)) return null
                 } catch (e: Exception) {
                     result.unreadable++ // damaged or forged: the other copies still count
                 }
-            }
         }
+        if (folderTag.isNotEmpty()) scanned[id] = folderTag to others
         return out
     }
 
-    private fun tooMany(incoming: List<Remote>): Boolean {
+    private fun tooMany(incoming: List<Remote>, before: Int): Boolean {
         val alive = alive()
         val going = incoming.filter { t ->
             val mine = memory.files[t.path]
             t.version.deleted && t.path in alive && mine != null && mine.hash in t.version.history && t.version.number > mine.number
         }.map { it.path }.toSet()
-        if (allow || !Removals.ask(going.size, alive.size, percent)) return false
+        if (allow || !Removals.ask(going.size, before, percent)) return false
         result.stopped = going.size
         return true
     }
@@ -271,6 +335,9 @@ class ShareSync(
             val at = "blobs/$name.bin"
             try {
                 openSealed(at, remote.get(at))?.second
+            } catch (e: IOException) {
+                trouble(e)
+                null
             } catch (e: Exception) {
                 if (e is SecurityException) throw e
                 null
@@ -324,6 +391,8 @@ class ShareSync(
             keep(t.path, version.hash, data)
         }
         memory.files[t.path] = version
+        // Already in the group folder under its author: no need to write it again, until the key changes.
+        if (version === t.version && t.epoch == keys.epoch) memory.written[t.path] = "${t.epoch}:${version.number}:${version.hash}"
         return true
     }
 
@@ -371,15 +440,15 @@ class ShareSync(
             if (made.add(folder)) remote.mkdir(folder)
         }
         val epoch = keys.epoch
-        for ((path, version) in memory.files.toMap()) {
-            if (outside(path) && !owner) continue
-            // Written again after a change, and after a new key so that newcomers can read it.
-            val mark = "$epoch:${version.number}:${version.hash}"
-            if (memory.written[path] == mark) continue
+        // Written again after a change, and after a new key so that newcomers can read it.
+        fun mark(version: Version) = "$epoch:${version.number}:${version.hash}"
+        val todo = memory.files.filter { (path, version) -> (owner || !outside(path)) && memory.written[path] != mark(version) }
+        var done = 0
+        fun one(path: String, version: Version) {
             val o = JSONObject().put("path", path).put("hash", version.hash).put("number", version.number)
                 .put("history", JSONArray(version.history))
             if (!version.deleted) {
-                val data = base(version.hash).takeIf { it.isFile }?.readBytes() ?: local.read(path)?.takeIf { digest(it) == version.hash } ?: continue
+                val data = base(version.hash).takeIf { it.isFile }?.readBytes() ?: local.read(path)?.takeIf { digest(it) == version.hash } ?: return
                 if (Names.isText(path)) {
                     o.put("text", Base64.getEncoder().encodeToString(data))
                 } else {
@@ -395,13 +464,25 @@ class ShareSync(
                 }
             }
             val id = digest(path.toByteArray())
-            mkdir("objects")
-            mkdir("objects/$id")
+            if (id !in there) {
+                mkdir("objects")
+                mkdir("objects/$id")
+            }
             val at = "objects/$id/$member.bin"
             remote.put(at, sealed(at, o.toString().toByteArray()))
-            memory.written[path] = mark
+            memory.written[path] = mark(version)
             result.sent++
         }
+        for ((path, version) in todo) {
+            progress(done++, todo.size)
+            try {
+                one(path, version)
+                failures.succeeded()
+            } catch (e: IOException) {
+                if (!trouble(e)) throw e
+            }
+        }
+        progress(todo.size, todo.size)
     }
 
     /** Forgets the texts no file of [memory] can be merged from any more. */

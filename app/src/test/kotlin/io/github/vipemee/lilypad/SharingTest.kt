@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.nio.ByteBuffer
 
 /** A shared folder between the app and another member, whose phone is reduced to its files. */
@@ -299,6 +300,60 @@ class SharingTest {
         assertNull(remote("Trip (2)/a.md"))
         assertEquals("first", remote("Trip/a.md"))
         assertFalse("a.md" in bob.files)
+    }
+
+    /** The first real test: a member who never had a notes folder, 83 notes and pictures, a slow server. */
+    private fun recipes(bob: Bob) {
+        bob.sharing = "Recipes"
+        (1..83).forEach { bob.files["Recipe $it.md"] = "# Recipe $it\n![](resources/p${it % 8}.png)\n" }
+        (0..7).forEach { bob.files["resources/p$it.png"] = "picture $it" }
+    }
+
+    private fun arrived() = server.files.keys.count { it.startsWith("ann:Notes-test/Recipes/") }
+
+    @Test fun aMemberWithoutANotesFolderReceivesEverythingFromASlowThrottlingServer() {
+        server.delete("ann:Notes-test")
+        signInAndSync()
+        val bob = Bob().also { recipes(it) }
+        group(bob.pond, ann, "ann")
+        bob.pond.round()
+        var requests = 0
+        testApp.cloud.trouble = { request ->
+            Thread.sleep(1)
+            if (++requests % 17 == 0) IOException("x: HTTP 429") else null
+        }
+        var rounds = 0
+        while ((arrived() < 91 || library.journal!!.pending > 0) && rounds++ < 12) round()
+        assertEquals("after $rounds rounds", 91, arrived())
+        assertEquals(0, library.journal!!.pending)
+        assertTrue("$requests requests", requests < 700)
+        testApp.cloud.trouble = null
+        round()
+        round()
+        // Once all is there, an unchanged shared folder costs a few requests, not two for each file.
+        testApp.cloud.asked.clear()
+        round()
+        assertTrue(testApp.cloud.asked.joinToString(), testApp.cloud.asked.size < 30)
+    }
+
+    @Test fun uploadsThatFailDoNotStopReceivingAndAreSentLater() {
+        server.delete("ann:Notes-test")
+        signInAndSync()
+        val bob = Bob().also { recipes(it) }
+        testApp.cloud.trouble = { request -> if (request.startsWith("put Notes-test") || request.startsWith("mkdir Notes-test")) IOException("put: HTTP 507") else null }
+        group(bob.pond, ann, "ann")
+        bob.pond.round()
+        round()
+        assertEquals(91, library.files().count { it.startsWith("Recipes/") })
+        assertEquals("kept to be sent " + (library.files().filter { it.startsWith("Recipes/") } - library.journal!!.dirty().keys) + server.files.keys.filter { "Recipe" in it && "Notes" in it }, 91, library.journal!!.pending)
+        bob.files["Later.md"] = "added while nothing could be sent"
+        bob.pond.round()
+        round()
+        assertEquals("added while nothing could be sent", library.text("Recipes/Later.md"))
+        testApp.cloud.trouble = null
+        round()
+        assertEquals(92, arrived())
+        assertEquals(0, library.journal!!.pending)
     }
 
     @Test fun aReadOnlyFolderNeitherSendsNorReceives() {

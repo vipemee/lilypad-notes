@@ -48,6 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val ANNOUNCE = "share.bin"
 /** Where this account put each shared folder, so that its other phone uses the same one. */
 private const val PLACES = "${Prefs.ROOT}/shares.json"
+private const val FULL_EVERY_MS = 3_600_000L
 
 /** Groups the user agreed to many deletions for, until the next exchange. */
 val allowedDeletions: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -185,6 +186,7 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             override fun key(epoch: Long) = group.keys[epoch]
         }
         val max = Setting.MAX_FILE_MB.get(context) * 1024 * 1024
+        val full = System.currentTimeMillis() - data.optLong("fullAt") !in 0 until FULL_EVERY_MS
         val sync = ShareSync(
             if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(),
             // A file holds its content encoded as text, with some overhead.
@@ -192,16 +194,24 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")),
             memory, keys, bases, group.isCreator, Setting.REMOVE_PERCENT.get(context),
             allow = group.groupId in allowedDeletions,
+            // Folders that seem unchanged are all the same looked into from time to time.
+            full = full,
+            progress = library::sharing,
+            failure = { AppLog.error("share", it) },
         )
         try {
             val result = sync.run()
             sync.prune()
-            AppLog.write("share", "applied ${result.applied}, sent ${result.sent}, conflicts ${result.conflicts.size}, unreadable ${result.unreadable}, stopped ${result.stopped}")
             data.put("stopped", result.stopped).put("gone", result.folderGone)
             if (result.stopped == 0) allowedDeletions.remove(group.groupId)
-            if (result.applied > 0) changed.set(true)
+            if (full && sync.complete) data.put("fullAt", System.currentTimeMillis())
         } finally {
-            // Also after a failure: what was done is remembered.
+            // Also after a failure: what was done is remembered, and sent on to the own notes folder.
+            val result = sync.result
+            AppLog.write("share", "applied ${result.applied}, sent ${result.sent}, failed ${result.failed}, conflicts ${result.conflicts.size}, unreadable ${result.unreadable}, stopped ${result.stopped}")
+            if (result.applied > 0) changed.set(true)
+            library.shareFailed = result.failed
+            library.sharing(0, 0)
             data.put("memory", memory.toJson())
             pond.setData(group.groupId, data)
         }

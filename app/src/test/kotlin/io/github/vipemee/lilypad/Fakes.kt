@@ -87,6 +87,12 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     val writes = ArrayList<String>()
     val asked = ArrayList<String>()
     var offline = false
+    /** A failure to answer a request with, given as "method path"; counted in [asked] and [writes] all the same. */
+    var trouble: ((String) -> IOException?)? = null
+
+    private fun answer(request: String) {
+        trouble?.invoke(request)?.let { throw it }
+    }
     /** Paths of the account hidden from the listing, as if removed on the server. */
     val removed = HashSet<String>()
 
@@ -101,6 +107,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     override fun list(path: String): List<Cloud.Entry> {
         val dir = real(path)
         asked.add("list $path")
+        answer("list $path")
         val names = (server.files.keys + server.folders).filter { it.startsWith("$dir/") }.map { it.removePrefix("$dir/").substringBefore('/') }
         return names.distinct().sorted().filter { "$path/$it" !in removed }.map { name ->
             val child = "$dir/$name"
@@ -111,6 +118,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     override fun get(path: String): ByteArray {
         val at = real(path)
         asked.add("get $path")
+        answer("get $path")
         return server.files[at] ?: throw Cloud.NotFound("not found")
     }
 
@@ -122,6 +130,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     override fun put(path: String, data: ByteArray) {
         val at = real(path, true)
         writes.add("put $path")
+        answer("put $path")
         parentThere(at)
         server.set(at, data)
     }
@@ -129,6 +138,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     override fun putIf(path: String, data: ByteArray, tag: String?): String {
         val at = real(path, true)
         writes.add("put $path")
+        answer("put $path")
         parentThere(at)
         if (if (tag == null) at in server.files else at !in server.files || server.tag(at) != tag) throw Cloud.Changed()
         server.set(at, data)
@@ -151,7 +161,11 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
 
     override fun mkdir(path: String) {
         val at = real(path, true)
+        answer("mkdir $path")
         if (at !in server.folders) {
+            val parent = at.substringBeforeLast('/', "")
+            // As WebDAV: a folder is only made inside one that is there.
+            if (parent.isNotEmpty() && !server.exists(parent)) throw IOException("mkdir: HTTP 409")
             writes.add("mkdir $path")
             server.folders.add(at)
         }

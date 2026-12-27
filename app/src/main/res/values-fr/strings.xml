@@ -195,4 +195,7 @@
     <string name="share_stop_confirm">Arrêter de partager « %1$s » ? Le groupe reste. Chaque membre garde sa copie, et les changements ne circulent plus entre vous.</string>
     <string name="share_stopping">Arrêt du partage en cours ; il faut le réseau.</string>
     <string name="share_ended">Le créateur a arrêté de partager « %1$s ». Votre copie reste.</string>
+    <string name="syncing_count">Synchronisation… %1$d/%2$d</string>
+    <string name="share_progress">Dossier partagé : %1$d/%2$d</string>
+    <string name="share_incomplete">Dossier partagé : %1$d fichier(s) pas encore échangés. Tirez vers le bas pour continuer.</string>
 </resources>

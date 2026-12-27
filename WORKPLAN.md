@@ -39,7 +39,14 @@ Left for later:
 - [ ] The mass-delete stop asks only from 3 files up (and more than 20%) (built in 0.1.0-beta4; owner test lp18)
 - [x] pond-kit v0.4.0 merged into pond-kit main (fast-forward, 82 tests passed)
 
-## 5. Locked folders and desktop bridge (beta5)
+## 5. First real test: a member's shared folder stops half way (beta5)
+- [ ] The notes folder is made on the server when it is not there, before the folders inside it (built in 0.1.0-beta5; owner tests lp33, lp34)
+- [ ] A failed upload does not stop receiving a shared folder (built in 0.1.0-beta5; owner tests lp33, lp34)
+- [ ] Rounds keep what they did and go on; one file that fails does not stop the others (built in 0.1.0-beta5; owner tests lp33, lp34)
+- [ ] Waits and tries again when the server asks (429, 503) or a read times out (built in 0.1.0-beta5; owner tests lp33, lp34)
+- [ ] Fewer requests for a shared folder; progress shown; failures written in the journal (status or kind, no names) (built in 0.1.0-beta5; owner tests lp33, lp34)
+
+## 6. Locked folders and desktop bridge (beta6)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair

@@ -89,6 +89,25 @@ class Library(private val context: Context) {
         items = journal?.view(server) ?: server
     }
 
+    /** Files done of those to do, in what runs now: the sync's, and the shared folders'. */
+    @Volatile var progress: Pair<Int, Int>? = null
+        private set
+    @Volatile var sharing: Pair<Int, Int>? = null
+        private set
+
+    /** Files of shared folders that the last round could not exchange. */
+    @Volatile var shareFailed = 0
+
+    fun sharing(done: Int, total: Int) {
+        sharing = if (done < total) done to total else null
+        changed()
+    }
+
+    private fun step(done: Int, total: Int) {
+        progress = if (done < total) done to total else null
+        changed()
+    }
+
     /** Whether the last sync read the whole notes folder, so that what is not listed is really not there. */
     @Volatile var complete = false
         private set
@@ -130,16 +149,7 @@ class Library(private val context: Context) {
                 SyncState()
             }
 
-    private fun saveState(state: SyncState) {
-        val out = stateFile.startWrite()
-        try {
-            out.write(state.toJson().toByteArray())
-            stateFile.finishWrite(out)
-        } catch (e: Exception) {
-            stateFile.failWrite(out)
-            throw e
-        }
-    }
+    private fun saveState(state: SyncState) = writeSafely(stateFile.baseFile, state.toJson().toByteArray())
 
     // ── sync ──────────────────────────────────────────────────────────────
 
@@ -222,16 +232,23 @@ class Library(private val context: Context) {
                 val writable = Prefs.writable(context)
                 val result = Sync(
                     notes, mirror(start), state, { wanted },
-                    { commit(start, it) }, { start != generation },
+                    {
+                        commit(start, it)
+                        // Saved only once everything is listed: a file that fails to come afterwards changes nothing to that.
+                        if (start == generation) complete = true
+                    },
+                    { start != generation },
                     stop = { gone ->
                         val all = state.items.values.count { !it.isFolder && Paths.isNote(it.path) }
                         val deleted = if (writable) pending?.gone()?.keys?.count { Paths.isNote(it) } ?: 0 else 0
                         val going = gone.size + deleted
                         if (!remove && Removals.ask(going, all, Setting.REMOVE_PERCENT.get(context))) going else 0
                     },
+                    progress = ::step,
+                    failure = { AppLog.error("read", it) },
                 ).run(full)
                 held = result.stopped
-                if (start == generation) complete = held == 0 && result.failed == 0 && !result.emptyRemote
+                if (start == generation && (held > 0 || result.emptyRemote)) complete = false
                 if (start == generation && held == 0) syncedAt = System.currentTimeMillis()
                 var said = tell(result)
                 if (held == 0) {
@@ -244,7 +261,6 @@ class Library(private val context: Context) {
             } catch (e: Cancelled) {
                 null
             } catch (e: Exception) {
-                complete = false
                 AppLog.error("sync", e)
                 context.getString(
                     when (e) {
@@ -262,6 +278,7 @@ class Library(private val context: Context) {
                 runCatching { reindex(start) }.onFailure { AppLog.error("index", it) }
             }
             syncing = false
+            progress = null
             changed()
             main.post { done(message) }
         }
@@ -271,6 +288,8 @@ class Library(private val context: Context) {
         val push = Push(
             notes, pending, state, mirror(start), versions,
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()), { start != generation || !Prefs.writable(context) },
+            progress = ::step,
+            failure = { AppLog.error("send", it) },
         )
         try {
             return tell(push.run())

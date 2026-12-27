@@ -1,5 +1,6 @@
 package io.github.vipemee.lilypad
 
+import java.io.IOException
 import io.github.vipemee.lilypad.core.Changed
 import io.github.vipemee.lilypad.core.NotesServer
 import io.github.vipemee.lilypad.core.Paths
@@ -44,7 +45,16 @@ class CloudNotes(private val cloud: Cloud, private val root: String) : NotesServ
         throw Changed()
     }
 
-    override fun mkdir(folder: String) = cloud.mkdir(full(folder))
+    override fun mkdir(folder: String) {
+        try {
+            cloud.mkdir(full(folder))
+        } catch (e: IOException) {
+            // The notes folder itself is not there yet, as for a member who never had notes.
+            if (e.message?.endsWith("HTTP 409") != true) throw e
+            cloud.mkdir(root)
+            cloud.mkdir(full(folder))
+        }
+    }
 
     /** To `LilyPad/trash/<time>/<where it was>`. */
     override fun trash(path: String) {

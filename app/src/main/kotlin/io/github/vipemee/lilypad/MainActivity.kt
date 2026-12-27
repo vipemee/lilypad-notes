@@ -246,7 +246,13 @@ class MainActivity : AppCompatActivity() {
         val folders = if (signedIn) library.folders(folder).sortedWith(compareBy(Sorting.TITLES) { Paths.name(it.first) }) else emptyList()
         val waiting = library.journal?.pending ?: 0
         val message = if (!signedIn) "" else listOfNotNull(
-            if (library.syncing) getString(R.string.syncing) else library.problem,
+            if (library.syncing) {
+                library.progress?.let { getString(R.string.syncing_count, it.first, it.second) } ?: getString(R.string.syncing)
+            } else {
+                library.problem
+            },
+            library.sharing?.let { getString(R.string.share_progress, it.first, it.second) },
+            getString(R.string.share_incomplete, library.shareFailed).takeIf { library.shareFailed > 0 && library.sharing == null },
             getString(R.string.not_sent_count, waiting).takeIf { waiting > 0 && !library.syncing },
             getString(R.string.read_only_folder).takeIf { !library.writable },
         ).joinToString("\n")

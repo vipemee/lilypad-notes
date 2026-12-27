@@ -104,6 +104,9 @@ class Sync(
      * in all, or 0 to go on.
      */
     private val stop: (gone: List<String>) -> Int = { 0 },
+    /** Files read so far, of those to read. */
+    private val progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    private val failure: (Exception) -> Unit = {},
 ) {
     private fun check() {
         if (cancelled()) throw Cancelled()
@@ -156,6 +159,8 @@ class Sync(
         var failed = 0
         var tooLarge = 0
         var sinceSave = 0
+        var done = 0
+        val failures = Failures()
         // Notes first: they are what an interrupted first sync should leave behind.
         val missing = state.items.values
             .filter { !it.isFolder && (it.have != it.tag || !mirror.exists(it.path)) && (Paths.isNote(it.path) || wanted(it.path)) }
@@ -169,18 +174,21 @@ class Sync(
                     mirror.write(item.path, data)
                     state.items[item.path] = item.copy(have = item.tag)
                     written.add(item.path)
+                    failures.succeeded()
                 } catch (e: Cancelled) {
                     throw e
                 } catch (e: TooLarge) {
                     tooLarge++
                 } catch (e: IOException) {
                     failed++
-                    // Several failures and nothing read: the network is gone, not one file.
-                    if (written.isEmpty() && failed >= 3) throw e
+                    failure(e)
+                    if (failures.failed(e)) throw e
                 } catch (e: SecurityException) {
                     failed++
+                    failure(e)
                 }
-                if (++sinceSave >= 50) {
+                progress(++done, missing.size)
+                if (++sinceSave >= 10) {
                     save(state)
                     sinceSave = 0
                 }
