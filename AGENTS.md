@@ -16,9 +16,9 @@ Open-source (AGPL-3.0) Markdown notes on Android, read from the Murena Notes fol
 - No dev phone: the owner tests published betas; device tests go in `checklist.md`, and device items of `WORKPLAN.md` are ticked only after the owner confirms them.
 - Releases: set the version in `app/build.gradle.kts` and `WHATSNEW.md`, then push a tag `vX.Y.Z-betaN`; CI publishes the pre-release. The signing key is in `%USERPROFILE%\.lilypad-signing` and in the repository's secrets, never in git.
 
-## Working process (shared with the sibling project, set by the manager, keep identical)
+## Working process (shared with the sibling projects, keep identical)
 
-Both projects (hopmap, hopmap-viewer) follow the same loop. The manager session (started from `C:\data\vincent\github`, see `MANAGER.md` there) coordinates.
+All projects follow the same loop, coordinated by a manager session.
 
 1. **Plan first.** Before any development, create or update `WORKPLAN.md` (repo root): add the items you are about to do, with priority. No code before the plan lists it.
 2. **Build.** Do the work. When an item is finished and verified, tick it `[x]` in `WORKPLAN.md` (short note: version/commit).
