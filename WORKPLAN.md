@@ -8,6 +8,7 @@ Each phase ends with a published beta and owner tests in `checklist.md`.
 
 ## 1. Read (beta1) — the app writes nothing to the server
 - [x] pond-kit: second own folder, server date in listings (pond-kit v0.3.1, unit tested)
+- [ ] Rerun HopMap unit tests against pond-kit v0.3.1 (design section 9; FrogTick: 123 tests passed on 2026-12-27; HopMap: run interrupted, main sources compiled)
 - [ ] Sign in, one-way sync of the notes folder (built in 0.1.0-beta1; owner tests lp3, lp8, lp9)
 - [ ] Folders and cards, compact view, pins (local), sorting (built in 0.1.0-beta1; owner test lp6)
 - [ ] Read view: tables, code, checkboxes (display), math, Mermaid, links, outline, folding, images (built in 0.1.0-beta1; owner tests lp4, lp7)
