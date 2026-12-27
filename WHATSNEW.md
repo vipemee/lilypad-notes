@@ -1,5 +1,20 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta4 (2026-12-27, stop sharing, photos without their place)
+
+### New features
+- A photo inserted from the camera or the gallery loses the data saying where and when it was taken. Its orientation is kept, and the original in the gallery is not touched. A HEIC picture is turned into a JPEG.
+- "Stop sharing" for the creator of a group: the group stays, everyone keeps their copy, and changes no longer travel.
+
+### Changes
+- The question before many deletions is only asked from 3 files up (and more than 20%).
+- Cards show photos the right way up.
+
+### Good to know
+- Only pictures inserted from now on are cleaned: those already in your notes keep their data, also when shared.
+- Update every phone of a group: beta3 does not understand "Stop sharing".
+- Tested with unit and Robolectric tests against a simulated server only: never on a phone or a real Murena server.
+
 ## 0.1.0-beta3 (2026-12-27, sharing a folder)
 
 ### New features

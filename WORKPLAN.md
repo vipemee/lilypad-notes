@@ -34,10 +34,10 @@ Left for later:
 - [ ] Merge and deletions between members (deletions go to each member's trash), key rotation (built in 0.1.0-beta3; owner tests lp23, lp26)
 
 ## 4. Owner decisions after beta3 (beta4) — design section 11
-- [ ] Location data is removed from a photo when it is inserted (camera and gallery); the orientation is kept; the gallery original is not touched
-- [ ] "Stop sharing" for the group creator: the group stays, members keep their copies
-- [ ] The mass-delete stop asks only from 3 files up (and more than 20%)
-- [ ] pond-kit v0.4.0 merged into pond-kit main
+- [ ] Location data is removed from a photo when it is inserted (camera and gallery); the orientation is kept; the gallery original is not touched (built in 0.1.0-beta4; owner tests lp28, lp29)
+- [ ] "Stop sharing" for the group creator: the group stays, members keep their copies (built in 0.1.0-beta4; owner tests lp30, lp31)
+- [ ] The mass-delete stop asks only from 3 files up (and more than 20%) (built in 0.1.0-beta4; owner test lp18)
+- [x] pond-kit v0.4.0 merged into pond-kit main (fast-forward, 82 tests passed)
 
 ## 5. Locked folders and desktop bridge (beta5)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key

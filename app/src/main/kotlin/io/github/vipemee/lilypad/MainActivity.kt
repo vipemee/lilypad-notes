@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -33,8 +34,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Card
 import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.lilypad.core.Photos
 import io.github.vipemee.lilypad.core.Sort
 import io.github.vipemee.lilypad.core.Sorting
+import io.github.vipemee.pond.R as PondR
 import io.github.vipemee.pond.pond
 import io.github.vipemee.pond.ui.GroupsActivity
 import io.github.vipemee.pond.ui.LoginActivity
@@ -42,8 +45,8 @@ import io.github.vipemee.pond.ui.button
 import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
 import io.github.vipemee.pond.ui.label
+import java.io.File
 import java.util.concurrent.Executors
-import io.github.vipemee.pond.R as PondR
 
 /** The dark top bar above [content], clear of the system bars and the keyboard. */
 fun AppCompatActivity.frame(title: String, back: Boolean, vararg content: Pair<View, LinearLayout.LayoutParams>): Toolbar {
@@ -406,12 +409,30 @@ class MainActivity : AppCompatActivity() {
                 BitmapFactory.decodeFile(file.path, bounds)
                 var sample = 1
                 while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
-                BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                turned(BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }), file)
             }.getOrNull() ?: return@execute
             images.put(key, bitmap)
             view.post { view.setImageBitmap(bitmap) }
         }
         return view
+    }
+
+    /** As the photo says it is to be seen: decoding alone leaves it lying on its side. */
+    private fun turned(bitmap: Bitmap, file: File): Bitmap {
+        val start = ByteArray(256 * 1024)
+        val read = file.inputStream().use { it.read(start) }
+        val turn = Matrix()
+        when (Photos.orientation(start.copyOf(maxOf(read, 0)))) {
+            2 -> turn.setScale(-1f, 1f)
+            3 -> turn.setRotate(180f)
+            4 -> turn.setScale(1f, -1f)
+            5 -> turn.apply { setRotate(90f); postScale(-1f, 1f) }
+            6 -> turn.setRotate(90f)
+            7 -> turn.apply { setRotate(-90f); postScale(-1f, 1f) }
+            8 -> turn.setRotate(-90f)
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, turn, true)
     }
 
     private companion object {

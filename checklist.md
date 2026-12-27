@@ -26,7 +26,7 @@ It has never run on a phone nor against a real Murena server. Keep the notes fol
 - [ ] **lp15** Insert a picture from the gallery and one from the camera. Both appear on the computer, in a `resources` folder.
 - [ ] **lp16** Airplane mode: change two notes (marked "Not sent"), switch the network back on, pull down.
 - [ ] **lp17** Change the same note on the phone (offline) and on the computer: first on different lines (merged), then on the same line (a conflict copy appears, menu Conflicts).
-- [ ] **lp18** Delete a third of `Notes-test` on the computer, pull down: the phone asks before removing them.
+- [ ] **lp18** Delete a third of `Notes-test` (3 notes or more) on the computer, pull down: the phone asks before removing them.
 - [ ] **lp19** Settings, notes folder `Notes`: it says "read-only" and nothing can be edited. Do not allow writing there before lp13 to lp18 are good.
 - [ ] **lp20** Groups (needs a second account and phone, or ask a relative): create, invite, join, compare the safety numbers, exclude or leave, delete.
 - [ ] **lp21** With Obsidian or your usual editor on the computer, check that edited notes look unchanged apart from your edit (line endings, header between `---`).
@@ -41,6 +41,15 @@ It has never run on a phone nor against a real Murena server. It needs two accou
 - [ ] **lp25** With a note that shows a picture kept outside the shared folder: it is listed when sharing; try "send them too".
 - [ ] **lp26** Exclude the second account (or have it leave): it keeps its copy and gets no more changes.
 - [ ] **lp27** In Murena Drive, look into `LilyPad`: the group folder holds only unreadable files.
+
+## Try the fourth beta (0.1.0-beta4)
+
+It has never run on a phone nor against a real Murena server. Install it on both phones.
+
+- [ ] **lp28** With the camera's location tags turned on, insert a photo from the camera and one from the gallery (one taken holding the phone upright). On the computer: no location in the file's properties, and the photo is the right way up, in the note and on the card. The gallery original still has its location.
+- [ ] **lp29** If your phone saves HEIC pictures, insert one: it arrives as a JPEG, the right way up.
+- [ ] **lp30** Groups, "Stop sharing": the group stays, both phones keep their notes, a later change does not travel, and the other phone says sharing has stopped.
+- [ ] **lp31** Then share the same folder again: the other phone gets it as a new folder, next to its old copy.
 
 ## Questions
 

@@ -37,21 +37,27 @@ class SharingTest {
     /** Bob's phone: pond-kit for the group, and a map for the folder. */
     private inner class Bob : ShareLocal {
         val files = LinkedHashMap<String, String>()
-        private val memory = ShareMemory()
+        private var memory = ShareMemory()
+        private var remembered = ""
         private val cloud = FakeCloud(server, "bob")
         /** Set to the folder name when Bob is the one sharing. */
         var sharing: String? = null
         /** As after "Remove them". */
         var allow = false
+        var sid = ""
+        var stopped = false
 
         private val work = object : SyncWork {
             override fun exchange(session: Pond.Session, group: GroupState) {
-                val root = group.folder
+                val root = if (sid.isEmpty()) group.folder else "${group.folder}/s-$sid"
                 val folder = sharing
                 if (folder != null) {
                     val head = ByteBuffer.allocate(8).putLong(group.epoch).array()
                     val aad = "${group.groupId}/share.bin@${group.epoch}".toByteArray()
-                    session.cloud.put("$root/share.bin", head + AesGcm.seal(group.keys.getValue(group.epoch), JSONObject().put("name", folder).toString().toByteArray(), aad))
+                    val says = JSONObject().put("name", folder).put("id", sid).put("stopped", stopped)
+                    session.cloud.put("${group.folder}/share.bin", head + AesGcm.seal(group.keys.getValue(group.epoch), says.toString().toByteArray(), aad))
+                    if (stopped) return
+                    if (sid.isNotEmpty()) session.cloud.mkdir(root)
                 }
                 val remote = object : ShareRemote {
                     override fun list(folder: String) = session.cloud.list("$root/$folder").map { it.name to it.tag }
@@ -59,12 +65,17 @@ class SharingTest {
                     override fun put(path: String, data: ByteArray) = session.cloud.put("$root/$path", data)
                     override fun mkdir(folder: String) = session.cloud.mkdir("$root/$folder")
                 }
+                // A new sharing starts with an empty memory.
+                if (remembered != sid) {
+                    remembered = sid
+                    memory = ShareMemory()
+                }
                 val keys = object : ShareKeys {
                     override val epoch get() = group.epoch
                     override fun key(epoch: Long) = group.keys[epoch]
                 }
                 ShareSync(
-                    group.groupId, group.memberId, group.members.map { it.id }.toSet(), remote, this@Bob, memory, keys,
+                    if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(), remote, this@Bob, memory, keys,
                     java.io.File(testApp.cacheDir, "bob-bases"), folder != null, 20, allow,
                 ).run()
             }
@@ -210,6 +221,9 @@ class SharingTest {
         val (can, cannot) = outsideFiles(library, "Pond garden")
         assertTrue("$can $cannot", can.all { it.startsWith("../") } && cannot.isEmpty())
         val id = shareProjects(bob)
+        // Under three deletions nothing is asked: there are to be more than that.
+        (1..2).forEach { bob.files["Extra $it.md"] = "extra $it" }
+        together(bob)
         bob.files.keys.filter { it.endsWith(".md") }.forEach { bob.files.remove(it) }
         bob.allow = true
         together(bob)
@@ -227,6 +241,64 @@ class SharingTest {
         settle()
         assertNull(remote("Projects/Budget notes.md"))
         assertTrue(server.files.keys.any { it.startsWith("ann:LilyPad/trash/") && it.endsWith("Projects/Budget notes.md") })
+    }
+
+    private fun groupsScreen(): List<String> {
+        val screen = Robolectric.buildActivity(GroupsActivity::class.java).setup().get()
+        settle()
+        return texts(screen.findViewById(android.R.id.content))
+    }
+
+    @Test fun stoppingKeepsTheGroupAndEveryCopy() {
+        val bob = Bob()
+        val id = shareProjects(bob)
+        assertTrue(groupsScreen().any { it.equals("Stop sharing", ignoreCase = true) })
+        val mine = library.text("Projects/Budget notes.md")
+        // What "Stop sharing" records, once confirmed.
+        ann.setData(id, JSONObject().put("ending", true).put("sid", ann.data(id)!!.optString("sid")))
+        together(bob)
+        assertEquals("the group stays", 2, ann.views.single().members.size)
+        assertTrue("nothing left of it", server.files.keys.none { "/objects/" in it || "/blobs/" in it })
+        assertEquals(mine, library.text("Projects/Budget notes.md"))
+        assertTrue("Budget notes.md" in bob.files)
+        assertFalse(ann.data(id)!!.has("ending"))
+        assertTrue(groupsScreen().any { it.equals("Share a folder", ignoreCase = true) })
+    }
+
+    @Test fun aMemberKeepsTheCopyWhenTheCreatorStopsAndANewSharingStartsAfresh() {
+        signInAndSync()
+        val bob = Bob().apply {
+            sharing = "Trip"
+            sid = "0123456789abcdef"
+            files["a.md"] = "first"
+        }
+        val id = group(bob.pond, ann, "ann")
+        repeat(2) {
+            bob.pond.round()
+            round()
+        }
+        assertEquals("first", remote("Trip/a.md"))
+        bob.stopped = true
+        bob.pond.round()
+        round()
+        assertEquals("Trip", ann.data(id)!!.optString("ended"))
+        assertFalse(ann.data(id)!!.has("folder"))
+        assertEquals("the copy stays", "first", remote("Trip/a.md"))
+        assertTrue(groupsScreen().any { "stopped sharing" in it })
+
+        // Shared again under the same name: another folder, and nothing of the old copy goes to the group.
+        bob.stopped = false
+        bob.sid = "fedcba9876543210"
+        bob.files.clear()
+        bob.files["b.md"] = "second"
+        repeat(2) {
+            bob.pond.round()
+            round()
+        }
+        assertEquals("second", remote("Trip (2)/b.md"))
+        assertNull(remote("Trip (2)/a.md"))
+        assertEquals("first", remote("Trip/a.md"))
+        assertFalse("a.md" in bob.files)
     }
 
     @Test fun aReadOnlyFolderNeitherSendsNorReceives() {

@@ -183,7 +183,7 @@ class ShareSync(
             result.folderGone = true
             return false
         }
-        if (!allow && missing.size * 100 > alive.size * percent) {
+        if (!allow && Removals.ask(missing.size, alive.size, percent)) {
             result.stopped = missing.size
             return false
         }
@@ -260,7 +260,7 @@ class ShareSync(
             val mine = memory.files[t.path]
             t.version.deleted && t.path in alive && mine != null && mine.hash in t.version.history && t.version.number > mine.number
         }.map { it.path }.toSet()
-        if (allow || going.size * 100 <= alive.size * percent) return false
+        if (allow || !Removals.ask(going.size, alive.size, percent)) return false
         result.stopped = going.size
         return true
     }

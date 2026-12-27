@@ -175,7 +175,7 @@
     <string name="set_autosave">Editor: save after (seconds)</string>
     <string name="set_versions_kept">Previous versions kept per note</string>
     <string name="set_versions_days">Previous versions kept for (days)</string>
-    <string name="set_remove_percent">Ask before a sync removes more than (% of notes)</string>
+    <string name="set_remove_percent">Ask before a sync removes 3 files or more, above (% of notes)</string>
     <string name="set_highlight_max">Editor: colour notes up to (thousands of characters)</string>
     <string name="set_undo_steps">Editor: undo steps</string>
     <string name="shared_folder">Shared folder: %1$s</string>
@@ -192,4 +192,8 @@
     <string name="shared_elsewhere">It is in the notes folder “%1$s”: choose that folder again to sync it.</string>
     <string name="shared_gone">This folder is not on the phone any more (renamed or emptied): nothing is deleted for the others.</string>
     <string name="shared_stopped">Sharing stopped: many files would be deleted (%1$d).</string>
+    <string name="share_stop">Stop sharing</string>
+    <string name="share_stop_confirm">Stop sharing “%1$s”? The group stays. Each member keeps the copy they have, and changes no longer travel between you.</string>
+    <string name="share_stopping">Sharing is being stopped; it needs a network.</string>
+    <string name="share_ended">The creator stopped sharing “%1$s”. Your copy stays.</string>
 </resources>

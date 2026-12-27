@@ -174,7 +174,7 @@
     <string name="set_autosave">Éditeur : enregistrer après (secondes)</string>
     <string name="set_versions_kept">Versions précédentes gardées par note</string>
     <string name="set_versions_days">Versions précédentes gardées pendant (jours)</string>
-    <string name="set_remove_percent">Demander avant qu’une synchronisation supprime plus de (% des notes)</string>
+    <string name="set_remove_percent">Demander avant qu’une synchronisation supprime 3 fichiers ou plus, au-delà de (% des notes)</string>
     <string name="set_highlight_max">Éditeur : colorer les notes jusqu’à (milliers de caractères)</string>
     <string name="set_undo_steps">Éditeur : pas d’annulation</string>
     <string name="shared_folder">Dossier partagé : %1$s</string>
@@ -191,4 +191,8 @@
     <string name="shared_elsewhere">Il est dans le dossier de notes « %1$s » : choisissez de nouveau ce dossier pour le synchroniser.</string>
     <string name="shared_gone">Ce dossier n’est plus sur le téléphone (renommé ou vidé) : rien n’est supprimé chez les autres.</string>
     <string name="shared_stopped">Partage arrêté : beaucoup de fichiers seraient supprimés (%1$d).</string>
+    <string name="share_stop">Arrêter le partage</string>
+    <string name="share_stop_confirm">Arrêter de partager « %1$s » ? Le groupe reste. Chaque membre garde sa copie, et les changements ne circulent plus entre vous.</string>
+    <string name="share_stopping">Arrêt du partage en cours ; il faut le réseau.</string>
+    <string name="share_ended">Le créateur a arrêté de partager « %1$s ». Votre copie reste.</string>
 </resources>

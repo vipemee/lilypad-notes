@@ -15,6 +15,7 @@ import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Note
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Push
+import io.github.vipemee.lilypad.core.Removals
 import io.github.vipemee.lilypad.core.PushResult
 import io.github.vipemee.lilypad.core.Sync
 import io.github.vipemee.lilypad.core.SyncResult
@@ -226,7 +227,7 @@ class Library(private val context: Context) {
                         val all = state.items.values.count { !it.isFolder && Paths.isNote(it.path) }
                         val deleted = if (writable) pending?.gone()?.keys?.count { Paths.isNote(it) } ?: 0 else 0
                         val going = gone.size + deleted
-                        if (!remove && going * 100 > all * Setting.REMOVE_PERCENT.get(context)) going else 0
+                        if (!remove && Removals.ask(going, all, Setting.REMOVE_PERCENT.get(context))) going else 0
                     },
                 ).run(full)
                 held = result.stopped

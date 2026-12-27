@@ -3,7 +3,11 @@ package io.github.vipemee.lilypad
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,11 +33,13 @@ import io.github.vipemee.lilypad.core.Editing
 import io.github.vipemee.lilypad.core.History
 import io.github.vipemee.lilypad.core.Journal
 import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.lilypad.core.Photos
 import io.github.vipemee.pond.ui.button
 import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,6 +67,7 @@ class EditActivity : AppCompatActivity() {
     private val take = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val file = camera ?: return@registerForActivityResult
         if (taken && file.length() > 0) addImage("IMG_${stamp()}.jpg", file.readBytes())
+        file.delete() // it says where it was taken
         file.delete()
         camera = null
     }
@@ -278,12 +285,34 @@ class EditActivity : AppCompatActivity() {
 
     internal fun addImage(name: String, data: ByteArray) {
         if (owner !== library.journal || !library.writable) return
-        val link = library.addImage(Paths.parent(path), name, data) ?: return say(R.string.image_failed)
+        // Checked first: a picture cut at the limit must not pass once lightened.
+        if (data.size > Setting.MAX_FILE_MB.get(this) * 1024L * 1024) return say(R.string.image_failed)
+        val (kept, content) = withoutPlace(name, data) ?: return say(R.string.image_failed)
+        val link = library.addImage(Paths.parent(path), kept, content) ?: return say(R.string.image_failed)
         val at = maxOf(field.selectionStart, field.selectionEnd).coerceAtLeast(0)
         val line = "![]($link)"
         field.text.insert(at, line)
         field.setSelection(at + line.length)
         save()
+    }
+
+    /**
+     * The picture without the data saying where and when it was taken, and its name. A format that cannot be
+     * cleaned (HEIC) becomes a JPEG; null when that cannot be done either, and the picture is not inserted.
+     */
+    private fun withoutPlace(name: String, data: ByteArray): Pair<String, ByteArray>? {
+        Photos.clean(data)?.let { return name to it }
+        if (Photos.kind(data) != Photos.Kind.OTHER) return null // damaged
+        val jpeg = runCatching {
+            val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data))) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
+            } else {
+                BitmapFactory.decodeByteArray(data, 0, data.size)!!
+            }
+            ByteArrayOutputStream().also { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it)) }.toByteArray()
+        }.getOrNull() ?: return null
+        val cleaned = Photos.clean(jpeg) ?: return null
+        return "${name.substringBeforeLast('.')}.jpg" to cleaned
     }
 
     // ── highlighting ──────────────────────────────────────────────────────

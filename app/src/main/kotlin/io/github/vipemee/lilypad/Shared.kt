@@ -29,13 +29,19 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * The folder a group shares. What the phone knows of it is kept with the group (encrypted, by pond-kit):
  * "folder" (in the notes folder), "notes" (the notes folder it is in), "outside" (send pictures from outside
- * it), "memory", and what the last exchange has to tell ("stopped", "gone").
+ * it), "sid" (which sharing this is), "memory", and what the last exchange has to tell ("stopped", "gone").
+ * When the creator stops: "ending" on their phone until it is told to the others, "ended" (the folder's name)
+ * on the phones of the members.
+ *
+ * Each sharing has its own place in the group folder (the group folder itself for one begun in beta3), so that
+ * nothing of an earlier one is taken for part of the next.
  */
 
 /** The creator says there which folder is shared; encrypted like the rest. */
@@ -47,6 +53,33 @@ private const val PLACES = "${Prefs.ROOT}/shares.json"
 val allowedDeletions: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
 private fun announceAad(groupId: String, epoch: Long) = "$groupId/$ANNOUNCE@$epoch".toByteArray()
+
+/** What the creator says: the shared folder, or that it is not shared any more. */
+private class Announce(val sid: String, val name: String, val stopped: Boolean)
+
+private val SID = Regex("[0-9a-f]{16}|")
+
+private fun newSid() = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+private fun place(group: GroupState, sid: String) = if (sid.isEmpty()) group.folder else "${group.folder}/s-$sid"
+
+private fun tell(cloud: Cloud, group: GroupState, says: JSONObject) {
+    val key = group.keys[group.epoch] ?: throw IOException("no key")
+    val head = ByteBuffer.allocate(8).putLong(group.epoch).array()
+    cloud.put("${group.folder}/$ANNOUNCE", head + AesGcm.seal(key, says.toString().toByteArray(), announceAad(group.groupId, group.epoch)))
+}
+
+/** Null when nothing was said, or nothing this phone can read yet. */
+private fun heard(cloud: Cloud, group: GroupState): Announce? {
+    if (cloud.list(group.folder).none { it.name == ANNOUNCE }) return null
+    val sealed = cloud.get("${group.folder}/$ANNOUNCE", 65536)
+    val epoch = ByteBuffer.wrap(sealed, 0, 8).long
+    val key = group.keys[epoch] ?: return null
+    val o = JSONObject(String(AesGcm.open(key, sealed.copyOfRange(8, sealed.size), announceAad(group.groupId, epoch))))
+    val sid = o.optString("id")
+    if (!SID.matches(sid)) return null
+    return Announce(sid, o.optString("name"), o.optBoolean("stopped"))
+}
 
 /** The files of the shared folder [root] as the library has them, plus the pictures sent along. */
 private class LocalFolder(
@@ -108,34 +141,54 @@ private class GroupFolder(private val cloud: Cloud, private val root: String, pr
 class ShareWork(private val context: Context, private val changed: AtomicBoolean) : SyncWork {
     override fun exchange(session: Pond.Session, group: GroupState) {
         val library = context.library
+        val pond = context.app.pond
+        var data = pond.data(group.groupId)?.let { JSONObject(it.toString()) } ?: JSONObject()
+        val cloud = session.cloud
+        val bases = File(context.filesDir, "shared/${group.groupId}")
+        if (data.optBoolean("ending")) {
+            end(cloud, group, data.optString("sid"))
+            bases.deleteRecursively()
+            pond.setData(group.groupId, JSONObject())
+            return
+        }
+        val said = if (group.isCreator) null else heard(cloud, group)
+        var folder = data.optString("folder")
+        // Stopped, or stopped and begun again: the copy here stays as it is, and is nobody else's concern.
+        if (folder.isNotEmpty() && said != null && (said.stopped || said.sid != data.optString("sid"))) {
+            data = JSONObject().put("ended", folder)
+            pond.setData(group.groupId, data)
+            bases.deleteRecursively()
+            allowedDeletions.remove(group.groupId)
+            folder = ""
+        }
         // Only from a listing that was read whole: a file that is merely missing from it is not a deletion.
         if (!library.complete || !library.writable) return
-        val pond = context.app.pond
-        val data = pond.data(group.groupId)?.let { JSONObject(it.toString()) } ?: JSONObject()
-        val cloud = session.cloud
-        var folder = data.optString("folder")
         if (folder.isEmpty()) {
-            if (group.isCreator) return
-            folder = receiveFolder(cloud, group) ?: return
-            data.put("folder", folder).put("notes", Prefs.folder(context))
+            if (said == null || said.stopped) return
+            folder = receiveFolder(cloud, group, said) ?: return
+            data = JSONObject().put("folder", folder).put("notes", Prefs.folder(context)).put("sid", said.sid)
             pond.setData(group.groupId, data)
             changed.set(true)
+        } else if (!group.isCreator && said == null) {
+            return
         }
+        val sid = data.optString("sid")
         if (data.optString("notes") != Prefs.folder(context)) return
         if (group.isCreator) announce(cloud, group, folder, data)
-        rememberPlace(cloud, group.groupId, folder)
+        rememberPlace(cloud, group.groupId, sid, folder)
 
         val memory = ShareMemory.fromJson(data.optJSONObject("memory"))
-        val bases = File(context.filesDir, "shared/${group.groupId}")
+        val root = place(group, sid)
+        if (sid.isNotEmpty() && group.isCreator) cloud.mkdir(root)
         val keys = object : ShareKeys {
             override val epoch get() = group.epoch
             override fun key(epoch: Long) = group.keys[epoch]
         }
         val max = Setting.MAX_FILE_MB.get(context) * 1024 * 1024
         val sync = ShareSync(
-            group.groupId, group.memberId, group.members.map { it.id }.toSet(),
+            if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(),
             // A file holds its content encoded as text, with some overhead.
-            GroupFolder(cloud, group.folder, max / 3 * 4 + 65536),
+            GroupFolder(cloud, root, max / 3 * 4 + 65536),
             LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")),
             memory, keys, bases, group.isCreator, Setting.REMOVE_PERCENT.get(context),
             allow = group.groupId in allowedDeletions,
@@ -155,28 +208,31 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
     }
 
     private fun announce(cloud: Cloud, group: GroupState, folder: String, data: JSONObject) {
-        val mark = "${group.epoch}:$folder"
+        val sid = data.optString("sid")
+        val mark = "${group.epoch}:$sid:$folder"
         if (data.optString("announced") == mark) return
-        val key = group.keys[group.epoch] ?: return
-        val plain = JSONObject().put("name", Paths.name(folder)).toString().toByteArray()
-        val head = ByteBuffer.allocate(8).putLong(group.epoch).array()
-        cloud.put("${group.folder}/$ANNOUNCE", head + AesGcm.seal(key, plain, announceAad(group.groupId, group.epoch)))
+        tell(cloud, group, JSONObject().put("name", Paths.name(folder)).put("id", sid))
         data.put("announced", mark)
     }
 
+    /** Tells the members that sharing has stopped, then removes what was exchanged. Their copies stay. */
+    private fun end(cloud: Cloud, group: GroupState, sid: String) {
+        // Told first: nobody is to write there any more.
+        tell(cloud, group, JSONObject().put("stopped", true).put("id", sid))
+        val there = cloud.list(group.folder).map { it.name }.toSet()
+        val gone = if (sid.isEmpty()) listOf("objects", "blobs") else listOf("s-$sid")
+        for (name in gone) if (name in there) cloud.delete("${group.folder}/$name")
+    }
+
     /** The folder for what another shares, made on this phone; null when nothing is shared yet. */
-    private fun receiveFolder(cloud: Cloud, group: GroupState): String? {
-        if (cloud.list(group.folder).none { it.name == ANNOUNCE }) return null
-        val sealed = cloud.get("${group.folder}/$ANNOUNCE", 65536)
-        val epoch = ByteBuffer.wrap(sealed, 0, 8).long
-        val key = group.keys[epoch] ?: return null
-        val plain = AesGcm.open(key, sealed.copyOfRange(8, sealed.size), announceAad(group.groupId, epoch))
-        val name = Names.clean(JSONObject(String(plain)).getString("name"))?.takeIf { !Paths.isHidden(it) } ?: return null
+    private fun receiveFolder(cloud: Cloud, group: GroupState, said: Announce): String? {
+        val name = Names.clean(said.name)?.takeIf { !Paths.isHidden(it) } ?: return null
         val library = context.library
         // Put there by this account's other phone.
         places(cloud).optJSONObject(group.groupId)?.let { place ->
             val there = place.optString("folder")
-            if (place.optString("notes") == Prefs.folder(context) && library.items[there]?.isFolder == true) return there
+            val same = place.optString("sid") == said.sid && place.optString("notes") == Prefs.folder(context)
+            if (same && library.items[there]?.isFolder == true) return there
         }
         // Never into a folder that is there already: its files would be given to the group.
         return library.createFolder("", name)
@@ -186,12 +242,12 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         if (cloud.list(Prefs.ROOT).none { it.name == "shares.json" }) JSONObject() else JSONObject(String(cloud.get(PLACES, 1_000_000)))
     }.getOrDefault(JSONObject())
 
-    private fun rememberPlace(cloud: Cloud, groupId: String, folder: String) {
+    private fun rememberPlace(cloud: Cloud, groupId: String, sid: String, folder: String) {
         try {
             val all = places(cloud)
             val notes = Prefs.folder(context)
-            all.optJSONObject(groupId)?.let { if (it.optString("folder") == folder && it.optString("notes") == notes) return }
-            all.put(groupId, JSONObject().put("folder", folder).put("notes", notes))
+            all.optJSONObject(groupId)?.let { if (it.optString("folder") == folder && it.optString("notes") == notes && it.optString("sid") == sid) return }
+            all.put(groupId, JSONObject().put("folder", folder).put("notes", notes).put("sid", sid))
             cloud.checkOwn(Prefs.ROOT)
             cloud.mkdir(Prefs.ROOT)
             cloud.put(PLACES, all.toString().toByteArray())
@@ -216,8 +272,7 @@ private fun choosable(context: Context, groupId: String): List<String> {
 
 private fun AppCompatActivity.share(group: GroupView, folder: String, outside: Boolean) {
     confirm(getString(R.string.share_confirm, folder), getString(R.string.share_folder)) {
-        val data = pond.data(group.id)?.let { JSONObject(it.toString()) } ?: JSONObject()
-        pond.setData(group.id, data.put("folder", folder).put("notes", Prefs.folder(this)).put("outside", outside))
+        pond.setData(group.id, JSONObject().put("folder", folder).put("notes", Prefs.folder(this)).put("outside", outside).put("sid", newSid()))
         app.syncAll()
         pond.changed()
     }
@@ -245,6 +300,16 @@ private fun AppCompatActivity.chooseFolder(group: GroupView) {
     }.show()
 }
 
+private fun AppCompatActivity.stopSharing(group: GroupView, folder: String) {
+    confirm(getString(R.string.share_stop_confirm, folder), getString(R.string.share_stop)) {
+        val sid = pond.data(group.id)?.optString("sid").orEmpty()
+        pond.setData(group.id, JSONObject().put("ending", true).put("sid", sid))
+        allowedDeletions.remove(group.id)
+        app.syncAll()
+        pond.changed()
+    }
+}
+
 fun sharedRows(activity: Activity, group: GroupView): List<View> {
     if (!group.joined || activity !is AppCompatActivity) return emptyList()
     val data = activity.app.pond.data(group.id)
@@ -267,9 +332,14 @@ fun sharedRows(activity: Activity, group: GroupView): List<View> {
             )
         }
         rows.add(activity.label(activity.getString(R.string.shared_readable), muted = true, size = 13f))
+        if (group.isCreator) rows.add(activity.button(activity.getString(R.string.share_stop), outlined = true) { activity.stopSharing(group, folder) })
+    } else if (data?.optBoolean("ending") == true) {
+        rows.add(activity.label(activity.getString(R.string.share_stopping), muted = true, size = 13f))
     } else if (group.isCreator) {
         rows.add(activity.button(activity.getString(R.string.share_folder), outlined = true) { activity.chooseFolder(group) })
     } else {
+        val ended = data?.optString("ended").orEmpty()
+        if (ended.isNotEmpty()) rows.add(activity.label(activity.getString(R.string.share_ended, ended), size = 14f))
         rows.add(activity.label(activity.getString(R.string.shared_nothing), muted = true, size = 13f))
     }
     if (!activity.library.writable) rows.add(activity.label(activity.getString(R.string.shared_read_only), size = 14f))
