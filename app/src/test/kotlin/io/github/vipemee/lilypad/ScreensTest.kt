@@ -3,6 +3,7 @@ package io.github.vipemee.lilypad
 import android.net.Uri
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.view.View
 import android.view.ViewGroup
 import org.junit.Assert.assertEquals
@@ -28,6 +29,22 @@ class ScreensTest {
 
     @Test fun signedOutTheNotesScreenOffersToSignIn() {
         assertTrue(shown(main().adapter).any { "Sign in" in it })
+    }
+
+    @Test fun theSignsUnderTheBarSayAccountAndGroup() {
+        fun signs(view: View): List<View> =
+            listOfNotNull(view.takeIf { it is ImageView && it.contentDescription != null }) +
+                ((view as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { signs(g.getChildAt(it)) } } ?: emptyList())
+        fun said(activity: MainActivity) = signs(activity.findViewById<FrameLayout>(android.R.id.content)).map { it.contentDescription.toString() }
+            .filter { "Murena" in it || "group" in it }
+
+        val out = main()
+        assertEquals(listOf("Not connected to Murena", "In no group"), said(out))
+        signs(out.findViewById<FrameLayout>(android.R.id.content)).first { it.contentDescription == "Not connected to Murena" }.performClick()
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Murena account: not connected"))
+
+        signInAndSync()
+        assertEquals(listOf("Murena account connected", "In no group"), said(main()))
     }
 
     @Test fun foldersThenCardsThenIntoAFolder() {

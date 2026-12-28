@@ -206,4 +206,13 @@
     <string name="send_ingredients">Envoyer les ingrédients</string>
     <string name="send">Envoyer</string>
     <string name="no_ingredients">Aucune ligne trouvée : placez-les sous un titre « Ingrédients », ou sélectionnez-les dans l’éditeur.</string>
+    <string name="status_account">Compte Murena connecté</string>
+    <string name="status_account_off">Non connecté à Murena</string>
+    <string name="status_group">Dans un groupe</string>
+    <string name="status_group_off">Dans aucun groupe</string>
+    <string name="status_tip_account_on">Compte Murena : connecté (%1$s).</string>
+    <string name="status_tip_account_off">Compte Murena : non connecté. Pour vous connecter, touchez « Se connecter » sur cet écran.</string>
+    <string name="status_tip_group_on">Groupe : %1$s. Des dossiers peuvent être partagés avec ses membres.</string>
+    <string name="status_tip_group_waiting">Vous n’êtes pas encore dans le groupe : son créateur doit vous accepter.</string>
+    <string name="status_tip_group_off">Vous n’êtes dans aucun groupe. Pour en créer ou en rejoindre un, ouvrez le menu en haut à droite, puis Groupes.</string>
 </resources>

@@ -62,3 +62,6 @@ Left for later:
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair
+
+## Account and group signs on the main screen (owner request, branch `header-icons-top`)
+- [ ] Two signs (account, then group) in a pill 4 dp under the title bar, main screen only, same style as HopMap and FrogTick, no location sign; a tap says the state in words (owner test lp46)
