@@ -14,6 +14,10 @@ import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 
 /** The synthetic notes of src/test/resources/fixture. */
 val fixture: File by lazy { File(Fakes::class.java.getResource("/fixture")!!.toURI()) }
@@ -26,15 +30,18 @@ private fun hash(data: ByteArray) = MessageDigest.getInstance("SHA-1").digest(da
 fun snapshot(): Map<String, String> = fixture.walkTopDown().filter { it.isFile }
     .associate { it.relativeTo(fixture).invariantSeparatorsPath to hash(it.readBytes()) }
 
-/** A Nextcloud in memory: each account has files; a share mounts an owner's folder under its name. */
+/**
+ * A Nextcloud in memory: each account has files; a share mounts an owner's folder under its name. The app's two
+ * network threads (notes, groups) use it at the same time: its collections take that, and one change is one.
+ */
 class Server {
     /** "owner:path" to content. */
-    val files = LinkedHashMap<String, ByteArray>()
-    val folders = HashSet<String>()
+    val files = ConcurrentSkipListMap<String, ByteArray>()
+    val folders: MutableSet<String> = ConcurrentHashMap.newKeySet()
     class Share(val id: Long, val owner: String, val path: String, val with: String, val note: String)
-    val shares = ArrayList<Share>()
-    private var version = 0L
-    private val tags = HashMap<String, Long>()
+    val shares = CopyOnWriteArrayList<Share>()
+    private val version = AtomicLong()
+    private val tags = ConcurrentHashMap<String, Long>()
 
     /** The fixture as the folder [root] of [user]. */
     fun load(user: String, root: String) {
@@ -45,9 +52,9 @@ class Server {
         }
     }
 
-    fun set(path: String, data: ByteArray) {
+    @Synchronized fun set(path: String, data: ByteArray) {
+        tags[path] = next()
         files[path] = data
-        tags[path] = ++version
     }
 
     fun text(path: String) = files[path]?.let { String(it) }
@@ -57,7 +64,7 @@ class Server {
     fun tag(path: String): String =
         if (path in files) "v${tags[path]}" else hash(under(path).sorted().joinToString { "$it ${tags[it]}" }.toByteArray())
 
-    fun move(from: String, to: String) {
+    @Synchronized fun move(from: String, to: String) {
         for (p in under(from)) {
             val target = to + p.removePrefix(from)
             files.remove(p)?.let { files[target] = it }
@@ -66,7 +73,7 @@ class Server {
         }
     }
 
-    fun delete(path: String) {
+    @Synchronized fun delete(path: String) {
         under(path).forEach {
             files.remove(it)
             folders.remove(it)
@@ -75,7 +82,7 @@ class Server {
 
     fun exists(path: String) = path in files || path in folders || under(path).isNotEmpty()
 
-    fun next() = ++version
+    fun next() = version.incrementAndGet()
 }
 
 /**
@@ -84,8 +91,8 @@ class Server {
  */
 class FakeCloud(val server: Server, private val user: String) : Cloud {
     var guard: Confinement? = null
-    val writes = ArrayList<String>()
-    val asked = ArrayList<String>()
+    val writes = CopyOnWriteArrayList<String>()
+    val asked = CopyOnWriteArrayList<String>()
     var offline = false
     /** A failure to answer a request with, given as "method path"; counted in [asked] and [writes] all the same. */
     var trouble: ((String) -> IOException?)? = null
@@ -94,7 +101,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
         trouble?.invoke(request)?.let { throw it }
     }
     /** Paths of the account hidden from the listing, as if removed on the server. */
-    val removed = HashSet<String>()
+    val removed: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private fun real(path: String, write: Boolean = false): String {
         if (offline) throw IOException("offline")
@@ -139,20 +146,24 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
         val at = real(path, true)
         writes.add("put $path")
         answer("put $path")
-        parentThere(at)
-        if (if (tag == null) at in server.files else at !in server.files || server.tag(at) != tag) throw Cloud.Changed()
-        server.set(at, data)
-        return server.tag(at)
+        synchronized(server) {
+            parentThere(at)
+            if (if (tag == null) at in server.files else at !in server.files || server.tag(at) != tag) throw Cloud.Changed()
+            server.set(at, data)
+            return server.tag(at)
+        }
     }
 
     override fun move(from: String, to: String) {
         val a = real(from, true)
         val b = real(to, true)
         writes.add("move $from $to")
-        if (!server.exists(a)) throw Cloud.NotFound("nothing to move")
-        parentThere(b)
-        if (server.exists(b)) throw Cloud.Changed()
-        server.move(a, b)
+        synchronized(server) {
+            if (!server.exists(a)) throw Cloud.NotFound("nothing to move")
+            parentThere(b)
+            if (server.exists(b)) throw Cloud.Changed()
+            server.move(a, b)
+        }
     }
 
     override fun checkOwn(path: String) {

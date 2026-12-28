@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.TextUtils
@@ -18,13 +21,16 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -108,9 +114,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var crumbs: LinearLayout
     private lateinit var crumbsScroll: HorizontalScrollView
     private lateinit var status: TextView
+    private lateinit var accountSign: ImageView
+    private lateinit var groupSign: ImageView
     private lateinit var puller: SwipeRefreshLayout
     internal val adapter = Rows()
     private val onChange: () -> Unit = { render() }
+    private val onPond: () -> Unit = { updateStatusIcons() }
     /** The count of the removals already asked about, so that one question is not repeated at each change. */
     private var asked = 0
 
@@ -141,8 +150,16 @@ class MainActivity : AppCompatActivity() {
             addView(list, ViewGroup.LayoutParams(-1, -1))
             setOnRefreshListener { if (pond.account == null) isRefreshing = false else app.syncAll(true) { isRefreshing = false } }
         }
+        val signs = LinearLayout(this)
+        signs.background = InsetDrawable(ContextCompat.getDrawable(this, R.drawable.status_chip_background), 0, dp(4), 0, dp(4))
+        signs.setPadding(dp(10), 0, dp(10), 0) // after the background, which brings its own
+        accountSign = statusIcon(signs)
+        groupSign = statusIcon(signs)
+        // Under the bar rather than in it: there is room whatever the size of the text.
+        val signsRow = FrameLayout(this).apply { addView(signs, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL)) }
         frame(
             getString(R.string.app_name), false,
+            signsRow to LinearLayout.LayoutParams(-1, -2),
             crumbsScroll to LinearLayout.LayoutParams(-1, -2),
             status to LinearLayout.LayoutParams(-1, -2),
             puller to LinearLayout.LayoutParams(-1, 0, 1f),
@@ -166,6 +183,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         library.listen(onChange)
+        pond.listen(onPond)
         if (pond.account != null) {
             library.accountChanged()
             val every = Setting.AUTO_SYNC_MIN.get(this)
@@ -178,6 +196,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         library.unlisten(onChange)
+        pond.unlisten(onPond)
         puller.isRefreshing = false
         super.onPause()
     }
@@ -242,7 +261,39 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
+    /** Account and group, as in HopMap and FrogTick: a blue dot when it is so, a struck grey one when not. A tap says it in words. */
+    private fun statusIcon(row: LinearLayout) = ImageView(this).also {
+        it.setColorFilter(Color.WHITE)
+        row.addView(it, LinearLayout.LayoutParams(dp(34), dp(42))) // the sign is small, the place to tap is not
+    }
+
+    private fun showStatus(view: ImageView, ok: Boolean, icon: Int, on: Int, off: Int, tell: () -> String) {
+        val sign = ContextCompat.getDrawable(this, icon)!!
+        view.setImageDrawable(if (ok) sign else LayerDrawable(arrayOf(sign, ContextCompat.getDrawable(this, R.drawable.ic_strike)!!)))
+        view.background = InsetDrawable(ContextCompat.getDrawable(this, if (ok) R.drawable.status_dot_ok else R.drawable.status_dot_off), dp(6), dp(10), dp(6), dp(10))
+        view.setPadding(dp(9), dp(13), dp(9), dp(13)) // after the background, which brings its own
+        view.alpha = if (ok) 1f else 0.75f
+        view.contentDescription = getString(if (ok) on else off)
+        view.setOnClickListener { Toast.makeText(this, tell(), Toast.LENGTH_LONG).show() }
+    }
+
+    private fun updateStatusIcons() {
+        val account = pond.account
+        showStatus(accountSign, account != null, R.drawable.ic_person, R.string.status_account, R.string.status_account_off) {
+            if (account == null) getString(R.string.status_tip_account_off) else getString(R.string.status_tip_account_on, account.login)
+        }
+        val joined = pond.views.filter { it.joined }
+        showStatus(groupSign, joined.isNotEmpty(), R.drawable.ic_group, R.string.status_group, R.string.status_group_off) {
+            when {
+                joined.isNotEmpty() -> getString(R.string.status_tip_group_on, joined.joinToString { it.name })
+                pond.views.isNotEmpty() -> getString(R.string.status_tip_group_waiting)
+                else -> getString(R.string.status_tip_group_off)
+            }
+        }
+    }
+
     private fun render() {
+        updateStatusIcons()
         val signedIn = pond.account != null
         // A folder removed by a sync, or another account: back to what is there.
         while (folder.isNotEmpty() && library.items[folder]?.isFolder != true) folder = Paths.parent(folder)

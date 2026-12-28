@@ -207,4 +207,13 @@
     <string name="send_ingredients">Send ingredients</string>
     <string name="send">Send</string>
     <string name="no_ingredients">No lines found: put them under an \"Ingredients\" heading, or select them in the editor.</string>
+    <string name="status_account">Murena account connected</string>
+    <string name="status_account_off">Not connected to Murena</string>
+    <string name="status_group">In a group</string>
+    <string name="status_group_off">In no group</string>
+    <string name="status_tip_account_on">Murena account: connected (%1$s).</string>
+    <string name="status_tip_account_off">Murena account: not connected. To sign in, tap \'Sign in\' on this screen.</string>
+    <string name="status_tip_group_on">Group: %1$s. Folders can be shared with its members.</string>
+    <string name="status_tip_group_waiting">You are not in the group yet: its creator has to approve you.</string>
+    <string name="status_tip_group_off">You are in no group. To create or join one, open the menu at the top right, then Groups.</string>
 </resources>

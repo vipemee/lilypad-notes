@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta9 (2026-12-28, account and group signs)
+
+### New features
+- Two small signs under the title bar of the main screen, as in HopMap and FrogTick: Murena account, then group. Blue when connected or in a group, struck grey when not; a tap says it in words.
+
 ## 0.1.0-beta8 (2026-12-28, your notes folder)
 - The app now uses the folder "Notes", where Murena keeps your notes, and may write in it (Settings can make it read-only). The folder is made at the first write if it is not there.
 - Updating: a phone that only had "Notes-test" moves to "Notes", after sending what was not sent. A folder you chose yourself is kept. Nothing is deleted or moved on your account.

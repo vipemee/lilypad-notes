@@ -58,7 +58,10 @@ Left for later:
 - [ ] Update from the former default: chosen folders kept; the others move once nothing is left to send
 - [ ] Changing folder removes nothing, keeps unsent changes and previous versions, and carries shared folders over
 
-## 9. Locked folders and desktop bridge (beta9)
+## 9. Locked folders and desktop bridge (beta10)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair
+
+## 10. Account and group signs on the main screen (beta9, owner request)
+- [ ] Two signs (account, then group) in a pill 4 dp under the title bar, main screen only, same style as HopMap and FrogTick, no location sign; a tap says the state in words (owner test lp46)

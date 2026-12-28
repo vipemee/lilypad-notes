@@ -79,6 +79,12 @@ Before updating: keep a copy of your `Notes` folder (download it from Murena Dri
 - [ ] **lp44** Settings, "Writing": make `Notes` read-only, check nothing can be edited, then allow it again.
 - [ ] **lp45** When all is well, delete the former `Notes-test` folder yourself if you no longer want it.
 
+## Try the ninth beta (0.1.0-beta9): account and group signs
+
+It holds all of beta8: do lp40 to lp45 with it.
+
+- [ ] **lp46** On the main screen, under the title bar: two signs (account, group), looking and placed like those of HopMap and FrogTick, and no location sign. Signed in and in a group: both blue; in no group or signed out: struck grey. Tap each: it says the state in words (check the French). Join or leave a group and come back: the sign follows.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)
