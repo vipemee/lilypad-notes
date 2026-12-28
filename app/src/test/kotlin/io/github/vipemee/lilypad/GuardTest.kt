@@ -66,13 +66,13 @@ class GuardTest {
         assertEquals("refused: $method", e.message)
     }
 
-    @Test fun onlyTheTestFolderIsWrittenAtFirst() {
+    @Test fun onlyTheDefaultFolderIsWrittenAtFirst() {
         assertTrue(Prefs.writable(testApp))
-        cloud().put("Notes-test/a.md", ByteArray(1))
-        Prefs.setFolder(testApp, "Notes")
+        cloud().put("Notes/a.md", ByteArray(1))
+        Prefs.setFolder(testApp, "Journal2")
         assertFalse(Prefs.writable(testApp))
         val cloud = cloud()
-        for (path in listOf("Notes", "Notes/a.md", "Notes/sub/b.md")) {
+        for (path in listOf("Journal2", "Notes/a.md", "Notes/sub/b.md")) {
             assertThrows(SecurityException::class.java) { cloud.put(path, ByteArray(1)) }
             assertThrows(SecurityException::class.java) { cloud.putIf(path, ByteArray(1), "tag") }
             assertThrows(SecurityException::class.java) { cloud.mkdir(path) }
@@ -85,36 +85,36 @@ class GuardTest {
             refused("MOVE", path, "LilyPad/x")
             refused("MOVE", "LilyPad/x", path)
         }
-        assertEquals(listOf("PUT Notes-test/a.md"), sent)
+        assertEquals(listOf("PUT Notes/a.md"), sent)
     }
 
     @Test fun writingIsAllowedForOneFolderAndForgottenWithIt() {
-        Prefs.setFolder(testApp, "Notes")
+        Prefs.setFolder(testApp, "Journal2")
         Prefs.allowWrite(testApp, true)
         assertTrue(Prefs.writable(testApp))
-        cloud().put("Notes/a.md", ByteArray(1))
+        cloud().put("Journal2/a.md", ByteArray(1))
         Prefs.setFolder(testApp, "Documents/Other")
         assertFalse(Prefs.writable(testApp))
-        Prefs.setFolder(testApp, "Notes")
+        Prefs.setFolder(testApp, "Journal2")
         assertFalse("back to it, the permission is not back", Prefs.writable(testApp))
     }
 
     @Test fun nothingIsDeletedInTheNotesNorInTheTrash() {
-        refused("DELETE", "Notes-test/a.md")
-        refused("DELETE", "Notes-test")
+        refused("DELETE", "Notes/a.md")
+        refused("DELETE", "Notes")
         refused("DELETE", "LilyPad")
         refused("DELETE", "LilyPad/trash")
-        refused("DELETE", "LilyPad/trash/20260101-000000/Notes-test/a.md")
+        refused("DELETE", "LilyPad/trash/20260101-000000/Notes/a.md")
         refused("DELETE", "Documents/x")
         refused("PUT", "Documents/x")
-        refused("PUT", "Notes-test/../Documents/x")
-        refused("PROPPATCH", "Notes-test/a.md")
-        refused("COPY", "Notes-test/a.md", "LilyPad/x")
-        refused("MOVE", "Notes-test/a.md", "Documents/x")
+        refused("PUT", "Notes/../Documents/x")
+        refused("PROPPATCH", "Notes/a.md")
+        refused("COPY", "Notes/a.md", "LilyPad/x")
+        refused("MOVE", "Notes/a.md", "Documents/x")
         assertTrue(sent.isEmpty())
         // What groups need.
         ask("DELETE", "LilyPad/0123456789abcdef0123456789abcdef/keypackages/x.bin")
-        ask("MOVE", "Notes-test/a.md", "LilyPad/trash/a.md")
+        ask("MOVE", "Notes/a.md", "LilyPad/trash/a.md")
         assertEquals(2, sent.size)
     }
 
@@ -139,15 +139,15 @@ class GuardTest {
 
     @Test fun aMoveNeverOverwrites() {
         val base = "https://localhost:${server.port}/remote.php/dav/files/ann/"
-        val request = Request.Builder().url(base + "Notes-test/a.md").method("MOVE", null).header("Destination", base + "Notes-test/b.md")
+        val request = Request.Builder().url(base + "Notes/a.md").method("MOVE", null).header("Destination", base + "Notes/b.md")
         assertThrows(IOException::class.java) { Guard.client(guard(), trusting).newCall(request.build()).execute() }
         assertTrue(sent.isEmpty())
     }
 
     @Test fun readingWorksAndATooBigFileIsRefused() {
-        assertEquals("content", String(cloud().get("Notes-test/a b.md")))
-        assertEquals("GET Notes-test/a%20b.md", sent.single())
-        assertThrows(TooLarge::class.java) { cloud(3).get("Notes-test/a.md") }
+        assertEquals("content", String(cloud().get("Notes/a b.md")))
+        assertEquals("GET Notes/a%20b.md", sent.single())
+        assertThrows(TooLarge::class.java) { cloud(3).get("Notes/a.md") }
     }
 
     @Test fun onlyPlainFolderNamesBesideTheAppsOwnAreAccepted() {
@@ -160,8 +160,8 @@ class GuardTest {
 
     @Test fun theJournalNamesNoFile() {
         AppLog.clear()
-        AppLog.http("GET Notes-test/secret plan.md -> 404")
-        AppLog.error("sync", SecurityException("refused: outside the app's folders (Notes-test/secret plan.md)"))
+        AppLog.http("GET Notes/secret plan.md -> 404")
+        AppLog.error("sync", SecurityException("refused: outside the app's folders (Notes/secret plan.md)"))
         AppLog.error("sync", IOException("list: HTTP 500"))
         val journal = AppLog.text()
         assertTrue(journal, "secret" !in journal)

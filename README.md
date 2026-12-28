@@ -2,7 +2,7 @@
 
 Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Google services, no ads, no trackers. A sibling of [HopMap](https://github.com/vipemee/hopmap) and [FrogTick](https://github.com/vipemee/frogtick).
 
-**Early beta: not yet proven on a phone or a real Murena server.** It writes in the folder `Notes-test` only; any other folder is read-only until you allow writing in it.
+**Early beta: not yet proven on a phone or a real Murena server.** It reads and writes the folder `Notes` (it can be made read-only); any other folder is read-only until you allow writing in it. Keep a copy of your notes elsewhere.
 
 ## Features
 - A copy of the notes folder on the phone, readable without a network.
@@ -16,7 +16,7 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Send a recipe's ingredients to FrogTick or any app that takes text.
 - English and French, light and dark.
 
-Locked folders (beta8) are planned: see [WORKPLAN.md](WORKPLAN.md).
+Locked folders (beta9) are planned: see [WORKPLAN.md](WORKPLAN.md).
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.

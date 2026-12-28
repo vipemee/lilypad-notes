@@ -158,6 +158,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        with(Prefs) {
+            if (movedNotice) {
+                movedNotice = false
+                MaterialAlertDialogBuilder(this@MainActivity).setTitle(R.string.notes_folder).setMessage(R.string.folder_moved)
+                    .setPositiveButton(PondR.string.pond_ok, null).show()
+            }
+        }
         library.listen(onChange)
         if (pond.account != null) {
             library.accountChanged()

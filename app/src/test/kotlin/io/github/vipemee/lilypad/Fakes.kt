@@ -212,7 +212,7 @@ class MemoryStorage : PondStorage {
 }
 
 class TestApp : App() {
-    val server = Server().apply { load("ann", "Notes-test") }
+    val server = Server().apply { load("ann", "Notes") }
     val cloud = FakeCloud(server, "ann")
 
     override fun makeHost(): Host {

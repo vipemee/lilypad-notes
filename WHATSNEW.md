@@ -1,5 +1,11 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta8 (2026-12-28, your notes folder)
+- The app now uses the folder "Notes", where Murena keeps your notes, and may write in it (Settings can make it read-only). The folder is made at the first write if it is not there.
+- Updating: a phone that only had "Notes-test" moves to "Notes", after sending what was not sent. A folder you chose yourself is kept. Nothing is deleted or moved on your account.
+- Shared folders follow: they are copied into "Notes", under "name (2)" when "Notes" already has a different folder of that name.
+- The folder cannot be changed while changes are not sent.
+
 ## 0.1.0-beta7 (2026-12-27, recipe template)
 - "+" now asks: a blank note or a "Recipe" note, with the title, "Ingredients" (first item ready to fill) and "Recipe" headings (in French "Ingrédients" and "Recette").
 - "Send ingredients" never sends empty lines or empty list items.

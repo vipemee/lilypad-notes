@@ -37,12 +37,16 @@ open class App : Application(), PondOwner {
      * something.
      */
     fun syncAll(full: Boolean = false, done: () -> Unit = {}) {
+        // Also the move from the former default, once all is sent there.
+        fun end() {
+            if (!library.syncing && library.complete && library.moveToDefault()) syncAll(done = done) else done()
+        }
         library.sync(full) {
             pond.sync {
                 if (host.sharedChanged.getAndSet(false)) {
-                    library.sync { done() }
+                    library.sync { end() }
                 } else {
-                    done()
+                    end()
                 }
             }
         }
@@ -54,6 +58,8 @@ open class App : Application(), PondOwner {
         marks = Marks(this)
         host = makeHost()
         library = Library(this)
+        Prefs.upgrade(this, library.copyOf)
+        library.moveToDefault()
     }
 }
 
@@ -72,7 +78,13 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
     override val loginAttempts get() = Setting.LOGIN_ATTEMPTS.get(context)
 
     /** The notes folder, read-only unless writing is allowed there. */
-    override val otherFolders get() = listOf(Confinement.Folder(Prefs.folder(context), Prefs.writable(context)))
+    override val otherFolders: List<Confinement.Folder>
+        get() {
+            val folder = Prefs.folder(context)
+            // Former folders, read-only; not one around or inside the folder in use, which would close it.
+            val former = Prefs.former(context).filter { !overlap(it, folder) }.map { Confinement.Folder(it) }
+            return listOf(Confinement.Folder(folder, Prefs.writable(context))) + former
+        }
 
     val pond by lazy { Pond(this) }
 

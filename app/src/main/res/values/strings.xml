@@ -48,8 +48,10 @@
     <string name="sign_out_text">Sign out? The copy of your notes on this phone is removed, with the previous versions. Changes not sent yet are kept for this account and folder. Nothing changes on the server.</string>
     <string name="not_revoked">Signed out, but the server could not be reached to cancel the app password. You can revoke it in your Murena security settings.</string>
     <string name="notes_folder">Notes folder</string>
-    <string name="notes_folder_explain">Folder of your account that holds the notes. “Notes-test” is meant for a copy of some notes; yours are usually in “Notes”.</string>
+    <string name="notes_folder_explain">Folder of your account that holds the notes. “Notes” is where Murena keeps yours.</string>
     <string name="folder_invalid">This folder cannot be used.</string>
+    <string name="folder_unsent">Some changes are not sent yet. Sync first, then change the folder.</string>
+    <string name="folder_moved">The app now uses the folder “Notes”, where Murena keeps your notes. The folder “Notes-test” is left as it is. You can change the folder in Settings.</string>
     <string name="images">Pictures and attachments on the phone</string>
     <string name="images_explain">When they are copied to be read without a network. Notes are always copied.</string>
     <string name="keep_all">All of them</string>
@@ -84,13 +86,13 @@
     <string name="tour_read">Read, write and find</string>
     <string name="tour_read_text">Folders and cards, pinned notes, search that forgives a typo, a read view with tables, code, math and diagrams, an editor, and folders shared with a group.</string>
     <string name="tour_beta">This is a beta</string>
-    <string name="tour_beta_text">The app writes in the folder “Notes-test” only. Any other folder stays read-only until you allow writing in it, in Settings.</string>
+    <string name="tour_beta_text">The app reads and writes your notes in the folder “Notes”. You can make it read-only in Settings. Any other folder stays read-only until you allow writing in it.</string>
     <string name="tour_account_title">Your account</string>
     <string name="tour_account_text">You sign in on Murena\'s own page. The app never sees your password: it receives an app password that you can revoke.</string>
     <string name="tour_folder_title">Which folder</string>
     <string name="tour_folder_text">The app uses the folder “%1$s” of your account. You can change it in Settings.</string>
-    <string name="tour_folder_copy">Start with a copy</string>
-    <string name="tour_folder_copy_text">For a first try, copy (not move) a few folders of your notes into a folder named “Notes-test”.</string>
+    <string name="tour_folder_copy">Keep a copy</string>
+    <string name="tour_folder_copy_text">This is a beta: keep a copy of your notes elsewhere, for instance by downloading the folder from Murena Drive.</string>
     <string name="tour_privacy_title">Who can see what</string>
     <string name="tour_who_murena">Can Murena read my notes?</string>
     <string name="tour_who_murena_text">Yes. They are ordinary files of your account, not encrypted. Do not put sensitive data in them on the assumption that it is protected.</string>
@@ -169,7 +171,6 @@
     <string name="removals_go">Remove them</string>
     <string name="removals_wait">Not now</string>
     <string name="writing">Writing</string>
-    <string name="writing_test_folder">The app writes in the test folder “%1$s”.</string>
     <string name="writing_on">Writing is allowed in “%1$s”</string>
     <string name="writing_off">“%1$s” is read-only</string>
     <string name="writing_turn_on">Tap to allow writing in this folder</string>

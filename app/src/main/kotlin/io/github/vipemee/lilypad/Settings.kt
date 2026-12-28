@@ -37,8 +37,10 @@ enum class Keep { ALL, WIFI, OPENED }
 fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
 object Prefs {
-    /** The test copy by default, until the app has proven itself. */
-    const val DEFAULT_FOLDER = "Notes-test"
+    /** Where the other note apps of a Murena account keep theirs. */
+    const val DEFAULT_FOLDER = "Notes"
+    /** The default up to beta7. */
+    const val OLD_DEFAULT = "Notes-test"
     const val ROOT = "LilyPad"
 
     fun folder(context: Context): String = prefs(context).getString("folder", DEFAULT_FOLDER)!!
@@ -50,20 +52,67 @@ object Prefs {
         return path.takeIf { Confinement.folderName(path) && parts.none { Paths.isHidden(it) } && !parts.first().equals(ROOT, ignoreCase = true) }
     }
 
-    /** Another folder is read-only again. */
+    /** Another folder is read-only again, and the default one writable again. The choice is then the user's. */
     fun setFolder(context: Context, folder: String) =
-        prefs(context).edit().putString("folder", folder).remove("allow_write").apply()
+        prefs(context).edit().putString("folder", folder).remove("allow_write").remove("no_write").remove("moving").apply()
 
     /**
-     * Whether the app may change the notes folder: the test folder, or one the user turned writing on for and
-     * confirmed. The permission is for that folder only.
+     * Whether the app may change the notes folder: the default one unless the user made it read-only, or one
+     * the user turned writing on for and confirmed. The permission is for that folder only.
      */
-    fun writable(context: Context): Boolean =
-        folder(context).let { it == DEFAULT_FOLDER || prefs(context).getString("allow_write", null) == it }
+    fun writable(context: Context): Boolean = folder(context).let {
+        if (it == DEFAULT_FOLDER) prefs(context).getString("no_write", null) != it
+        else prefs(context).getString("allow_write", null) == it
+    }
 
     fun allowWrite(context: Context, allow: Boolean) = prefs(context).edit().run {
-        if (allow) putString("allow_write", folder(context)) else remove("allow_write")
+        val folder = folder(context)
+        if (folder == DEFAULT_FOLDER) {
+            if (allow) remove("no_write") else putString("no_write", folder)
+        } else {
+            if (allow) putString("allow_write", folder) else remove("allow_write")
+        }
         apply()
+    }
+
+    // ── from the former default (beta7 and before) ───────────────────────
+
+    /**
+     * Once, at the first start of beta8. A folder that was chosen is kept (the former default stays writable
+     * when it was chosen). A phone that only had the former default, with a copy of it, is to move: [copyOf]
+     * is the folder of the copy on the phone.
+     */
+    fun upgrade(context: Context, copyOf: String?) {
+        if (prefs(context).getBoolean("beta8", false)) return
+        prefs(context).edit().putBoolean("beta8", true).apply()
+        if (!prefs(context).contains("folder")) {
+            if (copyOf == OLD_DEFAULT) stayForNow(context)
+        } else if (folder(context) == OLD_DEFAULT) {
+            allowWrite(context, true)
+        }
+    }
+
+    /** Whether nothing says which folder the user wants. */
+    fun neverChosen(context: Context) = !prefs(context).contains("folder")
+
+    /** The former default stays in use, writable, until nothing is left to send there. */
+    fun stayForNow(context: Context) = prefs(context).edit()
+        .putString("folder", OLD_DEFAULT).putString("allow_write", OLD_DEFAULT).putBoolean("moving", true).apply()
+
+    fun moving(context: Context) = prefs(context).getBoolean("moving", false)
+
+    /** The user named the folder in use: it stays. */
+    fun stay(context: Context) = prefs(context).edit().remove("moving").apply()
+
+    /** To tell once that the folder is now the default one. */
+    var Context.movedNotice: Boolean
+        get() = prefs(this).getBoolean("moved_notice", false)
+        set(value) = prefs(this).edit().putBoolean("moved_notice", value).apply()
+
+    /** Former notes folders that shared folders are copied from: they may be read. */
+    fun former(context: Context): Set<String> = prefs(context).getStringSet("former", null).orEmpty()
+    fun addFormer(context: Context, folder: String) {
+        if (folder !in former(context)) prefs(context).edit().putStringSet("former", former(context) + folder).apply()
     }
 
     fun keep(context: Context): Keep = runCatching { Keep.valueOf(prefs(context).getString("keep", "")!!) }.getOrDefault(Keep.WIFI)

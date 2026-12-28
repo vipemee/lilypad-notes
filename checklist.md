@@ -6,19 +6,19 @@
 
 Get it from https://github.com/vipemee/lilypad-notes/releases (or Obtainium, with "Include prereleases"). It has never run on a phone. It only reads: nothing on your account can be changed by it.
 
-- [ ] **lp2** Before the tests: in Murena Drive, **copy** (do not move) a few folders of `Notes` into a new folder `Notes-test`, with notes that have pictures, tables, checkboxes, and one with math or a Mermaid diagram if you have any.
-- [ ] **lp3** Install on the beta phone, go through the tour (in French, say what to change), sign in. Pull down to sync: the folders and notes of `Notes-test` appear.
+- **lp2** (retired in beta8: no copy folder any more)
+- [ ] **lp3** Install on the beta phone, go through the tour (in French, say what to change), sign in. Pull down to sync: the folders and notes of `Notes` appear.
 - [ ] **lp4** Open notes: pictures (also those in a `resources` folder), tables, code, checkboxes, math, diagrams, links between notes, outline, folding, find in note. Try the dark theme. Note anything that is shown differently from your usual editor.
 - [ ] **lp5** Search: a word in a title, in a text, without its accents, with one wrong letter. Tap a result: it opens at the word, the arrows go to the next one.
 - [ ] **lp6** Pin a note, change the sort order of a folder, switch to compact view, close the app and reopen it.
 - [ ] **lp7** Airplane mode: the notes and their pictures still open.
-- [ ] **lp8** Change a note on the computer (or in Murena Drive), pull down to sync: the change shows. Delete one in `Notes-test`: it goes from the phone.
-- [ ] **lp9** (when lp3 to lp8 are good) Settings, notes folder: `Notes`. Check the time of the first sync, that everything is listed, and that scrolling and search stay fast.
+- [ ] **lp8** Change a note on the computer (or in Murena Drive), pull down to sync: the change shows. Delete a test note there: it goes from the phone.
+- **lp9** (retired in beta8: replaced by lp41)
 - [ ] **lp10** If something fails: Settings, "Save the journal to a file", and pass it on (it holds no note names or content).
 
 ## Try the second beta (0.1.0-beta2): writing and groups
 
-It has never run on a phone nor against a real Murena server. Keep the notes folder on `Notes-test` for these tests.
+It has never run on a phone nor against a real Murena server. Use test notes for these tests.
 
 - [ ] **lp12** Update (Obtainium or the release page). The notes and pins of beta1 are still there.
 - [ ] **lp13** Edit a note: type, use each toolbar button, undo, redo, leave with Back. Check the result on the computer (or Murena Drive). Tick a checkbox in the read view and check it there too.
@@ -26,16 +26,16 @@ It has never run on a phone nor against a real Murena server. Keep the notes fol
 - [ ] **lp15** Insert a picture from the gallery and one from the camera. Both appear on the computer, in a `resources` folder.
 - [ ] **lp16** Airplane mode: change two notes (marked "Not sent"), switch the network back on, pull down.
 - [ ] **lp17** Change the same note on the phone (offline) and on the computer: first on different lines (merged), then on the same line (a conflict copy appears, menu Conflicts).
-- [ ] **lp18** Delete a third of `Notes-test` (3 notes or more) on the computer, pull down: the phone asks before removing them.
-- [ ] **lp19** Settings, notes folder `Notes`: it says "read-only" and nothing can be edited. Do not allow writing there before lp13 to lp18 are good.
+- [ ] **lp18** With test notes, delete at least 3 and more than a fifth of all notes on the computer, pull down: the phone asks before removing them.
+- **lp19** (retired in beta8: `Notes` is writable by default; see lp44)
 - [ ] **lp20** Groups (needs a second account and phone, or ask a relative): create, invite, join, compare the safety numbers, exclude or leave, delete.
 - [ ] **lp21** With Obsidian or your usual editor on the computer, check that edited notes look unchanged apart from your edit (line endings, header between `---`).
 
 ## Try the third beta (0.1.0-beta3): sharing a folder
 
-It has never run on a phone nor against a real Murena server. It needs two accounts and two phones, both with the notes folder on `Notes-test`.
+It has never run on a phone nor against a real Murena server. It needs two accounts and two phones.
 
-- [ ] **lp22** Put a test folder with a few notes and pictures in `Notes-test`. In Groups, create a group, invite the second account, check the safety numbers, then "Share a folder". The second phone gets the folder, pictures included.
+- [ ] **lp22** Put a test folder with a few notes and pictures in `Notes`. In Groups, create a group, invite the second account, check the safety numbers, then "Share a folder". The second phone gets the folder, pictures included.
 - [ ] **lp23** Change a note on each phone, on different lines then on the same line. Add a note, move one, delete one (the other phone has it in its trash).
 - [ ] **lp24** Change a note of the shared folder on the computer: after the phone has synced, the other member gets it.
 - [ ] **lp25** With a note that shows a picture kept outside the shared folder: it is listed when sharing; try "send them too".
@@ -55,7 +55,7 @@ It has never run on a phone nor against a real Murena server. Install it on both
 
 - [ ] **lp32** Before updating the invited phone, save its journal (Settings, "Save the journal to a file") and pass it on.
 - [ ] **lp33** Update both phones over the installed version (do not uninstall). Open the app on the creator's phone first and wait until the counts are gone, then on the invited phone. All notes arrive, and "not sent" goes back to nothing.
-- [ ] **lp34** Check that the notes are also on the invited account in Murena Drive (folder `Notes-test`).
+- [ ] **lp34** Check that the notes are also on the invited account in Murena Drive (folder `Notes`).
 - [ ] **lp35** If it still stops: save the journal of both phones, and note the message and the counts shown.
 
 ## Try the sixth beta (0.1.0-beta6): ingredients
@@ -67,6 +67,17 @@ With FrogTick 0.1.0-beta12 installed.
 
 - [ ] **lp38** (beta7) Tap "+", choose "Recipe", give a name: the note opens with the title, "Ingrédients" (cursor on the empty item) and "Recette". "Blank note" still gives an empty note.
 - [ ] **lp39** In a new recipe, "Send ingredients" says no lines are found; after filling two items and leaving one empty, only the two are offered.
+
+## Try the eighth beta (0.1.0-beta8): the folder `Notes`
+
+Before updating: keep a copy of your `Notes` folder (download it from Murena Drive). Update both phones over the installed version (do not uninstall).
+
+- [ ] **lp40** On each phone, before updating, open the app and wait until nothing is "not sent".
+- [ ] **lp41** After updating: a message says the app now uses `Notes`; your notes are listed; `Notes-test` is unchanged in Murena Drive. Check the time of the first sync, scrolling and search.
+- [ ] **lp42** The shared folder: open the creator's phone first, then the invited one. It is in `Notes` on both accounts (with "(2)" only where `Notes` already had a different folder of that name). Change a note on each phone: it reaches the other.
+- [ ] **lp43** New note, edit, delete a test note: check them in `Notes` on the computer; the deleted one is in `LilyPad/trash`.
+- [ ] **lp44** Settings, "Writing": make `Notes` read-only, check nothing can be edited, then allow it again.
+- [ ] **lp45** When all is well, delete the former `Notes-test` folder yourself if you no longer want it.
 
 ## Questions
 

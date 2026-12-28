@@ -53,7 +53,12 @@ Left for later:
 - [ ] "+" offers a blank note or a "Recipe" note: title heading, "## Ingredients" with an empty list item, "## Recipe" (French: "## Ingrédients", "## Recette"); built in, no template editor
 - [ ] Sending the ingredients never sends an empty line or an empty list item
 
-## 8. Locked folders and desktop bridge (beta8)
+## 8. Notes folder `Notes` by default (beta8) - design section 12
+- [ ] Default folder `Notes`, writable unless made read-only; other folders keep the confirmed permission; a missing folder is made on first write only
+- [ ] Update from the former default: chosen folders kept; the others move once nothing is left to send
+- [ ] Changing folder removes nothing, keeps unsent changes and previous versions, and carries shared folders over
+
+## 9. Locked folders and desktop bridge (beta9)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair

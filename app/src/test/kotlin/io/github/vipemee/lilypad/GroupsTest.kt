@@ -56,7 +56,7 @@ class GroupsTest {
 
     @Test fun createInviteJoinVerifyExcludeAndDelete() {
         signInAndSync()
-        val notes = server.files.filterKeys { it.startsWith("ann:Notes-test/") }.toMap()
+        val notes = server.files.filterKeys { it.startsWith("ann:Notes/") }.toMap()
         val ann = testApp.pond
         val bob = bob()
 
@@ -87,7 +87,7 @@ class GroupsTest {
         assertTrue(ann.views.isEmpty())
         assertTrue(server.files.keys.none { id in it })
         // Groups never touch the notes.
-        assertEquals(notes.keys, server.files.keys.filter { it.startsWith("ann:Notes-test/") }.toSet())
+        assertEquals(notes.keys, server.files.keys.filter { it.startsWith("ann:Notes/") }.toSet())
     }
 
     @Test fun aMemberLeaves() {

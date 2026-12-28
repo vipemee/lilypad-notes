@@ -56,7 +56,16 @@ in strict mode, no network from the page. Web images load only on a tap.
 - Delete = move to `LilyPad/trash/` on the server, never a direct delete.
 - A sync that would remove 3 files or more, and more than 20% of the notes, stops and asks.
 - The app never rewrites a note the user did not edit. Line endings and front matter are kept as found.
-- Development and first tests use a copy folder (`Notes-test`), not `Notes`. The folder is a setting.
+- The notes folder is `Notes`, the Murena default, and writing there is allowed by default (it can be made
+  read-only). Any other folder is read-only until "allow writing in this folder" is turned on and confirmed.
+- A missing notes folder is made when something is first written to it (new note, new folder, received shared
+  folder), never by reading.
+- Changing the folder changes nothing on the server: nothing is deleted, moved or sent. It is refused while
+  changes are not sent. Previous versions stay on the phone with their folder.
+- A shared folder follows the notes folder: it is copied into the new one and the sharing goes on with what it
+  remembers, so that nothing looks deleted or new to the others. The former folder is only read. A folder of the
+  same name is used only when everything in it is identical to the shared one; else the copy takes a free name
+  ("name (2)"), so that other notes never reach the group.
 
 Pins are kept in `LilyPad/state.json`, not in the notes. "Recently opened" stays on the phone. Creation date:
 front matter `created`, else the server date the first time the app sees the file (approximate for old notes).
@@ -145,3 +154,12 @@ Text is merged as in section 6; a deletion moves the file to each member's trash
 6. The mass-delete stop asks only from 3 files up, keeping the 20% rule.
 7. The pond-kit changes go to pond-kit main.
 
+## 12. Default folder `Notes` (owner, 2026-12-28, beta8)
+
+The default notes folder was `Notes-test` up to beta7 and is now `Notes` (section 6). On update:
+
+- A phone where a folder was chosen in the settings keeps it (`Notes-test` stays writable if it was chosen).
+- A phone that only had the former default moves to `Notes`. While changes are not sent, or without a network
+  to send them, it stays on `Notes-test`, writable, and moves after the sync that sends them.
+- Naming `Notes-test` in the settings while it was already the default wrote nothing down, so such a phone is
+  treated as never having chosen, and moves.

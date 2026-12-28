@@ -15,6 +15,7 @@ import io.github.vipemee.lilypad.core.ShareLocal
 import io.github.vipemee.lilypad.core.ShareMemory
 import io.github.vipemee.lilypad.core.ShareRemote
 import io.github.vipemee.lilypad.core.ShareSync
+import io.github.vipemee.lilypad.core.TooLarge
 import io.github.vipemee.lilypad.core.Sorting
 import io.github.vipemee.pond.Cloud
 import io.github.vipemee.pond.GroupState
@@ -82,16 +83,25 @@ private fun heard(cloud: Cloud, group: GroupState): Announce? {
     return Announce(sid, o.optString("name"), o.optBoolean("stopped"))
 }
 
+/** Whether one of the folders is the other or holds it. */
+fun overlap(a: String, b: String) = a == b || a.startsWith("$b/") || b.startsWith("$a/")
+
 /** The files of the shared folder [root] as the library has them, plus the pictures sent along. */
 private class LocalFolder(
     private val library: Library,
     private val root: String,
     /** Whether pictures outside the folder are sent along; only the one who shares does. */
     private val outside: Boolean,
+    /** False once the notes folder is another: nothing is then read nor written for this share. */
+    private val there: () -> Boolean,
 ) : ShareLocal {
-    private fun full(path: String) = Paths.resolve(root, path, decode = false) ?: throw IOException("refused path")
+    private fun full(path: String): String {
+        if (!there()) throw IOException("the notes folder changed")
+        return Paths.resolve(root, path, decode = false) ?: throw IOException("refused path")
+    }
 
     override fun files(): Set<String> {
+        if (!there()) throw IOException("the notes folder changed")
         val all = library.files()
         val inside = all.filter { it.startsWith("$root/") }.map { it.removePrefix("$root/") }.toSet()
         return if (outside) inside + outsideFiles(library, root).first else inside
@@ -174,7 +184,11 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             return
         }
         val sid = data.optString("sid")
-        if (data.optString("notes") != Prefs.folder(context)) return
+        val notes = Prefs.folder(context)
+        if (data.optString("notes") != notes) {
+            folder = carry(cloud, group, data) ?: return
+            changed.set(true)
+        }
         if (group.isCreator) announce(cloud, group, folder, data)
         rememberPlace(cloud, group.groupId, sid, folder)
 
@@ -191,7 +205,7 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(),
             // A file holds its content encoded as text, with some overhead.
             GroupFolder(cloud, root, max / 3 * 4 + 65536),
-            LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")),
+            LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")) { Prefs.folder(context) == notes },
             memory, keys, bases, group.isCreator, Setting.REMOVE_PERCENT.get(context),
             allow = group.groupId in allowedDeletions,
             // Folders that seem unchanged are all the same looked into from time to time.
@@ -221,7 +235,8 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         val sid = data.optString("sid")
         val mark = "${group.epoch}:$sid:$folder"
         if (data.optString("announced") == mark) return
-        tell(cloud, group, JSONObject().put("name", Paths.name(folder)).put("id", sid))
+        // The name it was shared under, also when it had to take another one here.
+        tell(cloud, group, JSONObject().put("name", data.optString("name").ifEmpty { Paths.name(folder) }).put("id", sid))
         data.put("announced", mark)
     }
 
@@ -232,6 +247,80 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         val there = cloud.list(group.folder).map { it.name }.toSet()
         val gone = if (sid.isEmpty()) listOf("objects", "blobs") else listOf("s-$sid")
         for (name in gone) if (name in there) cloud.delete("${group.folder}/$name")
+    }
+
+    /**
+     * The notes folder is another one than the shared folder is in: a copy of it is made in the new one, where
+     * the sharing goes on with what it remembers, so that nothing looks deleted or new. The former folder is
+     * only read. A folder of that name with anything else in it is left alone, since its files would be given to
+     * the group. Returns the folder; null when there is nothing to copy. Any failure: again at the next round.
+     */
+    private fun carry(cloud: Cloud, group: GroupState, data: JSONObject): String? {
+        val library = context.library
+        val pond = context.app.pond
+        val notes = Prefs.folder(context)
+        val from = data.optString("notes")
+        val folder = data.optString("folder")
+        if (from.isEmpty() || Prefs.cleanFolder(from) != from || overlap(from, notes)) return null
+        Prefs.addFormer(context, from)
+        val source = CloudNotes(cloud, from)
+
+        val files = ArrayList<String>()
+        fun walk(under: String, depth: Int) {
+            for (e in source.list(if (under.isEmpty()) folder else "$folder/$under")) {
+                if (!Paths.isSafeName(e.name) || Paths.isHidden(e.name)) continue
+                val path = Paths.join(under, e.name)
+                if (!e.isFolder) files.add(path) else if (depth < 32) walk(path, depth + 1)
+            }
+        }
+        walk("", 0)
+        if (files.isEmpty()) return null
+
+        var to = data.optString("carryTo")
+        if (to.isEmpty() || data.optString("carryIn") != notes) {
+            // Where this account's other phone has put it already; else the same name, when nothing else is there.
+            val other = places(cloud).optJSONObject(group.groupId)
+                ?.takeIf { it.optString("sid") == data.optString("sid") && it.optString("notes") == notes }
+                ?.optString("folder")?.takeIf { library.items[it]?.isFolder == true }
+            val alike = library.items[folder]?.isFolder == true && library.files().filter { it.startsWith("$folder/") }.all { path ->
+                val rel = path.removePrefix("$folder/")
+                rel in files && library.current(path)?.contentEquals(source.get("$folder/$rel")) == true
+            }
+            to = other ?: folder.takeIf { alike }
+                ?: library.createFolder(Paths.parent(folder), Paths.name(folder)) ?: return null
+            data.put("carryTo", to).put("carryIn", notes)
+            pond.setData(group.groupId, data)
+        }
+
+        val memory = ShareMemory.fromJson(data.optJSONObject("memory"))
+        fun copy(origin: String, target: String) {
+            if (!library.isFile(target)) library.receive(target, source.get(origin))
+        }
+        for (rel in files) {
+            try {
+                copy("$folder/$rel", "$to/$rel")
+            } catch (e: TooLarge) {
+                // Left out only when the group never had it: else it would look deleted.
+                if (rel in memory.files) throw e
+            }
+        }
+        // Pictures from outside the folder that came with it.
+        for ((rel, version) in memory.files) {
+            if (!rel.startsWith("../") || version.deleted) continue
+            val origin = Paths.resolve(folder, rel, decode = false) ?: continue
+            val target = Paths.resolve(to, rel, decode = false) ?: continue
+            try {
+                copy(origin, target)
+            } catch (e: Cloud.NotFound) {
+                AppLog.error("share", e)
+            }
+        }
+        data.put("name", data.optString("name").ifEmpty { Paths.name(folder) }).put("folder", to).put("notes", notes)
+        data.remove("carryTo")
+        data.remove("carryIn")
+        pond.setData(group.groupId, data)
+        AppLog.write("share", "copied ${files.size} files to the new notes folder")
+        return to
     }
 
     /** The folder for what another shares, made on this phone; null when nothing is shared yet. */

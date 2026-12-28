@@ -48,13 +48,13 @@ class LibraryTest {
 
     @Test fun removedNotesGoAndNothingGoesWhenTheFolderLooksEmpty() {
         signInAndSync()
-        testApp.cloud.removed.add("Notes-test/Welcome.md")
+        testApp.cloud.removed.add("Notes/Welcome.md")
         library.sync(full = true)
         settle()
         assertNull(library.index.note("Welcome.md"))
         assertTrue(search("synthetic").isEmpty())
 
-        fixture.list()!!.forEach { testApp.cloud.removed.add("Notes-test/$it") }
+        fixture.list()!!.forEach { testApp.cloud.removed.add("Notes/$it") }
         library.sync(full = true)
         settle()
         assertNotNull(library.problem)
@@ -95,7 +95,7 @@ class LibraryTest {
 
     @Test fun anotherFolderStartsFromNothing() {
         signInAndSync()
-        library.changeFolder("Notes")
+        library.changeFolder("Journal2")
         settle()
         assertTrue(library.items.isEmpty())
         assertTrue(library.index.notes("").isEmpty())

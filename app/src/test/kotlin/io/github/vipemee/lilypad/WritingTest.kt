@@ -27,7 +27,7 @@ class WritingTest {
     private val library get() = testApp.library
     private val server get() = testApp.server
     private val welcome = "Welcome.md"
-    private fun remote(path: String) = server.text("ann:Notes-test/$path")
+    private fun remote(path: String) = server.text("ann:Notes/$path")
 
     private fun edit(path: String, change: (String) -> String) {
         val opened = library.open(path)!!
@@ -91,8 +91,8 @@ class WritingTest {
     }
 
     @Test fun anotherFolderIsReadOnlyUntilAllowed() {
-        server.load("ann", "Notes")
-        Prefs.setFolder(testApp, "Notes")
+        server.load("ann", "Journal2")
+        Prefs.setFolder(testApp, "Journal2")
         signInAndSync()
         assertFalse(library.writable)
         assertNull(library.tick(welcome, library.open(welcome)!!, 0, true))
@@ -102,7 +102,7 @@ class WritingTest {
         Prefs.allowWrite(testApp, true)
         assertEquals("x.md", library.create("", "x"))
         sync()
-        assertEquals("", server.text("ann:Notes/x.md"))
+        assertEquals("", server.text("ann:Journal2/x.md"))
     }
 
     @Test fun aChangeMadeWhileTheEditorWasOpenIsNotOverwritten() {
@@ -110,7 +110,7 @@ class WritingTest {
         val opened = library.open(welcome)!!
         val original = String(opened.data)
         // The server changes and the phone syncs while the text is still being typed.
-        server.set("ann:Notes-test/$welcome", "${original}from the computer\n".toByteArray())
+        server.set("ann:Notes/$welcome", "${original}from the computer\n".toByteArray())
         sync()
         library.save(welcome, "from the phone\n$original".toByteArray(), opened)
         sync()
@@ -151,7 +151,7 @@ class WritingTest {
         sync()
         assertNull(remote("Projects/Broth.md"))
         assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { it.startsWith("delete") })
-        assertTrue(server.files.keys.any { it.startsWith("ann:LilyPad/trash/") && it.endsWith("Notes-test/Projects/Broth.md") })
+        assertTrue(server.files.keys.any { it.startsWith("ann:LilyPad/trash/") && it.endsWith("Notes/Projects/Broth.md") })
     }
 
     @Test fun aNameCanBeTakenBackBeforeAnythingIsSent() {
@@ -192,11 +192,11 @@ class WritingTest {
         })
         assertEquals("resources/photo.png", library.addImage("Kitchen", "photo.png", byteArrayOf(2)))
         sync()
-        assertEquals(1, server.files["ann:Notes-test/Kitchen/resources/photo.png"]!!.size)
+        assertEquals(1, server.files["ann:Notes/Kitchen/resources/photo.png"]!!.size)
     }
 
     @Test fun lineEndingsAndFrontMatterAreKeptAsFound() {
-        server.set("ann:Notes-test/win.md", "\uFEFF---\r\ncreated: 2020-05-01\r\n---\r\none\r\ntwo\r\n".toByteArray())
+        server.set("ann:Notes/win.md", "\uFEFF---\r\ncreated: 2020-05-01\r\n---\r\none\r\ntwo\r\n".toByteArray())
         signInAndSync()
         val controller = Robolectric.buildActivity(EditActivity::class.java, EditActivity.intent(testApp, "win.md")).setup()
         val editor = controller.get()
@@ -213,7 +213,7 @@ class WritingTest {
 
     @Test fun manyRemovalsWaitForTheUser() {
         signInAndSync()
-        listOf("Welcome.md", "Hostile.md", "Kitchen/Crêpes.md").forEach { server.files.remove("ann:Notes-test/$it") }
+        listOf("Welcome.md", "Hostile.md", "Kitchen/Crêpes.md").forEach { server.files.remove("ann:Notes/$it") }
         sync(full = true)
         assertEquals(3, library.stopped)
         assertNotNull(library.problem)
@@ -233,7 +233,7 @@ class WritingTest {
         val file = server.text("ann:LilyPad/state.json")!!
         assertFalse("recently opened stays on the phone", "Hostile" in file)
         assertTrue(file, welcome in file)
-        assertTrue(server.files.keys.none { it.startsWith("ann:Notes-test/") && it.endsWith("state.json") })
+        assertTrue(server.files.keys.none { it.startsWith("ann:Notes/") && it.endsWith("state.json") })
         testApp.marks.clear()
         sync()
         assertEquals(setOf(welcome), testApp.marks.pins)
@@ -259,7 +259,7 @@ class WritingTest {
         library.trash { found = it.getOrThrow() }
         settle()
         val file = found!!.single()
-        assertEquals("Notes-test/Welcome.md", file.original)
+        assertEquals("Notes/Welcome.md", file.original)
         var back: String? = null
         library.restore(file) { back = it.getOrThrow() }
         settle()
@@ -309,13 +309,13 @@ class WritingTest {
 
     @Test fun otherListsAndQuestions() {
         signInAndSync()
-        server.set("ann:Notes-test/Welcome (conflicted copy 2026-12-27 101010).md", "x".toByteArray())
+        server.set("ann:Notes/Welcome (conflicted copy 2026-12-27 101010).md", "x".toByteArray())
         sync()
         val conflicts = Robolectric.buildActivity(ListActivity::class.java, ListActivity.intent(testApp, ListActivity.What.CONFLICTS)).setup().get()
         assertTrue(conflicts.adapter.rows.flatMap { texts(it()) }.any { "conflicted copy" in it })
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         settle()
-        listOf("Welcome.md", "Hostile.md", "Kitchen/Crêpes.md").forEach { server.files.remove("ann:Notes-test/$it") }
+        listOf("Welcome.md", "Hostile.md", "Kitchen/Crêpes.md").forEach { server.files.remove("ann:Notes/$it") }
         sync(full = true)
         assertNotNull("the question is asked", ShadowDialog.getLatestDialog())
         assertFalse(main.isFinishing)

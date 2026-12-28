@@ -77,9 +77,13 @@ class SettingsActivity : AppCompatActivity() {
                     val folder = Prefs.cleanFolder(typed)
                     if (folder == null) {
                         toast(getString(R.string.folder_invalid))
+                    } else if (folder != Prefs.folder(this) && library.journal?.isEmpty == false) {
+                        MaterialAlertDialogBuilder(this).setTitle(R.string.notes_folder).setMessage(R.string.folder_unsent)
+                            .setPositiveButton(PondR.string.pond_ok, null).show()
+                        app.syncAll()
                     } else {
                         library.changeFolder(folder)
-                        library.sync()
+                        app.syncAll()
                         render()
                     }
                 }
@@ -88,9 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
         page.heading(getString(R.string.writing))
         val folder = Prefs.folder(this)
-        if (folder == Prefs.DEFAULT_FOLDER) {
-            page.note(getString(R.string.writing_test_folder, folder))
-        } else if (Prefs.writable(this)) {
+        if (Prefs.writable(this)) {
             page.add(card(getString(R.string.writing_on, folder), getString(R.string.writing_turn_off), onClick = {
                 Prefs.allowWrite(this, false)
                 render()

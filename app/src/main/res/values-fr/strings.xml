@@ -47,8 +47,10 @@
     <string name="sign_out_text">Se déconnecter ? La copie de vos notes sur ce téléphone est supprimée, avec les versions précédentes. Les changements pas encore envoyés sont gardés pour ce compte et ce dossier. Rien ne change sur le serveur.</string>
     <string name="not_revoked">Déconnecté, mais le serveur n\'a pas pu être joint pour annuler le mot de passe d\'application. Vous pouvez le révoquer dans les réglages de sécurité Murena.</string>
     <string name="notes_folder">Dossier des notes</string>
-    <string name="notes_folder_explain">Dossier de votre compte qui contient les notes. « Notes-test » est prévu pour une copie de quelques notes ; les vôtres sont en général dans « Notes ».</string>
+    <string name="notes_folder_explain">Dossier de votre compte qui contient les notes. « Notes » est celui où Murena garde les vôtres.</string>
     <string name="folder_invalid">Ce dossier ne peut pas être utilisé.</string>
+    <string name="folder_unsent">Des changements ne sont pas encore envoyés. Synchronisez d’abord, puis changez de dossier.</string>
+    <string name="folder_moved">L’application utilise maintenant le dossier « Notes », où Murena garde vos notes. Le dossier « Notes-test » reste tel quel. Vous pouvez changer de dossier dans les réglages.</string>
     <string name="images">Images et pièces jointes sur le téléphone</string>
     <string name="images_explain">Quand elles sont copiées pour être lues sans réseau. Les notes sont toujours copiées.</string>
     <string name="keep_all">Toutes</string>
@@ -83,13 +85,13 @@
     <string name="tour_read">Lire, écrire et retrouver</string>
     <string name="tour_read_text">Dossiers et cartes, notes épinglées, recherche qui pardonne une faute, lecture avec tableaux, code, formules et diagrammes, un éditeur, et des dossiers partagés avec un groupe.</string>
     <string name="tour_beta">Ceci est une version bêta</string>
-    <string name="tour_beta_text">L’application n’écrit que dans le dossier « Notes-test ». Tout autre dossier reste en lecture seule tant que vous n’autorisez pas l’écriture dans les réglages.</string>
+    <string name="tour_beta_text">L’application lit et écrit vos notes dans le dossier « Notes ». Vous pouvez le mettre en lecture seule dans les réglages. Tout autre dossier reste en lecture seule tant que vous n’autorisez pas l’écriture.</string>
     <string name="tour_account_title">Votre compte</string>
     <string name="tour_account_text">Vous vous connectez sur la page de Murena. L\'application ne voit jamais votre mot de passe : elle reçoit un mot de passe d\'application que vous pouvez révoquer.</string>
     <string name="tour_folder_title">Quel dossier</string>
     <string name="tour_folder_text">L’application utilise le dossier « %1$s » de votre compte. Vous pouvez le changer dans les réglages.</string>
-    <string name="tour_folder_copy">Commencer avec une copie</string>
-    <string name="tour_folder_copy_text">Pour un premier essai, copiez (sans les déplacer) quelques dossiers de vos notes dans un dossier nommé « Notes-test ».</string>
+    <string name="tour_folder_copy">Gardez une copie</string>
+    <string name="tour_folder_copy_text">Ceci est une version bêta : gardez une copie de vos notes ailleurs, par exemple en téléchargeant le dossier depuis Murena Drive.</string>
     <string name="tour_privacy_title">Qui peut voir quoi</string>
     <string name="tour_who_murena">Murena peut-il lire mes notes ?</string>
     <string name="tour_who_murena_text">Oui. Ce sont des fichiers ordinaires de votre compte, non chiffrés. N\'y mettez pas de données sensibles en les croyant protégées.</string>
@@ -168,7 +170,6 @@
     <string name="removals_go">Les supprimer</string>
     <string name="removals_wait">Pas maintenant</string>
     <string name="writing">Écriture</string>
-    <string name="writing_test_folder">L’application écrit dans le dossier d’essai « %1$s ».</string>
     <string name="writing_on">Écriture autorisée dans « %1$s »</string>
     <string name="writing_off">« %1$s » est en lecture seule</string>
     <string name="writing_turn_on">Touchez pour autoriser l’écriture dans ce dossier</string>

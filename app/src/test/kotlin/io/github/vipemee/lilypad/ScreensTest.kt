@@ -90,7 +90,7 @@ class ScreensTest {
         signInAndSync()
         Robolectric.buildActivity(SettingsActivity::class.java).setup().get().let { a ->
             val all = texts(a.findViewById(android.R.id.content))
-            assertTrue(all.toString(), "Notes-test" in all && "Signed in as ann" in all)
+            assertTrue(all.toString(), "Notes" in all && "Signed in as ann" in all)
         }
         val tour = Robolectric.buildActivity(TourActivity::class.java).setup().get()
         fun button(text: String, view: View): View? =

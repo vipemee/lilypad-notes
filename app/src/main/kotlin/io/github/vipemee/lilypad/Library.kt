@@ -81,6 +81,14 @@ class Library(private val context: Context) {
     private val versionsDir = File(context.filesDir, "versions")
     val versions = Versions(versionsDir, { Setting.VERSIONS_KEPT.get(context) }, { Setting.VERSIONS_DAYS.get(context) })
 
+    /** The previous versions of the other folders used on this phone. */
+    private val asideDir = File(context.filesDir, "versions-of")
+
+    /** The notes folder of the copy on the phone; null without one. */
+    val copyOf: String? get() = prefs(context).getString("owner", null)?.substringAfterLast('\n')
+
+    private fun ownerFor(folder: String) = context.app.pond.account?.let { "${it.server}\n${it.login}\n$folder" }
+
     /** The server's files with the changes of the phone: what the screens show. */
     @Volatile var items: Map<String, Item> = journal?.view(server) ?: server
         private set
@@ -643,10 +651,15 @@ class Library(private val context: Context) {
 
     // ── clearing ──────────────────────────────────────────────────────────
 
-    private val owner get() = context.app.pond.account?.let { "${it.server}\n${it.login}\n${Prefs.folder(context)}" }
+    private val owner get() = ownerFor(Prefs.folder(context))
 
     /** After a sign-in: a copy made for another account or folder is not shown to this one. */
     fun accountChanged() {
+        // Signed out when beta8 came, with changes of the former default not sent: they go first.
+        val left = ownerFor(Prefs.OLD_DEFAULT)?.let { File(context.filesDir, "pending/${key(it)}") }
+        if (Prefs.neverChosen(context) && left != null && File(left, "journal.json").exists() && !Journal(left).isEmpty) {
+            Prefs.stayForNow(context)
+        }
         val previous = prefs(context).getString("owner", null)
         val now = owner ?: return
         if (previous != now) {
@@ -658,6 +671,11 @@ class Library(private val context: Context) {
 
     /** Removes the whole copy, and what the phone remembered about these notes. */
     fun wipe() {
+        asideDir.deleteRecursively()
+        clear()
+    }
+
+    private fun clear() {
         synchronized(writing) {
             generation++
             server = emptyMap()
@@ -684,12 +702,31 @@ class Library(private val context: Context) {
         changed()
     }
 
-    /** Another notes folder: the copy of the former one goes. */
+    /**
+     * Another notes folder: the copy of the former one goes. Nothing changes on the server; what was not sent
+     * and the previous versions stay on the phone, for when that folder is used again.
+     */
     fun changeFolder(folder: String) {
-        if (folder == Prefs.folder(context)) return
-        wipe()
+        if (folder == Prefs.folder(context)) return Prefs.stay(context)
+        val from = owner?.let { File(asideDir, key(it)) }
+        if (from != null && versionsDir.exists()) {
+            asideDir.mkdirs()
+            from.deleteRecursively()
+            versionsDir.renameTo(from)
+        }
+        clear()
         Prefs.setFolder(context, folder)
         accountChanged()
+        owner?.let { File(asideDir, key(it)) }?.takeIf { it.exists() }?.renameTo(versionsDir)
+    }
+
+    /** From the former default to "Notes", when nothing is left to send there. True when the folder changed. */
+    fun moveToDefault(): Boolean {
+        if (!Prefs.moving(context) || journal?.isEmpty == false) return false
+        AppLog.write("folder", "to the default folder")
+        changeFolder(Prefs.DEFAULT_FOLDER)
+        with(Prefs) { context.movedNotice = true }
+        return true
     }
 
     /** For tests: waits for what was asked before. */

@@ -33,7 +33,7 @@ class SharingTest {
     private val server get() = testApp.server
     private val library get() = testApp.library
     private val ann get() = testApp.pond
-    private fun remote(path: String) = server.text("ann:Notes-test/$path")
+    private fun remote(path: String) = server.text("ann:Notes/$path")
 
     /** Bob's phone: pond-kit for the group, and a map for the folder. */
     private inner class Bob : ShareLocal {
@@ -152,7 +152,7 @@ class SharingTest {
     private fun shareProjects(bob: Bob): String {
         signInAndSync()
         val id = group(ann, bob.pond, "bob")
-        ann.setData(id, JSONObject().put("folder", "Projects").put("notes", "Notes-test").put("outside", false))
+        ann.setData(id, JSONObject().put("folder", "Projects").put("notes", "Notes").put("outside", false))
         together(bob)
         return id
     }
@@ -302,6 +302,172 @@ class SharingTest {
         assertFalse("a.md" in bob.files)
     }
 
+    // ── from the former default to "Notes" ────────────────────────────────
+
+    private fun under(folder: String) = server.files.filterKeys { it.startsWith("ann:$folder/") }.mapValues { String(it.value) }
+
+    private fun moveToNotes() {
+        asLeftByBeta7()
+        startBeta8()
+        repeat(2) {
+            round()
+            bob.pond.round()
+        }
+        round()
+    }
+
+    private lateinit var bob: Bob
+
+    /** The phone invited to a share: the app is the member. */
+    private fun invited() {
+        onOldDefault()
+        signInAndSync()
+        bob = Bob().apply {
+            sharing = "Trip"
+            files["a.md"] = "first"
+            files["sub/b.md"] = "second"
+            files["resources/p.png"] = "picture"
+        }
+        group(bob.pond, ann, "ann")
+        together(bob)
+        assertEquals("first", server.text("ann:Notes-test/Trip/a.md"))
+    }
+
+    @Test fun anInvitedPhoneMovesWithItsSharedFolder() {
+        invited()
+        val old = under("Notes-test")
+        val theirs = LinkedHashMap(bob.files)
+        testApp.cloud.writes.clear()
+
+        moveToNotes()
+
+        assertEquals("Notes", Prefs.folder(testApp))
+        assertEquals("first", remote("Trip/a.md"))
+        assertEquals("second", remote("Trip/sub/b.md"))
+        assertEquals("picture", remote("Trip/resources/p.png"))
+        assertFalse(server.exists("ann:Notes/Trip (2)"))
+        assertEquals("the former folder is left as it is", old, under("Notes-test"))
+        assertEquals("nothing changes for the others", theirs, bob.files)
+        assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { it.startsWith("delete") || it.startsWith("move") })
+
+        // And the sharing goes on both ways, deletions too.
+        val opened = library.open("Trip/a.md")!!
+        library.save("Trip/a.md", "from the phone".toByteArray(), opened)
+        bob.files["c.md"] = "from bob"
+        library.delete("Trip/sub/b.md")
+        together(bob)
+        round()
+        assertEquals("from the phone", bob.files["a.md"])
+        assertEquals("from bob", remote("Trip/c.md"))
+        assertFalse("sub/b.md" in bob.files)
+        assertEquals("second", server.text("ann:Notes-test/Trip/sub/b.md"))
+    }
+
+    @Test fun aCopyThatStopsHalfWayIsFinishedNextTime() {
+        invited()
+        val theirs = LinkedHashMap(bob.files)
+        testApp.cloud.trouble = { if (it == "get Notes-test/Trip/sub/b.md") IOException("x: HTTP 500") else null }
+        moveToNotes()
+        assertNull(remote("Trip/sub/b.md"))
+        assertEquals("nothing half done reaches the others", theirs, bob.files)
+        testApp.cloud.trouble = null
+        round()
+        round()
+        together(bob)
+        assertEquals("first", remote("Trip/a.md"))
+        assertEquals("second", remote("Trip/sub/b.md"))
+        assertFalse(server.files.keys.any { "(2)" in it })
+        assertEquals(theirs, bob.files)
+    }
+
+    /** The phone that shares "Projects": the app is the creator. */
+    private fun creator() {
+        onOldDefault()
+        bob = Bob()
+        signInAndSync()
+        val id = group(ann, bob.pond, "bob")
+        ann.setData(id, JSONObject().put("folder", "Projects").put("notes", "Notes-test").put("outside", false))
+        together(bob)
+        assertTrue("Budget notes.md" in bob.files)
+    }
+
+    @Test fun theSharersSameCopyInNotesIsUsed() {
+        creator()
+        server.load("ann", "Notes")
+        val notes = under("Notes")
+        val theirs = LinkedHashMap(bob.files)
+        testApp.cloud.writes.clear()
+
+        moveToNotes()
+
+        assertEquals("Notes", Prefs.folder(testApp))
+        assertEquals(notes, under("Notes"))
+        assertFalse(server.exists("ann:Notes/Projects (2)"))
+        assertEquals(theirs, bob.files)
+        assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { it.startsWith("delete") || it.startsWith("move") })
+        bob.files["New.md"] = "from bob"
+        together(bob)
+        round()
+        assertEquals("from bob", remote("Projects/New.md"))
+    }
+
+    @Test fun otherNotesOfTheSameFolderNameNeverReachTheGroup() {
+        creator()
+        server.load("ann", "Notes")
+        server.set("ann:Notes/Projects/Private.md", "private".toByteArray())
+        server.set("ann:Notes/Projects/Budget notes.md", "the real budget".toByteArray())
+        val notes = under("Notes")
+        val theirs = LinkedHashMap(bob.files)
+
+        moveToNotes()
+
+        assertEquals(theirs, bob.files)
+        assertEquals("private", remote("Projects/Private.md"))
+        assertEquals("the real budget", remote("Projects/Budget notes.md"))
+        assertEquals(notes, under("Notes").filterKeys { !it.startsWith("ann:Notes/Projects (2)/") })
+        assertEquals(under("Notes-test").filterKeys { "/Projects/" in it }.values.toSet(), under("Notes/Projects (2)").values.toSet())
+        // The one copy goes on being shared, under its first name for the others.
+        bob.files["New.md"] = "from bob"
+        together(bob)
+        round()
+        assertEquals("from bob", remote("Projects (2)/New.md"))
+        assertNull(remote("Projects/New.md"))
+        assertFalse(bob.files.keys.any { "Private" in it })
+    }
+
+    @Test fun anUnsentChangeOfASharedNoteIsSentThenThePhoneMoves() {
+        creator()
+        testApp.cloud.offline = true
+        val opened = library.open("Projects/Budget notes.md")!!
+        library.save("Projects/Budget notes.md", "not sent yet".toByteArray(), opened)
+        asLeftByBeta7()
+        startBeta8()
+        assertEquals("Notes-test", Prefs.folder(testApp))
+        testApp.cloud.offline = false
+
+        together(bob)
+        together(bob)
+
+        assertEquals("Notes", Prefs.folder(testApp))
+        assertEquals("not sent yet", server.text("ann:Notes-test/Projects/Budget notes.md"))
+        assertEquals("not sent yet", remote("Projects/Budget notes.md"))
+        assertEquals("not sent yet", bob.files["Budget notes.md"])
+        assertFalse(bob.files.keys.any { "conflict" in it })
+    }
+
+    @Test fun switchingBackAndForthKeepsOneCopyOnEachSide() {
+        invited()
+        moveToNotes()
+        val theirs = LinkedHashMap(bob.files)
+        library.changeFolder("Notes-test")
+        Prefs.allowWrite(testApp, true)
+        repeat(2) { together(bob) }
+        library.changeFolder("Notes")
+        repeat(2) { together(bob) }
+        assertEquals(theirs, bob.files)
+        assertFalse(server.files.keys.any { "(2)" in it })
+    }
+
     /** The first real test: a member who never had a notes folder, 83 notes and pictures, a slow server. */
     private fun recipes(bob: Bob) {
         bob.sharing = "Recipes"
@@ -309,10 +475,10 @@ class SharingTest {
         (0..7).forEach { bob.files["resources/p$it.png"] = "picture $it" }
     }
 
-    private fun arrived() = server.files.keys.count { it.startsWith("ann:Notes-test/Recipes/") }
+    private fun arrived() = server.files.keys.count { it.startsWith("ann:Notes/Recipes/") }
 
     @Test fun aMemberWithoutANotesFolderReceivesEverythingFromASlowThrottlingServer() {
-        server.delete("ann:Notes-test")
+        server.delete("ann:Notes")
         signInAndSync()
         val bob = Bob().also { recipes(it) }
         group(bob.pond, ann, "ann")
@@ -337,10 +503,10 @@ class SharingTest {
     }
 
     @Test fun uploadsThatFailDoNotStopReceivingAndAreSentLater() {
-        server.delete("ann:Notes-test")
+        server.delete("ann:Notes")
         signInAndSync()
         val bob = Bob().also { recipes(it) }
-        testApp.cloud.trouble = { request -> if (request.startsWith("put Notes-test") || request.startsWith("mkdir Notes-test")) IOException("put: HTTP 507") else null }
+        testApp.cloud.trouble = { request -> if (request.startsWith("put Notes") || request.startsWith("mkdir Notes")) IOException("put: HTTP 507") else null }
         group(bob.pond, ann, "ann")
         bob.pond.round()
         round()
@@ -357,8 +523,8 @@ class SharingTest {
     }
 
     @Test fun aReadOnlyFolderNeitherSendsNorReceives() {
-        server.load("ann", "Notes")
-        Prefs.setFolder(testApp, "Notes")
+        server.load("ann", "Journal2")
+        Prefs.setFolder(testApp, "Journal2")
         signInAndSync()
         val bob = Bob().apply {
             sharing = "Trip"
@@ -370,7 +536,7 @@ class SharingTest {
             bob.pond.round()
             round()
         }
-        assertNull(server.text("ann:Notes/Trip/a.md"))
-        assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { "Notes" in it })
+        assertNull(server.text("ann:Journal2/Trip/a.md"))
+        assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { "Journal2" in it })
     }
 }
