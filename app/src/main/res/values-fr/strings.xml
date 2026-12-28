@@ -63,7 +63,13 @@
     <string name="journal_cleared">Journal vidé.</string>
     <string name="saved">Enregistré.</string>
     <string name="licences">Licences des bibliothèques incluses</string>
-    <string name="about">LilyPad Notes %1$s — AGPL-3.0, sans services Google, sans pisteurs.</string>
+    <string name="menu_about">À propos</string>
+    <string name="about_message">LilyPad Notes — vos notes Markdown, seul ou en groupe.\n\nVersion : %1$s (build %2$d)\nLicence : AGPLv3, sans services Google, sans pisteurs — source : github.com/vipemee/lilypad-notes</string>
+    <string name="conflicts_count">Conflits à résoudre (%1$d)</string>
+    <string name="delete_folder">Supprimer le dossier</string>
+    <string name="delete_folder_text">Supprimer le dossier « %1$s » et tout son contenu ? Notes : %2$d, autres fichiers : %3$d. Il va dans le dossier LilyPad/trash de votre compte ; ses fichiers peuvent être restaurés.</string>
+    <string name="delete_folder_others">Ce dossier est partagé : ses fichiers sont aussi supprimés chez les autres membres du groupe.</string>
+    <string name="delete_folder_shared">Ce dossier est partagé avec un groupe, ou en contient un qui l’est. Arrêtez d’abord le partage (si vous avez créé le groupe) ou quittez le groupe, dans « Compte et groupes », puis supprimez-le.</string>
     <string name="set_auto_sync">Synchroniser à l\'ouverture après (minutes)</string>
     <string name="set_max_file">Plus gros fichier copié (Mo)</string>
     <string name="set_excerpt">Lignes d\'extrait sur une carte</string>
@@ -109,7 +115,7 @@
     <string name="tour_perm_state_why">Pour savoir si vous êtes en Wi-Fi avant de copier les images.</string>
     <string name="tour_perm_never">Ni position, ni contacts, ni stockage, ni permission caméra : la photo est prise par votre application d’appareil photo.</string>
     <string name="tour_ready_title">C\'est prêt</string>
-    <string name="tour_ready_text">Tirez la liste vers le bas pour synchroniser. Un appui long sur une carte permet d’épingler, renommer, déplacer ou supprimer la note.</string>
+    <string name="tour_ready_text">Tirez la liste vers le bas pour synchroniser. Un appui long sur une carte permet d’épingler, renommer, déplacer ou supprimer la note. Un appui long sur un dossier permet de le supprimer.</string>
     <string name="new_note">Nouvelle note</string>
     <string name="new_folder">Nouveau dossier</string>
     <string name="blank_note">Note vide</string>

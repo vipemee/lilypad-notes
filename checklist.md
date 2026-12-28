@@ -89,7 +89,7 @@ It holds all of beta8: do lp40 to lp45 with it.
 
 beta8 makes it when "Notes" already has a folder of that name whose files differ from the shared ones. The group then shares "name (2)", and changes made in the other folder reach nobody.
 
-- [ ] **lp47** Decided by the owner on 2026-12-28: "share famille again". Still to do, on the phone that shares the folder: (1) "Account and groups" (menu "Groups" before 0.1.0-beta10), "Stop sharing"; (2) wait for the sync to finish; (3) delete "famille (2)" as a whole folder; (4) share "famille". Before "Stop sharing", do not delete, move or rename single notes inside "famille (2)" (a few deletions would reach the others).
+- [ ] **lp47** Decided by the owner on 2026-12-28: "share famille again". Still to do, on the phone that shares the folder: (1) "Account and groups" (menu "Groups" before 0.1.0-beta10), "Stop sharing"; (2) wait for the sync to finish; (3) delete "famille (2)" as a whole folder (in the app only from the beta after 0.1.0-beta10; before, in Murena Drive); (4) on the other phone, sync until it says sharing has stopped, then delete its old copy of the shared folder, else the new one arrives there as "(2)"; (5) share "famille". Before "Stop sharing", do not delete, move or rename single notes inside "famille (2)" (a few deletions would reach the others).
 
 ## Try the tenth beta (0.1.0-beta10): speed, Settings, shared signs
 
@@ -104,3 +104,9 @@ beta8 makes it when "Notes" already has a folder of that name whose files differ
 ## Account and groups (0.1.0-beta10)
 
 - [ ] **lp51** Menu "Account and groups": the account first, then the groups with "Share a folder". Settings has no account section any more. Sign out (the text says the copy of the notes is removed and groups are paused), sign in again: notes and groups come back. Look in French too.
+
+## Next beta: menu, deleting a folder
+
+- [ ] **lp52** Make a test folder with two notes and a picture. Long press on it, "Delete the folder": it goes, on the computer it is in `LilyPad/trash`, and "Trash" in the app restores a note. Try it on a shared folder: the app refuses and says why.
+- [ ] **lp53** Menu (three dots): "Guided tour" first, "About" last with version and licences; neither is in Settings any more. Look in French too.
+- [ ] **lp54** Without conflicts, no "Conflicts" in the menu. With one (the same line changed on the phone and the computer before a sync): three dots orange, "Conflicts to resolve (1)" in red; delete the copy: both go.

@@ -1,9 +1,7 @@
 package io.github.vipemee.lilypad
 
-import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.widget.ScrollView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -13,8 +11,6 @@ import io.github.vipemee.pond.ui.Page
 import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.card
 import io.github.vipemee.pond.ui.confirm
-import io.github.vipemee.pond.ui.label
-import io.github.vipemee.pond.ui.padded
 import io.github.vipemee.pond.R as PondR
 
 class SettingsActivity : AppCompatActivity() {
@@ -59,8 +55,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         page.clear()
-        page.button(getString(R.string.tour_name), outlined = true) { startActivity(Intent(this, TourActivity::class.java)) }
-
         page.heading(getString(R.string.notes_folder))
         page.add(
             card(Prefs.folder(this), getString(R.string.notes_folder_explain), onClick = {
@@ -116,7 +110,6 @@ class SettingsActivity : AppCompatActivity() {
             render()
         }
         if (advanced) advanced()
-        page.note(getString(R.string.about, BuildConfig.VERSION_NAME))
     }
 
     private fun advanced() {
@@ -142,21 +135,9 @@ class SettingsActivity : AppCompatActivity() {
                 }),
             )
         }
-
-        page.button(getString(R.string.licences), outlined = true) { licences() }
-    }
-
-    private fun licences() {
-        val text = assets.list(LICENCES).orEmpty().sorted().joinToString("\n\n\n") { name ->
-            name.removeSuffix(".txt") + "\n\n" + assets.open("$LICENCES/$name").bufferedReader().use { it.readText() }
-        }
-        MaterialAlertDialogBuilder(this).setTitle(R.string.licences)
-            .setView(ScrollView(this).apply { addView(padded(label(text, size = 12f))) })
-            .setPositiveButton(PondR.string.pond_ok, null).show()
     }
 
     private companion object {
-        const val LICENCES = "reader/vendor/licenses"
         const val ADVANCED = "advanced"
     }
 }

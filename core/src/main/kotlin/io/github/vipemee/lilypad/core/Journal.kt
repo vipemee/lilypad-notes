@@ -37,6 +37,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     /** Where a file is now, to where the server has it. In the order they are to be done. */
     private val moves = LinkedHashMap<String, String>()
     private val folders = LinkedHashSet<String>()
+    /** Folders deleted here with all they held; their files are in [gone] too. */
+    private val goneFolders = LinkedHashSet<String>()
     private var count = 0L
     private val state = File(dir, "journal.json")
 
@@ -54,6 +56,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             for (i in 0 until m.length()) m.getJSONObject(i).let { moves[it.getString("to")] = it.getString("from") }
             val f = o.getJSONArray("folders")
             for (i in 0 until f.length()) folders.add(f.getString(i))
+            val gf = o.optJSONArray("goneFolders") ?: JSONArray()
+            for (i in 0 until gf.length()) goneFolders.add(gf.getString(i))
         }
     }
 
@@ -65,6 +69,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
         o.put("gone", JSONArray().also { a -> gone.forEach { (p, t) -> a.put(JSONObject().put("p", p).put("t", t)) } })
         o.put("moves", JSONArray().also { a -> moves.forEach { (to, from) -> a.put(JSONObject().put("to", to).put("from", from)) } })
         o.put("folders", JSONArray(folders.toList()))
+        o.put("goneFolders", JSONArray(goneFolders.toList()))
         writeSafely(state, o.toString().toByteArray())
     }
 
@@ -73,7 +78,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
 
     private fun read(file: File): ByteArray? = if (file.isFile) file.readBytes() else null
 
-    @get:Synchronized val isEmpty: Boolean get() = dirty.isEmpty() && gone.isEmpty() && moves.isEmpty() && folders.isEmpty()
+    @get:Synchronized val isEmpty: Boolean get() = dirty.isEmpty() && gone.isEmpty() && moves.isEmpty() && folders.isEmpty() && goneFolders.isEmpty()
 
     /** How many files have something not sent. */
     @get:Synchronized val pending: Int get() = (dirty.keys + gone.keys + moves.keys).size
@@ -82,6 +87,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     @Synchronized fun gone(): Map<String, String> = LinkedHashMap(gone)
     @Synchronized fun moves(): Map<String, String> = LinkedHashMap(moves)
     @Synchronized fun folders(): List<String> = folders.toList()
+    @Synchronized fun goneFolders(): List<String> = goneFolders.toList()
 
     /** Whether [path] has something that is not on the server. */
     @Synchronized fun unsent(path: String) = path in dirty || path in moves
@@ -136,6 +142,32 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
 
     /** [tag] is the server version of the file, when the server has it. */
     @Synchronized fun delete(path: String, tag: String?) {
+        remove(path, tag)
+        save()
+    }
+
+    /** [files]: all that is shown in [folder], with the server version of each as for [delete]. */
+    @Synchronized fun deleteFolder(folder: String, files: Map<String, String?>) {
+        files.forEach { (path, tag) -> remove(path, tag) }
+        folders.removeAll { Paths.within(it, folder) }
+        goneFolders.removeAll { Paths.within(it, folder) }
+        goneFolders.add(folder)
+        save()
+    }
+
+    /** The deletion of [folder] is done, or given up; [all]: that of its files is done too. */
+    @Synchronized fun folderDeleted(folder: String, all: Boolean) {
+        goneFolders.remove(folder)
+        if (all) {
+            for (path in gone.keys.filter { Paths.within(it, folder) }) {
+                gone.remove(path)
+                clean(path)
+            }
+        }
+        save()
+    }
+
+    private fun remove(path: String, tag: String?) {
         val from = moves.remove(path)
         val there = from ?: path
         val isNew = from == null && dirty[path]?.let { it.tag == null } == true
@@ -145,7 +177,6 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             if (from != null && path in dirty) rename(path, from)
             gone[there] = tag ?: ""
         }
-        save()
     }
 
     /** A deletion not sent yet is given up: the file is wanted again. */
@@ -236,6 +267,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             out[path] = item.copy(modified = d.time, have = "local:${d.count}")
         }
         gone.keys.forEach { out.remove(it) }
+        // One that still holds something comes back below.
+        out.values.filter { item -> item.isFolder && goneFolders.any { Paths.within(item.path, it) } }.forEach { out.remove(it.path) }
         for (path in folders + out.keys.toList()) {
             var folder = if (path in folders) path else Paths.parent(path)
             while (folder.isNotEmpty() && out[folder]?.isFolder != true) {

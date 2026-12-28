@@ -76,7 +76,7 @@ class ListActivity : AppCompatActivity() {
         when (what) {
             What.CONFLICTS -> {
                 rows.add { label(getString(R.string.conflicts_explain), muted = true, size = 13f) }
-                val copies = library.files().filter { Paths.isNote(it) && Names.isConflict(it) }.sorted()
+                val copies = library.conflicts()
                 if (copies.isEmpty()) rows.add { label(getString(R.string.nothing_here), muted = true) }
                 copies.forEach { copy -> rows.add { row(Paths.title(copy), Paths.parent(copy)) { conflict(copy) } } }
             }

@@ -1,5 +1,16 @@
 # LilyPad Notes - what's new
 
+## Next beta (menu, deleting folders)
+
+### New features
+- A folder can be deleted with all it holds: long press on it, or "Delete the folder" in the menu when it is open. It goes whole to `LilyPad/trash`; its files can be restored from "Trash". A file changed on the server meanwhile is kept, with its folder. A shared folder is refused until sharing is stopped; for a folder inside a shared one, the question says that the other members lose it too.
+- "About" in the menu, as in HopMap and FrogTick: version, licence, licences of the bundled libraries. They left Settings.
+
+### Improvements
+- "Guided tour" is the first entry of the menu and left Settings.
+- "Conflicts" is in the menu only when there are some, in red with their number; the three dots are then orange.
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta10 (2026-12-28, account and groups, faster sync)
 
 ### Improvements

@@ -231,7 +231,8 @@ class SafetyTest {
 
         override fun trash(path: String) {
             changes.add("trash $path")
-            trash[path] = files.remove(path)!!
+            folders.removeAll { Paths.within(it, path) }
+            files.keys.filter { Paths.within(it, path) }.also { check(it.isNotEmpty()) }.forEach { trash[it] = files.remove(it)!! }
         }
     }
 
@@ -460,6 +461,77 @@ class SafetyTest {
         start("a.md" to "a")
         journal.create("new.md", "n".toByteArray())
         journal.delete("new.md", null)
+        assertTrue(journal.isEmpty)
+    }
+
+    private fun deleteFolder(folder: String) =
+        journal.deleteFolder(folder, journal.view(state.items).values.filter { !it.isFolder && Paths.within(it.path, folder) }
+            .associate { it.path to state.items[journal.origin(it.path)]?.tag })
+
+    private fun trip() = start("Trip/a.md" to "a", "Trip/sub/b.md" to "b", "Trip two/c.md" to "c", "d.md" to "d")
+
+    @Test fun aFolderGoesToTheTrashInOneGo() {
+        trip()
+        allow = true
+        deleteFolder("Trip")
+        assertEquals(setOf("Trip two", "Trip two/c.md", "d.md"), journal.view(state.items).keys)
+        assertEquals("nothing is sent yet", 4, server.files.size)
+        assertEquals("kept through a restart", listOf("Trip"), Journal(temp.root.resolve("journal")).goneFolders())
+        sync()
+        assertEquals(listOf("trash Trip"), server.changes)
+        assertEquals(mapOf("Trip/a.md" to "a", "Trip/sub/b.md" to "b"), server.trash)
+        assertEquals(setOf("Trip two/c.md", "d.md"), mirror.files.keys)
+        assertEquals(1, versions.list("Trip/sub/b.md").size)
+        assertTrue(journal.isEmpty)
+    }
+
+    @Test fun aFileChangedOrAddedOnTheServerIsKeptWithItsFolder() {
+        trip()
+        allow = true
+        deleteFolder("Trip")
+        server.change("Trip/a.md", "newer")
+        server.change("Trip/new.md", "new")
+        assertEquals(listOf("Trip/a.md"), sync()!!.kept)
+        assertEquals(listOf("trash Trip/sub/b.md"), server.changes)
+        assertEquals(setOf("Trip/a.md", "Trip/new.md", "Trip two/c.md", "d.md"), server.files.keys)
+        assertTrue(journal.isEmpty)
+        sync()
+        assertTrue(journal.view(state.items).keys.containsAll(listOf("Trip", "Trip/a.md", "Trip/new.md")))
+    }
+
+    @Test fun aNoteMovedOutBeforeItsFolderIsDeletedIsKept() {
+        trip()
+        allow = true
+        journal.move("Trip/a.md", "a.md")
+        edit("Trip/sub/b.md", "b2")
+        deleteFolder("Trip")
+        sync()
+        assertEquals(setOf("a.md", "Trip two/c.md", "d.md"), server.files.keys)
+        assertEquals("its last text goes to the trash", mapOf("Trip/sub/b.md" to "b2"), server.trash)
+        assertTrue(journal.isEmpty)
+    }
+
+    @Test fun aFolderMadeAgainUnderTheSameNameIsNew() {
+        trip()
+        allow = true
+        deleteFolder("Trip")
+        journal.addFolder("Trip")
+        journal.create("Trip/z.md", "z".toByteArray())
+        assertEquals(setOf("Trip", "Trip/z.md", "Trip two", "Trip two/c.md", "d.md"), journal.view(state.items).keys)
+        sync()
+        assertEquals(setOf("Trip/z.md", "Trip two/c.md", "d.md"), server.files.keys)
+        assertEquals(setOf("Trip/a.md", "Trip/sub/b.md"), server.trash.keys)
+        assertTrue(journal.isEmpty)
+    }
+
+    @Test fun aFolderNeverSentLeavesNothing() {
+        start("a.md" to "a")
+        journal.addFolder("New/sub")
+        journal.create("New/n.md", "n".toByteArray())
+        deleteFolder("New")
+        assertEquals(setOf("a.md"), journal.view(state.items).keys)
+        sync()
+        assertEquals(emptyList<String>(), server.changes)
         assertTrue(journal.isEmpty)
     }
 }

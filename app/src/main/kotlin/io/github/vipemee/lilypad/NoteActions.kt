@@ -2,6 +2,7 @@ package io.github.vipemee.lilypad
 
 import android.content.Intent
 import android.text.InputType
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -10,6 +11,8 @@ import io.github.vipemee.lilypad.core.Sorting
 import io.github.vipemee.lilypad.core.Templates
 import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.confirm
+import io.github.vipemee.pond.ui.label
+import io.github.vipemee.pond.ui.padded
 import io.github.vipemee.pond.R as PondR
 
 fun AppCompatActivity.say(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -93,4 +96,40 @@ fun AppCompatActivity.deleteNote(path: String, done: () -> Unit) {
     }
 }
 
+/** A folder with all it holds. One that is shared, or holds one that is, stays until sharing is stopped. */
+fun AppCompatActivity.deleteFolder(path: String) {
+    if (!mayWrite()) return
+    val shared = sharedFolders()
+    if (shared.any { Paths.within(it, path) }) {
+        MaterialAlertDialogBuilder(this).setTitle(Paths.name(path)).setMessage(R.string.delete_folder_shared)
+            .setPositiveButton(PondR.string.pond_ok, null).show()
+        return
+    }
+    val (notes, others) = library.files().filter { Paths.within(it, path) }.partition { Paths.isNote(it) }
+    val text = getString(R.string.delete_folder_text, Paths.name(path), notes.size, others.size) +
+        if (isShared(path, shared)) "\n\n" + getString(R.string.delete_folder_others) else ""
+    confirm(text, getString(R.string.delete)) {
+        library.deleteFolder(path)
+        send()
+    }
+}
+
+/** Version, licence, and the licences of what is bundled. */
+fun AppCompatActivity.about() {
+    MaterialAlertDialogBuilder(this).setTitle(R.string.menu_about)
+        .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+        .setPositiveButton(PondR.string.pond_ok, null)
+        .setNeutralButton(R.string.licences) { _, _ -> licences() }.show()
+}
+
+private fun AppCompatActivity.licences() {
+    val text = assets.list(LICENCES).orEmpty().sorted().joinToString("\n\n\n") { name ->
+        name.removeSuffix(".txt") + "\n\n" + assets.open("$LICENCES/$name").bufferedReader().use { it.readText() }
+    }
+    MaterialAlertDialogBuilder(this).setTitle(R.string.licences)
+        .setView(ScrollView(this).apply { addView(padded(label(text, size = 12f))) })
+        .setPositiveButton(PondR.string.pond_ok, null).show()
+}
+
+private const val LICENCES = "reader/vendor/licenses"
 private const val TEXT = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES

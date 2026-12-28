@@ -564,4 +564,28 @@ class SharingTest {
         assertNull(server.text("ann:Journal2/Trip/a.md"))
         assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { "Journal2" in it })
     }
+
+    @Test fun aSharedFolderIsNotDeletedWhileItIsShared() {
+        val bob = Bob()
+        val id = shareProjects(bob)
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        fun ask(path: String): String {
+            screen.deleteFolder(path)
+            idle()
+            return (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog)
+                .findViewById<android.widget.TextView>(android.R.id.message)!!.text.toString()
+        }
+        assertTrue(ask("Projects").contains("First stop sharing"))
+        assertTrue(ask("Projects/Pond garden").contains("other members"))
+        assertFalse(ask("Kitchen").contains("other members"))
+        ann.setData(id, JSONObject().put("ending", true).put("sid", ann.data(id)!!.optString("sid")))
+        assertTrue(ask("Projects").contains("LilyPad/trash"))
+        library.deleteFolder("Projects")
+        together(bob)
+        testApp.library.sync(remove = true)
+        settle()
+        assertNull(remote("Projects/Budget notes.md"))
+        assertTrue("the member keeps the copy", "Budget notes.md" in bob.files)
+    }
 }

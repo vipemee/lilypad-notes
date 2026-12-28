@@ -76,3 +76,9 @@ Left for later:
 Released in 0.1.0-beta10, with pond-kit 0.5.0.
 - [ ] Menu entry "Account and groups"; the shared screen (account with sign in/out, then groups); LilyPad's sentences for sign in and sign out (owner test lp51)
 - [ ] Account section removed from Settings
+
+## 13. Menu like the sibling apps, deleting a folder (owner, 2026-12-28)
+Built on branch menu-folders, after 0.1.0-beta10.
+- [ ] P1 Delete a folder with all it holds, to the trash; refused while it is shared (owner test lp52)
+- [ ] P1 "About" in the menu (version, licences), removed from Settings; "Guided tour" first in the menu, removed from Settings (owner test lp53)
+- [ ] P2 "Conflicts" in the menu only when there are some, highlighted (owner test lp54)

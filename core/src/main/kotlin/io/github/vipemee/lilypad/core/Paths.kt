@@ -17,6 +17,9 @@ object Paths {
     fun parent(path: String) = path.substringBeforeLast('/', "")
     fun name(path: String) = path.substringAfterLast('/')
 
+    /** Whether [path] is [folder] or in it, at any depth. */
+    fun within(path: String, folder: String) = path == folder || path.startsWith("$folder/")
+
     fun isNote(path: String) = name(path).let { it.length > 3 && it.endsWith(".md", ignoreCase = true) }
 
     /** The title shown: the file name, without ".md". */

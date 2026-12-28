@@ -11,9 +11,11 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.TextUtils
 import android.text.format.DateUtils
+import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.util.LruCache
 import android.view.Gravity
@@ -114,6 +116,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var crumbs: LinearLayout
     private lateinit var crumbsScroll: HorizontalScrollView
     private lateinit var status: TextView
+    private lateinit var bar: Toolbar
+    private var conflicts = 0
     private lateinit var accountSign: ImageView
     private lateinit var groupSign: ImageView
     private lateinit var puller: SwipeRefreshLayout
@@ -157,7 +161,7 @@ class MainActivity : AppCompatActivity() {
         groupSign = statusIcon(signs)
         // Under the bar rather than in it: there is room whatever the size of the text.
         val signsRow = FrameLayout(this).apply { addView(signs, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL)) }
-        frame(
+        bar = frame(
             getString(R.string.app_name), false,
             signsRow to LinearLayout.LayoutParams(-1, -2),
             crumbsScroll to LinearLayout.LayoutParams(-1, -2),
@@ -215,20 +219,45 @@ class MainActivity : AppCompatActivity() {
         add(NEW, R.string.new_note, R.drawable.ic_add)
         add(SEARCH, R.string.search, R.drawable.ic_search)
         add(SORT, R.string.sort, R.drawable.ic_sort)
-        menu.add(Menu.NONE, NEW_FOLDER, Menu.NONE, R.string.new_folder)
-        menu.add(Menu.NONE, GROUPS, Menu.NONE, PondR.string.pond_groups)
+        menu.add(Menu.NONE, TOUR, Menu.NONE, R.string.tour_name)
         menu.add(Menu.NONE, CONFLICTS, Menu.NONE, R.string.conflicts)
+        menu.add(Menu.NONE, NEW_FOLDER, Menu.NONE, R.string.new_folder)
+        menu.add(Menu.NONE, DELETE_FOLDER, Menu.NONE, R.string.delete_folder)
+        menu.add(Menu.NONE, GROUPS, Menu.NONE, PondR.string.pond_groups)
         menu.add(Menu.NONE, TRASH, Menu.NONE, R.string.trash)
         menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact
         menu.add(Menu.NONE, SYNC, Menu.NONE, R.string.sync_now)
         menu.add(Menu.NONE, SETTINGS, Menu.NONE, R.string.settings)
+        menu.add(Menu.NONE, ABOUT, Menu.NONE, R.string.menu_about)
         return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(DELETE_FOLDER).isVisible = folder.isNotEmpty()
+        menu.findItem(CONFLICTS).apply {
+            isVisible = conflicts > 0
+            title = SpannableString(getString(R.string.conflicts_count, conflicts)).apply {
+                setSpan(ForegroundColorSpan(color(PondR.color.hm_error)), 0, length, 0)
+                setSpan(StyleSpan(Typeface.BOLD), 0, length, 0)
+            }
+        }
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    /** "Conflicts" is in the menu only when there are some; the colour of the three dots then says so. */
+    private fun showConflicts(count: Int) {
+        conflicts = count
+        bar.overflowIcon?.mutate()?.setTint(if (count > 0) getColor(R.color.conflict_dots) else color(PondR.color.hm_on_topbar))
+        invalidateOptionsMenu()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             NEW -> newNote(folder)
             NEW_FOLDER -> newFolder(folder)
+            TOUR -> startActivity(Intent(this, TourActivity::class.java))
+            ABOUT -> about()
+            DELETE_FOLDER -> deleteFolder(folder)
             GROUPS -> startActivity(Intent(this, GroupsActivity::class.java))
             CONFLICTS -> startActivity(ListActivity.intent(this, ListActivity.What.CONFLICTS))
             TRASH -> startActivity(ListActivity.intent(this, ListActivity.What.TRASH))
@@ -299,6 +328,7 @@ class MainActivity : AppCompatActivity() {
         while (folder.isNotEmpty() && library.items[folder]?.isFolder != true) folder = Paths.parent(folder)
         up.isEnabled = folder.isNotEmpty()
         renderCrumbs()
+        showConflicts(if (signedIn) library.conflicts().size else 0)
 
         val notes = if (signedIn) library.index.notes(folder) else emptyList()
         val folders = if (signedIn) library.folders(folder).sortedWith(compareBy(Sorting.TITLES) { Paths.name(it.first) }) else emptyList()
@@ -387,6 +417,11 @@ class MainActivity : AppCompatActivity() {
         if (shared) addView(sharedMark(R.string.shared_mark_folder), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
         addView(label(notes.toString(), muted = true, size = 13f))
         setOnClickListener { open(path) }
+        setOnLongClickListener {
+            MaterialAlertDialogBuilder(context).setTitle(Paths.name(path))
+                .setItems(arrayOf(getString(R.string.delete_folder))) { _, _ -> deleteFolder(path) }.show()
+            true
+        }
     }
 
     private fun noteRow(note: NoteRow, pinned: Boolean, shared: Boolean): View = LinearLayout(this).apply {
@@ -514,5 +549,8 @@ class MainActivity : AppCompatActivity() {
         const val GROUPS = 8
         const val CONFLICTS = 9
         const val TRASH = 10
+        const val TOUR = 11
+        const val ABOUT = 12
+        const val DELETE_FOLDER = 13
     }
 }

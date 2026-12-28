@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.Toolbar
 import io.github.vipemee.lilypad.core.Editing
 import io.github.vipemee.lilypad.core.Ingredients
 import org.robolectric.Shadows.shadowOf
@@ -319,5 +320,71 @@ class WritingTest {
         sync(full = true)
         assertNotNull("the question is asked", ShadowDialog.getLatestDialog())
         assertFalse(main.isFinishing)
+    }
+
+    /** The menu as it is in the title bar now. */
+    private fun menu(screen: MainActivity): List<String> {
+        fun bar(view: View): Toolbar? = view as? Toolbar
+            ?: (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { bar(g.getChildAt(it)) } }
+        idle()
+        val menu = bar(screen.findViewById(android.R.id.content))!!.menu
+        return (0 until menu.size()).map { menu.getItem(it) }.filter { it.isVisible }.map { it.title.toString() }
+    }
+
+    @Test fun theMenuStartsWithTheTourEndsWithAboutAndShowsConflictsOnlyWhenThereAreSome() {
+        signInAndSync()
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        val calm = menu(screen).drop(3) // the three signs of the bar
+        assertEquals("Guided tour", calm.first())
+        assertEquals("About", calm.last())
+        assertTrue(calm.toString(), calm.none { "onflict" in it } && "Delete the folder" !in calm)
+        server.set("ann:Notes/Welcome (conflicted copy 2026-12-27 101010).md", "x".toByteArray())
+        sync()
+        assertTrue(menu(screen).toString(), "Conflicts to resolve (1)" in menu(screen))
+        library.delete("Welcome (conflicted copy 2026-12-27 101010).md")
+        settle()
+        assertTrue(menu(screen).none { "onflict" in it })
+
+        screen.about()
+        idle()
+        val about = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(BuildConfig.VERSION_NAME in about.findViewById<android.widget.TextView>(android.R.id.message)!!.text)
+        about.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+        idle()
+        assertTrue(ShadowDialog.getLatestDialog() !== about)
+        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        val all = texts(settings.findViewById(android.R.id.content))
+        assertTrue(all.toString(), all.none { "AGPL" in it || "Guided tour" in it || "icence" in it })
+    }
+
+    @Test fun aFolderIsDeletedAfterAQuestionAndItsFilesCanBeRestored() {
+        signInAndSync()
+        val under = server.files.keys.filter { it.startsWith("ann:Notes/Projects/") }
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        testApp.cloud.writes.clear()
+        screen.adapter.rows.map { it() }.first { texts(it).first() == "Projects" }.performLongClick()
+        idle()
+        val choice = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        choice.performItemClick(choice.getChildAt(0), 0, 0)
+        idle()
+        assertTrue("not before the answer", library.items.containsKey("Projects"))
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertFalse(library.items.containsKey("Projects"))
+        sync(remove = true)
+        assertTrue(server.files.keys.none { it.startsWith("ann:Notes/Projects/") })
+        assertFalse("ann:Notes/Projects" in server.folders)
+        assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { it.startsWith("delete") })
+        assertEquals(1, testApp.cloud.writes.count { it.startsWith("move Notes/") })
+        var found: List<Trashed> = emptyList()
+        library.trash { found = it.getOrThrow() }
+        settle()
+        assertEquals(under.map { it.removePrefix("ann:") }.toSet(), found.map { it.original }.toSet())
+        library.restore(found.first { it.original.endsWith("Budget notes.md") }) { it.getOrThrow() }
+        settle()
+        settle()
+        assertNotNull(remote("Projects/Budget notes.md"))
     }
 }

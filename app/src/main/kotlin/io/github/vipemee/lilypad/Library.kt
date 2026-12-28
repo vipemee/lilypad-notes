@@ -579,6 +579,20 @@ class Library(private val context: Context) {
         changedHere()
     }
 
+    /** With all it holds, to the trash. */
+    fun deleteFolder(path: String) {
+        val pending = changes()
+        val under = files().filter { Paths.within(it, path) }
+        // The versions the server has are kept when they are deleted there.
+        under.filter { pending.unsent(it) }.forEach { file -> data(file)?.let { versions.keep(file, it) } }
+        pending.deleteFolder(path, under.associateWith { file -> server[pending.origin(file)]?.let { it.have ?: it.tag } })
+        context.marks.pins.filter { Paths.within(it, path) }.forEach { context.marks.pin(it, false) }
+        changedHere()
+    }
+
+    /** The copies kept because of a conflict, to be compared and deleted. */
+    fun conflicts(): List<String> = files().filter { Paths.isNote(it) && Names.isConflict(it) }.sorted()
+
     /**
      * Renames or moves a note. [adjust]: the links of the note to files are written again for its new folder.
      * Returns the new path, or null when the name cannot be used.

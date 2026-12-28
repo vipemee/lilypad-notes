@@ -80,6 +80,8 @@ class Push(
 
     fun run(): PushResult {
         total = journal.folders().size + journal.pending
+        // First, so that a folder made again under the same name is a new one.
+        foldersToTrash()
         for (folder in journal.folders()) step {
             mkdirs(folder)
             journal.folderMade(folder)
@@ -87,8 +89,39 @@ class Push(
         for ((to, from) in journal.moves()) step { move(from, to) }
         val stillToMove = journal.moves().keys
         for (path in journal.dirty().keys) if (path !in stillToMove) step { send(path) }
+        foldersToTrash()
         for ((path, tag) in journal.gone()) step { delete(path, tag) }
+        // What could not go whole: without its files the folder goes, with one that was kept it stays.
+        for (folder in journal.goneFolders()) {
+            if (!ready(folder) || journal.gone().keys.any { Paths.within(it, folder) }) continue
+            step { if (!trashFolder(folder)) journal.folderDeleted(folder, all = false) }
+        }
         return result
+    }
+
+    /** Whether nothing the server has in [folder] waits to be changed or moved out first. */
+    private fun ready(folder: String) =
+        journal.dirty().none { (path, change) -> change.tag != null && Paths.within(path, folder) } &&
+            journal.moves().values.none { Paths.within(it, folder) }
+
+    private fun foldersToTrash() {
+        for (folder in journal.goneFolders()) if (ready(folder)) step { trashFolder(folder) }
+    }
+
+    /** In one go, only when every file in it is in the version that was deleted; false otherwise. */
+    private fun trashFolder(folder: String): Boolean {
+        val gone = journal.gone()
+        val files = state.items.values.filter { !it.isFolder && Paths.within(it.path, folder) }
+        if (files.any { gone[it.path] != it.tag }) return false
+        if (state.items[folder]?.isFolder == true) server.trash(folder)
+        for (file in files) {
+            mirror.read(file.path)?.let { versions.keep(file.path, it) }
+            mirror.delete(file.path)
+        }
+        state.items.keys.filter { Paths.within(it, folder) }.forEach { state.items.remove(it) }
+        journal.folderDeleted(folder, all = true)
+        result.sent += files.size
+        return true
     }
 
     private fun mkdirs(folder: String) {

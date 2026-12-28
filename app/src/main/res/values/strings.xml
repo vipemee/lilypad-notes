@@ -64,7 +64,13 @@
     <string name="journal_cleared">Journal cleared.</string>
     <string name="saved">Saved.</string>
     <string name="licences">Licences of the bundled libraries</string>
-    <string name="about">LilyPad Notes %1$s — AGPL-3.0, no Google services, no trackers.</string>
+    <string name="menu_about">About</string>
+    <string name="about_message">LilyPad Notes — your Markdown notes, alone or in a group.\n\nVersion: %1$s (build %2$d)\nLicence: AGPLv3, no Google services, no trackers — source: github.com/vipemee/lilypad-notes</string>
+    <string name="conflicts_count">Conflicts to resolve (%1$d)</string>
+    <string name="delete_folder">Delete the folder</string>
+    <string name="delete_folder_text">Delete the folder “%1$s” and all it holds? Notes: %2$d, other files: %3$d. It goes to the folder LilyPad/trash of your account; its files can be restored.</string>
+    <string name="delete_folder_others">This folder is shared: its files are deleted for the other members of the group too.</string>
+    <string name="delete_folder_shared">This folder is shared with a group, or holds one that is. First stop sharing it (if you created the group) or leave the group, under “Account and groups”, then delete it.</string>
     <string name="set_auto_sync">Sync on opening after (minutes)</string>
     <string name="set_max_file">Largest file copied (MB)</string>
     <string name="set_excerpt">Lines of excerpt on a card</string>
@@ -110,7 +116,7 @@
     <string name="tour_perm_state_why">To know whether you are on Wi-Fi before copying pictures.</string>
     <string name="tour_perm_never">No location, no contacts, no storage, no camera permission: a photo is taken by your camera app.</string>
     <string name="tour_ready_title">Ready</string>
-    <string name="tour_ready_text">Pull the list down to sync. A long press on a card pins, renames, moves or deletes the note.</string>
+    <string name="tour_ready_text">Pull the list down to sync. A long press on a card pins, renames, moves or deletes the note. A long press on a folder deletes it.</string>
     <string name="new_note">New note</string>
     <string name="new_folder">New folder</string>
     <string name="blank_note">Blank note</string>
