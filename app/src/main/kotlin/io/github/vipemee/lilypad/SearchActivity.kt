@@ -77,15 +77,17 @@ class SearchActivity : AppCompatActivity() {
     private fun show(query: String, hits: List<Pair<Search.Hit, String>>) {
         val rows = ArrayList<() -> View>()
         if (hits.isEmpty() && Search.terms(query).isNotEmpty()) rows.add { label(getString(R.string.no_result), muted = true) }
-        hits.forEach { (hit, title) -> rows.add { row(hit, title) } }
+        val shared = sharedFolders()
+        hits.forEach { (hit, title) -> rows.add { row(hit, title, isShared(hit.id, shared)) } }
         adapter.rows = rows
     }
 
-    private fun row(hit: Search.Hit, title: String): View = LinearLayout(this).apply {
+    private fun row(hit: Search.Hit, title: String, shared: Boolean): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(8), dp(12), dp(8))
         background = cardBackground()
-        addView(label(title).apply { setTypeface(typeface, Typeface.BOLD) })
+        val heading = label(title).apply { setTypeface(typeface, Typeface.BOLD) }
+        addView(if (shared) marked(heading, R.string.shared_mark_note) else heading)
         val folder = Paths.parent(hit.id)
         if (folder.isNotEmpty()) addView(label(folder, muted = true, size = 12f))
         val extract = SpannableString(hit.extract)

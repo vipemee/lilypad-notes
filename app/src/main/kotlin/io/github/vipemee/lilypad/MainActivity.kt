@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var puller: SwipeRefreshLayout
     internal val adapter = Rows()
     private val onChange: () -> Unit = { render() }
-    private val onPond: () -> Unit = { updateStatusIcons() }
+    private val onPond: () -> Unit = { render() }
     /** The count of the removals already asked about, so that one question is not repeated at each change. */
     private var asked = 0
 
@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity() {
         puller = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(color(PondR.color.hm_primary))
             addView(list, ViewGroup.LayoutParams(-1, -1))
-            setOnRefreshListener { if (pond.account == null) isRefreshing = false else app.syncAll(true) { isRefreshing = false } }
+            setOnRefreshListener { if (pond.account == null) isRefreshing = false else app.syncAll(library.fullDue) { isRefreshing = false } }
         }
         val signs = LinearLayout(this)
         signs.background = InsetDrawable(ContextCompat.getDrawable(this, R.drawable.status_chip_background), 0, dp(4), 0, dp(4))
@@ -239,7 +239,7 @@ class MainActivity : AppCompatActivity() {
                 item.isChecked = marks.compact
                 render()
             }
-            SYNC -> app.syncAll(true)
+            SYNC -> app.syncAll(library.fullDue)
             SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
@@ -319,18 +319,19 @@ class MainActivity : AppCompatActivity() {
         status.setOnClickListener { if (library.stopped > 0) askRemovals() }
         if (library.stopped == 0) asked = 0 else if (library.stopped != asked && !library.syncing) askRemovals()
 
+        val shared = sharedFolders()
         val rows = ArrayList<() -> View>()
         if (!signedIn) {
             rows.add { label(getString(R.string.signed_out_text)) }
             rows.add { button(getString(PondR.string.pond_sign_in)) { LoginActivity.ask(this) } }
             rows.add { button(getString(R.string.tour_name), outlined = true) { startActivity(Intent(this, TourActivity::class.java)) } }
         } else {
-            folders.forEach { (path, count) -> rows.add { folderRow(path, count) } }
+            folders.forEach { (path, count) -> rows.add { folderRow(path, count, isShared(path, shared)) } }
             val opened = marks.opened()
             val pins = marks.pins
             val byPath = notes.associateBy { it.path }
             Sorting.sort(notes.map { Card(it.path, it.title, it.modified, it.created, opened[it.path] ?: 0) }, marks.sort(folder), pins)
-                .forEach { card -> rows.add { noteRow(byPath.getValue(card.path), card.path in pins) } }
+                .forEach { card -> rows.add { noteRow(byPath.getValue(card.path), card.path in pins, isShared(card.path, shared)) } }
             if (notes.isEmpty() && folders.isEmpty() && !library.syncing) {
                 rows.add { label(getString(if (folder.isEmpty()) R.string.empty_root else R.string.empty_folder, Prefs.folder(this)), muted = true) }
                 if (folder.isEmpty()) rows.add { button(getString(R.string.change_folder), outlined = true) { startActivity(Intent(this, SettingsActivity::class.java)) } }
@@ -370,7 +371,7 @@ class MainActivity : AppCompatActivity() {
         crumbsScroll.post { crumbsScroll.fullScroll(View.FOCUS_RIGHT) }
     }
 
-    private fun folderRow(path: String, notes: Int): View = LinearLayout(this).apply {
+    private fun folderRow(path: String, notes: Int, shared: Boolean): View = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(52)
         setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -383,11 +384,12 @@ class MainActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) },
         )
         addView(label(Paths.name(path)), LinearLayout.LayoutParams(0, -2, 1f))
+        if (shared) addView(sharedMark(R.string.shared_mark_folder), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
         addView(label(notes.toString(), muted = true, size = 13f))
         setOnClickListener { open(path) }
     }
 
-    private fun noteRow(note: NoteRow, pinned: Boolean): View = LinearLayout(this).apply {
+    private fun noteRow(note: NoteRow, pinned: Boolean, shared: Boolean): View = LinearLayout(this).apply {
         val compact = marks.compact
         orientation = LinearLayout.HORIZONTAL
         minimumHeight = dp(48)
@@ -432,7 +434,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.not_sent).takeIf { library.unsent(note.path) },
             getString(R.string.conflict).takeIf { Names.isConflict(note.path) },
         ).joinToString(" \u2013 ")
-        texts.addView(label(state, muted = true, size = 12f))
+        val stateLine = label(state, muted = true, size = 12f)
+        texts.addView(if (shared) marked(stateLine, R.string.shared_mark_note) else stateLine)
         addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         if (!compact) thumbnail(note)?.let { addView(it, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(8) }) }
         setOnClickListener { startActivity(ReadActivity.intent(context, note.path)) }

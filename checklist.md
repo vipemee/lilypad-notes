@@ -85,6 +85,18 @@ It holds all of beta8: do lp40 to lp45 with it.
 
 - [ ] **lp46** On the main screen, under the title bar: two signs (account, group), looking and placed like those of HopMap and FrogTick, and no location sign. Signed in and in a group: both blue; in no group or signed out: struck grey. Tap each: it says the state in words (check the French). Join or leave a group and come back: the sign follows.
 
+## A second copy of a shared folder, "name (2)" (2026-12-28)
+
+beta8 makes it when "Notes" already has a folder of that name whose files differ from the shared ones. The group then shares "name (2)", and changes made in the other folder reach nobody.
+
+- [ ] **lp47** Decided by the owner on 2026-12-28: "share famille again". Still to do, on the phone that shares the folder: (1) "Account and groups" (menu "Groups" before this beta), "Stop sharing"; (2) wait for the sync to finish; (3) delete "famille (2)" as a whole folder; (4) share "famille". Before "Stop sharing", do not delete, move or rename single notes inside "famille (2)" (a few deletions would reach the others).
+
+## Try the next beta (not released): speed, Settings, shared signs
+
+- [ ] **lp48** Pull down twice in a row: the second time is nearly immediate. Change a note on the computer (also one several folders deep), pull: it arrives. Note how long the first sync and the shared folder take.
+- [ ] **lp49** Settings: the everyday settings, then "Show advanced settings" with the journal and the numbers; compare with FrogTick. Check the French.
+- [ ] **lp50** The shared folder, its folders and notes, and search results show the group sign, on both phones; other folders and notes do not. After "Stop sharing" the sign goes.
+
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)

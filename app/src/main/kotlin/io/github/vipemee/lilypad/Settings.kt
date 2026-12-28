@@ -25,7 +25,9 @@ enum class Setting(val key: String, val label: Int, val default: Int, val min: I
     VERSIONS_DAYS("versions_days", R.string.set_versions_days, 30, 1, 365),
     REMOVE_PERCENT("remove_percent", R.string.set_remove_percent, 20, 1, 100),
     HIGHLIGHT_MAX_KB("highlight_max_kb", R.string.set_highlight_max, 100, 0, 2000),
-    UNDO_STEPS("undo_steps", R.string.set_undo_steps, 200, 10, 2000);
+    UNDO_STEPS("undo_steps", R.string.set_undo_steps, 200, 10, 2000),
+    PARALLEL("parallel_requests", R.string.set_parallel, 4, 1, 8),
+    FULL_CHECK_HOURS("full_check_hours", R.string.set_full_check, 24, 0, 720);
 
     fun get(context: Context): Int = prefs(context).getInt(key, default).coerceIn(min, max)
     fun set(context: Context, value: Int) = prefs(context).edit().putInt(key, value.coerceIn(min, max)).apply()

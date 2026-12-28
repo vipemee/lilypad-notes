@@ -87,7 +87,7 @@ class Cancelled : IOException("cancelled")
 /**
  * Server to phone; what was changed on the phone is kept apart ([Journal]) and sent by [Push]. Folder version tags
  * change with anything below them, so an unchanged folder is not listed again unless [full]. [state] is only changed, and [save]d, once the whole tree was listed:
- * a failed or interrupted listing changes nothing.
+ * a failed or interrupted listing changes nothing. Up to [parallel] folders are listed, or files read, at once.
  */
 class Sync(
     private val source: NotesSource,
@@ -107,6 +107,7 @@ class Sync(
     /** Files read so far, of those to read. */
     private val progress: (done: Int, total: Int) -> Unit = { _, _ -> },
     private val failure: (Exception) -> Unit = {},
+    private val parallel: Int = 1,
 ) {
     private fun check() {
         if (cancelled()) throw Cancelled()
@@ -123,24 +124,33 @@ class Sync(
             }
         }
 
-        fun walk(folder: String, depth: Int) {
+        // Level by level, the folders of one level side by side.
+        var level = listOf("")
+        var depth = 0
+        while (level.isNotEmpty()) {
             check()
-            for (r in source.list(folder)) {
-                if (!Paths.isSafeName(r.name) || Paths.isHidden(r.name)) continue
-                val path = Paths.join(folder, r.name)
-                val old = state.items[path]?.takeIf { it.isFolder == r.isFolder }
-                val item = Item(
-                    path, r.isFolder, r.tag, r.modified,
-                    created = old?.created ?: r.modified,
-                    have = old?.have,
-                )
-                listed[path] = item
-                if (r.isFolder && depth < maxDepth) {
-                    if (!full && old != null && r.tag.isNotEmpty() && old.tag == r.tag) reuse(path) else walk(path, depth + 1)
+            val below = ArrayList<String>()
+            inOrder(level, parallel, source::list) { folder, children ->
+                check()
+                for (r in children()) {
+                    if (!Paths.isSafeName(r.name) || Paths.isHidden(r.name)) continue
+                    val path = Paths.join(folder, r.name)
+                    val old = state.items[path]?.takeIf { it.isFolder == r.isFolder }
+                    val item = Item(
+                        path, r.isFolder, r.tag, r.modified,
+                        created = old?.created ?: r.modified,
+                        have = old?.have,
+                    )
+                    listed[path] = item
+                    if (r.isFolder && depth < maxDepth) {
+                        if (!full && old != null && r.tag.isNotEmpty() && old.tag == r.tag) reuse(path) else below.add(path)
+                    }
                 }
+                true
             }
+            level = below
+            depth++
         }
-        walk("", 0)
 
         if (listed.isEmpty() && state.items.values.any { !it.isFolder }) {
             return SyncResult(emptyList(), emptyList(), 0, 0, emptyRemote = true)
@@ -165,34 +175,39 @@ class Sync(
         val missing = state.items.values
             .filter { !it.isFolder && (it.have != it.tag || !mirror.exists(it.path)) && (Paths.isNote(it.path) || wanted(it.path)) }
             .sortedBy { !Paths.isNote(it.path) }
-        try {
-            for (item in missing) {
+        // Pictures can be large: fewer of them are held in memory at once.
+        val (notes, others) = missing.partition { Paths.isNote(it.path) }
+        fun read(items: List<Item>, atOnce: Int) = inOrder(items, atOnce, { source.get(it.path) }) { item, content ->
+            check()
+            try {
+                val data = content()
                 check()
-                try {
-                    val data = source.get(item.path)
-                    check()
-                    mirror.write(item.path, data)
-                    state.items[item.path] = item.copy(have = item.tag)
-                    written.add(item.path)
-                    failures.succeeded()
-                } catch (e: Cancelled) {
-                    throw e
-                } catch (e: TooLarge) {
-                    tooLarge++
-                } catch (e: IOException) {
-                    failed++
-                    failure(e)
-                    if (failures.failed(e)) throw e
-                } catch (e: SecurityException) {
-                    failed++
-                    failure(e)
-                }
-                progress(++done, missing.size)
-                if (++sinceSave >= 10) {
-                    save(state)
-                    sinceSave = 0
-                }
+                mirror.write(item.path, data)
+                state.items[item.path] = item.copy(have = item.tag)
+                written.add(item.path)
+                failures.succeeded()
+            } catch (e: Cancelled) {
+                throw e
+            } catch (e: TooLarge) {
+                tooLarge++
+            } catch (e: IOException) {
+                failed++
+                failure(e)
+                if (failures.failed(e)) throw e
+            } catch (e: SecurityException) {
+                failed++
+                failure(e)
             }
+            progress(++done, missing.size)
+            if (++sinceSave >= 10) {
+                save(state)
+                sinceSave = 0
+            }
+            true
+        }
+        try {
+            read(notes, parallel)
+            read(others, minOf(parallel, 2))
         } finally {
             if (!cancelled()) save(state)
         }

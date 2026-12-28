@@ -66,6 +66,12 @@ Left for later:
 ## 10. Account and group signs on the main screen (beta9, owner request)
 - [ ] Two signs (account, then group) in a pill 4 dp under the title bar, main screen only, same style as HopMap and FrogTick, no location sign; a tap says the state in words (owner test lp46)
 
+## 11. Faster sync, Settings layout, shared signs (owner requests, 2026-12-28)
+- [x] P1 Diagnose the second copy of a shared folder ("name (2)") after the move to "Notes"; options for the owner; copy behaviour unchanged until decided (diagnosed on branch sync-and-settings; decision: checklist lp47)
+- [ ] P1 Fewer and concurrent requests when syncing, data-safety rules of design section 6 kept (built, not released; owner test lp48)
+- [ ] P2 Settings laid out as in FrogTick: everyday settings, then "Show advanced settings" (built, not released; owner test lp49)
+- [ ] P2 Shared folders, what is in them, and shared notes are marked in the lists and in search (en, fr) (built, not released; owner test lp50)
+
 ## 12. One "Account and groups" screen for the three apps (owner, 2026-12-28)
 Branch account-groups-ui; needs pond-kit 0.5.0.
 - [ ] Menu entry "Account and groups"; the shared screen (account with sign in/out, then groups); LilyPad's sentences for sign in and sign out (owner test lp51)

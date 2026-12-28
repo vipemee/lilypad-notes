@@ -1,8 +1,17 @@
 # LilyPad Notes - what's new
 
-## Not released
+## Next beta (not released)
+
+### Improvements
 - The menu entry "Groups" is now "Account and groups", the same screen as in HopMap and FrogTick: the account first, with sign in and sign out, then the groups and their shared folders.
 - The account section left Settings: sign in and out under "Account and groups". Signing out does what it did: the copy of the notes leaves the phone, changes not sent are kept, groups are paused.
+- Syncing asks the server for several folders and files at once (setting, 4 by default; 1 asks one at a time).
+- Pulling down only lists the folders that changed; every folder is listed again once a day (setting).
+- Shared folders: every file is looked into again once a day instead of every hour, and an unchanged round asks a little less.
+- Settings are laid out as in the other Pond apps: everyday settings first, the journal and the numbers behind "Show advanced settings".
+
+### New features
+- Shared folders, the folders and notes in them, and shared notes in search results carry the group sign.
 - Tested with unit and Robolectric tests only, never on a phone.
 
 ## 0.1.0-beta9 (2026-12-28, account and group signs)

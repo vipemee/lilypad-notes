@@ -214,4 +214,10 @@
     <string name="status_tip_group_on">Groupe : %1$s. Des dossiers peuvent être partagés avec ses membres.</string>
     <string name="status_tip_group_waiting">Vous n’êtes pas encore dans le groupe : son créateur doit vous accepter.</string>
     <string name="status_tip_group_off">Vous n’êtes dans aucun groupe. Pour en créer ou en rejoindre un, ouvrez le menu en haut à droite, puis Compte et groupes.</string>
+    <string name="set_parallel">Requêtes simultanées vers le serveur</string>
+    <string name="set_full_check">Revérifier tous les dossiers après (heures, 0 : à chaque tirage)</string>
+    <string name="set_advanced_show">Afficher les réglages avancés</string>
+    <string name="set_advanced_hide">Masquer les réglages avancés</string>
+    <string name="shared_mark_folder">Dossier partagé</string>
+    <string name="shared_mark_note">Note partagée</string>
 </resources>

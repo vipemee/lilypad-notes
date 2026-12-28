@@ -2,7 +2,10 @@ package io.github.vipemee.lilypad
 
 import android.app.Activity
 import android.content.Context
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.AesGcm
@@ -23,7 +26,10 @@ import io.github.vipemee.pond.GroupView
 import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.SyncWork
 import io.github.vipemee.pond.pond
+import io.github.vipemee.pond.R as PondR
 import io.github.vipemee.pond.ui.button
+import io.github.vipemee.pond.ui.color
+import io.github.vipemee.pond.ui.dp
 import io.github.vipemee.pond.ui.confirm
 import io.github.vipemee.pond.ui.label
 import org.json.JSONObject
@@ -49,7 +55,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val ANNOUNCE = "share.bin"
 /** Where this account put each shared folder, so that its other phone uses the same one. */
 private const val PLACES = "${Prefs.ROOT}/shares.json"
-private const val FULL_EVERY_MS = 3_600_000L
 
 /** Groups the user agreed to many deletions for, until the next exchange. */
 val allowedDeletions: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -190,17 +195,19 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             changed.set(true)
         }
         if (group.isCreator) announce(cloud, group, folder, data)
-        rememberPlace(cloud, group.groupId, sid, folder)
+        val full = System.currentTimeMillis() - data.optLong("fullAt") !in 0 until Setting.FULL_CHECK_HOURS.get(context) * 3_600_000L
+        // Told once, and again from time to time should the file have gone.
+        val placed = "$sid:${Prefs.folder(context)}:$folder"
+        if ((full || data.optString("placed") != placed) && rememberPlace(cloud, group.groupId, sid, folder)) data.put("placed", placed)
 
         val memory = ShareMemory.fromJson(data.optJSONObject("memory"))
         val root = place(group, sid)
-        if (sid.isNotEmpty() && group.isCreator) cloud.mkdir(root)
+        if (sid.isNotEmpty() && group.isCreator && full) cloud.mkdir(root)
         val keys = object : ShareKeys {
             override val epoch get() = group.epoch
             override fun key(epoch: Long) = group.keys[epoch]
         }
         val max = Setting.MAX_FILE_MB.get(context) * 1024 * 1024
-        val full = System.currentTimeMillis() - data.optLong("fullAt") !in 0 until FULL_EVERY_MS
         val sync = ShareSync(
             if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(),
             // A file holds its content encoded as text, with some overhead.
@@ -212,6 +219,7 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             full = full,
             progress = library::sharing,
             failure = { AppLog.error("share", it) },
+            parallel = Setting.PARALLEL.get(context),
         )
         try {
             val result = sync.run()
@@ -341,19 +349,49 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         if (cloud.list(Prefs.ROOT).none { it.name == "shares.json" }) JSONObject() else JSONObject(String(cloud.get(PLACES, 1_000_000)))
     }.getOrDefault(JSONObject())
 
-    private fun rememberPlace(cloud: Cloud, groupId: String, sid: String, folder: String) {
-        try {
+    /** False when it could not be written: tried again at the next round. */
+    private fun rememberPlace(cloud: Cloud, groupId: String, sid: String, folder: String): Boolean {
+        return try {
             val all = places(cloud)
             val notes = Prefs.folder(context)
-            all.optJSONObject(groupId)?.let { if (it.optString("folder") == folder && it.optString("notes") == notes && it.optString("sid") == sid) return }
+            all.optJSONObject(groupId)?.let { if (it.optString("folder") == folder && it.optString("notes") == notes && it.optString("sid") == sid) return true }
             all.put(groupId, JSONObject().put("folder", folder).put("notes", notes).put("sid", sid))
             cloud.checkOwn(Prefs.ROOT)
             cloud.mkdir(Prefs.ROOT)
             cloud.put(PLACES, all.toString().toByteArray())
+            true
         } catch (e: IOException) {
             AppLog.error("share", e)
+            false
         }
     }
+}
+
+// ── the mark in the lists ─────────────────────────────────────────────────
+
+/** The folders of the notes folder in use that are shared, by this account or with it. */
+fun Context.sharedFolders(): List<String> {
+    val pond = app.pond
+    return pond.views.mapNotNull { view ->
+        val data = pond.data(view.id) ?: return@mapNotNull null
+        data.optString("folder").takeIf { it.isNotEmpty() && data.optString("notes") == Prefs.folder(this) }
+    }
+}
+
+/** Whether [path], a file or a folder, is one of the [shared] folders or in one. */
+fun isShared(path: String, shared: List<String>) = shared.any { path == it || path.startsWith("$it/") }
+
+fun Context.sharedMark(description: Int) = ImageView(this).apply {
+    setImageResource(R.drawable.ic_group)
+    setColorFilter(color(PondR.color.hm_primary))
+    contentDescription = getString(description)
+}
+
+/** [line] with the mark of what is shared before it. */
+fun Context.marked(line: View, description: Int) = LinearLayout(this).apply {
+    gravity = Gravity.CENTER_VERTICAL
+    addView(sharedMark(description), LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) })
+    addView(line)
 }
 
 // ── the row of a group's card ─────────────────────────────────────────────
