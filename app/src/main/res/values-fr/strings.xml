@@ -43,9 +43,9 @@
     <string name="link_refused">Ce type de lien n\'est pas ouvert.</string>
     <string name="no_app">Aucune application ne peut ouvrir cela.</string>
     <string name="not_downloaded">Ce fichier n\'est pas encore sur le téléphone. Synchronisez puis rouvrez-le.</string>
-    <string name="account">Compte</string>
-    <string name="sign_out_text">Se déconnecter ? La copie de vos notes sur ce téléphone est supprimée, avec les versions précédentes. Les changements pas encore envoyés sont gardés pour ce compte et ce dossier. Rien ne change sur le serveur.</string>
-    <string name="not_revoked">Déconnecté, mais le serveur n\'a pas pu être joint pour annuler le mot de passe d\'application. Vous pouvez le révoquer dans les réglages de sécurité Murena.</string>
+    <string name="pond_sign_in_why">@string/signed_out_text</string>
+    <string name="pond_sign_in_password">L’application reçoit son propre mot de passe d’application, révocable dans les réglages de sécurité Murena. Il peut techniquement ouvrir tout votre compte ; %1$s n’utilise que votre dossier de notes, son dossier %2$s et les dossiers de groupe partagés avec elle.</string>
+    <string name="pond_sign_out_text">Se déconnecter ? La copie de vos notes sur ce téléphone est supprimée, avec les versions précédentes. Les changements pas encore envoyés sont gardés pour ce compte et ce dossier. Rien ne change sur le serveur.\n\nVos groupes sont mis en pause, pas quittés : ils restent sur ce téléphone et reviennent quand vous vous reconnectez au même compte sur ce téléphone. Pour quitter un groupe définitivement, quittez-le avant de vous déconnecter.</string>
     <string name="notes_folder">Dossier des notes</string>
     <string name="notes_folder_explain">Dossier de votre compte qui contient les notes. « Notes » est celui où Murena garde les vôtres.</string>
     <string name="folder_invalid">Ce dossier ne peut pas être utilisé.</string>
@@ -144,7 +144,6 @@
     <string name="not_sent">Non envoyée</string>
     <string name="not_sent_count">Changements pas encore envoyés : %1$d</string>
     <string name="conflict">Conflit</string>
-    <string name="groups">Groupes</string>
     <string name="conflicts">Conflits</string>
     <string name="conflicts_explain">Copies gardées parce que les mêmes lignes ont changé à deux endroits, et celles du client de synchronisation de votre ordinateur. Comparez, gardez ce qu’il faut, puis supprimez la copie.</string>
     <string name="open_copy">Ouvrir la copie</string>
@@ -214,5 +213,5 @@
     <string name="status_tip_account_off">Compte Murena : non connecté. Pour vous connecter, touchez « Se connecter » sur cet écran.</string>
     <string name="status_tip_group_on">Groupe : %1$s. Des dossiers peuvent être partagés avec ses membres.</string>
     <string name="status_tip_group_waiting">Vous n’êtes pas encore dans le groupe : son créateur doit vous accepter.</string>
-    <string name="status_tip_group_off">Vous n’êtes dans aucun groupe. Pour en créer ou en rejoindre un, ouvrez le menu en haut à droite, puis Groupes.</string>
+    <string name="status_tip_group_off">Vous n’êtes dans aucun groupe. Pour en créer ou en rejoindre un, ouvrez le menu en haut à droite, puis Compte et groupes.</string>
 </resources>

@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
         add(SEARCH, R.string.search, R.drawable.ic_search)
         add(SORT, R.string.sort, R.drawable.ic_sort)
         menu.add(Menu.NONE, NEW_FOLDER, Menu.NONE, R.string.new_folder)
-        menu.add(Menu.NONE, GROUPS, Menu.NONE, R.string.groups)
+        menu.add(Menu.NONE, GROUPS, Menu.NONE, PondR.string.pond_groups)
         menu.add(Menu.NONE, CONFLICTS, Menu.NONE, R.string.conflicts)
         menu.add(Menu.NONE, TRASH, Menu.NONE, R.string.trash)
         menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact

@@ -88,3 +88,7 @@ It holds all of beta8: do lp40 to lp45 with it.
 ## Questions
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)
+
+## Account and groups (next beta)
+
+- [ ] **lp51** Menu "Account and groups": the account first, then the groups with "Share a folder". Settings has no account section any more. Sign out (the text says the copy of the notes is removed and groups are paused), sign in again: notes and groups come back. Look in French too.

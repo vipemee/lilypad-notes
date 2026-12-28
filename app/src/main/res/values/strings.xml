@@ -44,9 +44,9 @@
     <string name="link_refused">This kind of link is not opened.</string>
     <string name="no_app">No app can open this.</string>
     <string name="not_downloaded">This file is not on the phone yet. Sync, then open it again.</string>
-    <string name="account">Account</string>
-    <string name="sign_out_text">Sign out? The copy of your notes on this phone is removed, with the previous versions. Changes not sent yet are kept for this account and folder. Nothing changes on the server.</string>
-    <string name="not_revoked">Signed out, but the server could not be reached to cancel the app password. You can revoke it in your Murena security settings.</string>
+    <string name="pond_sign_in_why">@string/signed_out_text</string>
+    <string name="pond_sign_in_password">The app receives its own app password, which you can revoke in Murena’s security settings. It can technically open your whole account; %1$s only ever uses your notes folder, its %2$s folder and the group folders shared with it.</string>
+    <string name="pond_sign_out_text">Sign out? The copy of your notes on this phone is removed, with the previous versions. Changes not sent yet are kept for this account and folder. Nothing changes on the server.\n\nYour groups are paused, not left: they stay on this phone and come back when you sign in again to the same account on this phone. To leave a group for good, leave it before signing out.</string>
     <string name="notes_folder">Notes folder</string>
     <string name="notes_folder_explain">Folder of your account that holds the notes. “Notes” is where Murena keeps yours.</string>
     <string name="folder_invalid">This folder cannot be used.</string>
@@ -145,7 +145,6 @@
     <string name="not_sent">Not sent</string>
     <string name="not_sent_count">Changes not sent yet: %1$d</string>
     <string name="conflict">Conflict</string>
-    <string name="groups">Groups</string>
     <string name="conflicts">Conflicts</string>
     <string name="conflicts_explain">Copies kept because the same lines changed in two places, and those of your computer’s sync client. Compare, keep what you want, then delete the copy.</string>
     <string name="open_copy">Open the copy</string>
@@ -215,5 +214,5 @@
     <string name="status_tip_account_off">Murena account: not connected. To sign in, tap \'Sign in\' on this screen.</string>
     <string name="status_tip_group_on">Group: %1$s. Folders can be shared with its members.</string>
     <string name="status_tip_group_waiting">You are not in the group yet: its creator has to approve you.</string>
-    <string name="status_tip_group_off">You are in no group. To create or join one, open the menu at the top right, then Groups.</string>
+    <string name="status_tip_group_off">You are in no group. To create or join one, open the menu at the top right, then Account and groups.</string>
 </resources>

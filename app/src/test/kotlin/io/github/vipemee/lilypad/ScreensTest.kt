@@ -1,5 +1,7 @@
 package io.github.vipemee.lilypad
 
+import io.github.vipemee.pond.ui.GroupsActivity
+import androidx.appcompat.app.AlertDialog
 import android.net.Uri
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -103,11 +105,36 @@ class ScreensTest {
         assertTrue("Projects/Pond garden/Planting plan.md" in testApp.marks.opened())
     }
 
+    @Test fun accountAndGroupsHasTheAccountThenTheGroups() {
+        fun open() = Robolectric.buildActivity(GroupsActivity::class.java).setup().get().also { settle() }
+        fun content(a: GroupsActivity) = texts(a.findViewById(android.R.id.content))
+        assertTrue(content(open()).toString(), content(open()).containsAll(listOf("Account and groups", "Account", "Sign in with Murena")))
+
+        signInAndSync()
+        val screen = open()
+        val all = content(screen)
+        val order = listOf("Account", "Signed in as ann", "Sign out", "Groups", "Create a group").map { all.indexOf(it) }
+        assertTrue(all.toString(), order.none { it < 0 } && order == order.sorted())
+
+        fun find(view: View, text: String): View? =
+            if (view is android.widget.Button && view.text.toString() == text) view
+            else (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it), text) } }
+        find(screen.findViewById(android.R.id.content), "Sign out")!!.performClick()
+        idle()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val message = dialog.findViewById<android.widget.TextView>(android.R.id.message)!!.text.toString()
+        assertTrue(message, "copy of your notes" in message && "paused" in message)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        settle()
+        assertNull(testApp.pond.account)
+        assertNull("the copy of the notes goes with the account", testApp.library.text("Welcome.md"))
+    }
+
     @Test fun settingsAndTourAreShown() {
         signInAndSync()
         Robolectric.buildActivity(SettingsActivity::class.java).setup().get().let { a ->
             val all = texts(a.findViewById(android.R.id.content))
-            assertTrue(all.toString(), "Notes" in all && "Signed in as ann" in all)
+            assertTrue(all.toString(), "Notes" in all && "Signed in as ann" !in all && "Sign out" !in all)
         }
         val tour = Robolectric.buildActivity(TourActivity::class.java).setup().get()
         fun button(text: String, view: View): View? =

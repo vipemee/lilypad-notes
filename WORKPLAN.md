@@ -65,3 +65,8 @@ Left for later:
 
 ## 10. Account and group signs on the main screen (beta9, owner request)
 - [ ] Two signs (account, then group) in a pill 4 dp under the title bar, main screen only, same style as HopMap and FrogTick, no location sign; a tap says the state in words (owner test lp46)
+
+## 12. One "Account and groups" screen for the three apps (owner, 2026-12-28)
+Branch account-groups-ui; needs pond-kit 0.5.0.
+- [ ] Menu entry "Account and groups"; the shared screen (account with sign in/out, then groups); LilyPad's sentences for sign in and sign out (owner test lp51)
+- [ ] Account section removed from Settings

@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.pond.pond
-import io.github.vipemee.pond.ui.LoginActivity
 import io.github.vipemee.pond.ui.Page
 import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.card
@@ -54,21 +53,6 @@ class SettingsActivity : AppCompatActivity() {
     private fun render() {
         page.clear()
         page.button(getString(R.string.tour_name), outlined = true) { startActivity(Intent(this, TourActivity::class.java)) }
-
-        page.heading(getString(R.string.account))
-        val account = pond.account
-        if (account == null) {
-            page.note(getString(R.string.signed_out_text))
-            page.button(getString(PondR.string.pond_sign_in)) { LoginActivity.ask(this) }
-        } else {
-            page.note(getString(PondR.string.pond_signed_in_as, account.login))
-            page.button(getString(PondR.string.pond_sign_out), outlined = true) {
-                confirm(getString(R.string.sign_out_text), getString(PondR.string.pond_sign_out)) {
-                    pond.signOut { revoked -> if (!revoked) toast(getString(R.string.not_revoked)) }
-                    render()
-                }
-            }
-        }
 
         page.heading(getString(R.string.notes_folder))
         page.add(

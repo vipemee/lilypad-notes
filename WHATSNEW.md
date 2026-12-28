@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Not released
+- The menu entry "Groups" is now "Account and groups", the same screen as in HopMap and FrogTick: the account first, with sign in and sign out, then the groups and their shared folders.
+- The account section left Settings: sign in and out under "Account and groups". Signing out does what it did: the copy of the notes leaves the phone, changes not sent are kept, groups are paused.
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta9 (2026-12-28, account and group signs)
 
 ### New features
