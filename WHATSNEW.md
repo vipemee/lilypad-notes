@@ -1,5 +1,16 @@
 # LilyPad Notes - what's new
 
+## Next beta (not released)
+
+### Improvements
+- Syncing asks the server for several folders and files at once (setting, 4 by default; 1 asks one at a time).
+- Pulling down only lists the folders that changed; every folder is listed again once a day (setting).
+- Shared folders: every file is looked into again once a day instead of every hour, and an unchanged round asks a little less.
+- Settings are laid out as in the other Pond apps: everyday settings first, the journal and the numbers behind "Show advanced settings".
+
+### New features
+- Shared folders, the folders and notes in them, and shared notes in search results carry the group sign.
+
 ## 0.1.0-beta9 (2026-12-28, account and group signs)
 
 ### New features

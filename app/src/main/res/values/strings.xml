@@ -216,4 +216,10 @@
     <string name="status_tip_group_on">Group: %1$s. Folders can be shared with its members.</string>
     <string name="status_tip_group_waiting">You are not in the group yet: its creator has to approve you.</string>
     <string name="status_tip_group_off">You are in no group. To create or join one, open the menu at the top right, then Groups.</string>
+    <string name="set_parallel">Requests to the server at once</string>
+    <string name="set_full_check">Check every folder again after (hours, 0: at each pull)</string>
+    <string name="set_advanced_show">Show advanced settings</string>
+    <string name="set_advanced_hide">Hide advanced settings</string>
+    <string name="shared_mark_folder">Shared folder</string>
+    <string name="shared_mark_note">Shared note</string>
 </resources>

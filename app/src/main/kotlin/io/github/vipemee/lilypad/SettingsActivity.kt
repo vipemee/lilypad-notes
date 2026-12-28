@@ -20,6 +20,7 @@ import io.github.vipemee.pond.R as PondR
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var page: Page
+    private var advanced = false
 
     private val createLog = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         uri?.let { target ->
@@ -31,8 +32,14 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        advanced = savedInstanceState?.getBoolean(ADVANCED) ?: false
         page = Page(this, getString(R.string.settings), back = true)
-        page.onPull = { done -> library.sync(full = true) { done() } }
+        page.onPull = { done -> library.sync(library.fullDue) { done() } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(ADVANCED, advanced)
     }
 
     /** Also back from the sign-in. */
@@ -120,6 +127,15 @@ class SettingsActivity : AppCompatActivity() {
             }),
         )
 
+        page.button(getString(if (advanced) R.string.set_advanced_hide else R.string.set_advanced_show), outlined = true) {
+            advanced = !advanced
+            render()
+        }
+        if (advanced) advanced()
+        page.note(getString(R.string.about, BuildConfig.VERSION_NAME))
+    }
+
+    private fun advanced() {
         page.heading(getString(R.string.journal))
         page.note(getString(R.string.journal_explain))
         page.button(getString(R.string.journal_save)) { createLog.launch(AppLog.fileName()) }
@@ -144,7 +160,6 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         page.button(getString(R.string.licences), outlined = true) { licences() }
-        page.note(getString(R.string.about, BuildConfig.VERSION_NAME))
     }
 
     private fun licences() {
@@ -158,5 +173,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private companion object {
         const val LICENCES = "reader/vendor/licenses"
+        const val ADVANCED = "advanced"
     }
 }

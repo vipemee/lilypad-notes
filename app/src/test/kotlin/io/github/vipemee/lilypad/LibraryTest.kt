@@ -70,6 +70,21 @@ class LibraryTest {
         assertNotNull(library.text("Welcome.md"))
     }
 
+    @Test fun aPullListsOnlyWhatChangedAndEverythingAgainAfterATime() {
+        signInAndSync()
+        fun listed(): List<String> {
+            testApp.cloud.asked.clear()
+            sync(full = library.fullDue)
+            return testApp.cloud.asked.filter { it.startsWith("list Notes") }
+        }
+        assertEquals(listOf("list Notes"), listed())
+        testApp.server.set("ann:Notes/Projects/Pond garden/Planting plan.md", "changed deep down".toByteArray())
+        assertEquals(listOf("list Notes", "list Notes/Projects", "list Notes/Projects/Pond garden"), listed().filter { "resources" !in it })
+        assertEquals("changed deep down", library.text("Projects/Pond garden/Planting plan.md"))
+        Setting.FULL_CHECK_HOURS.set(testApp, 0)
+        assertTrue(listed().size > 3)
+    }
+
     @Test fun picturesLeftForLaterAreFetchedWhenOpened() {
         Prefs.setKeep(testApp, Keep.OPENED)
         signInAndSync()

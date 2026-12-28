@@ -127,6 +127,10 @@ class Library(private val context: Context) {
     @Volatile var syncing = false
         private set
 
+    /** Whether it is time to list every folder again, also those whose version tag says nothing changed in them. */
+    val fullDue: Boolean
+        get() = System.currentTimeMillis() - prefs(context).getLong(FULL_AT, 0) !in 0 until Setting.FULL_CHECK_HOURS.get(context) * 3_600_000L
+
     /** When the last sync ended well; 0 after a start or a clearing. */
     @Volatile var syncedAt = 0L
         private set
@@ -238,6 +242,7 @@ class Library(private val context: Context) {
                 val notes = CloudNotes(cloud, Prefs.folder(context))
                 val pending = journal
                 val writable = Prefs.writable(context)
+                val first = state.items.isEmpty()
                 val result = Sync(
                     notes, mirror(start), state, { wanted },
                     {
@@ -254,10 +259,14 @@ class Library(private val context: Context) {
                     },
                     progress = ::step,
                     failure = { AppLog.error("read", it) },
+                    parallel = Setting.PARALLEL.get(context),
                 ).run(full)
                 held = result.stopped
                 if (start == generation && (held > 0 || result.emptyRemote)) complete = false
                 if (start == generation && held == 0) syncedAt = System.currentTimeMillis()
+                if (start == generation && held == 0 && !result.emptyRemote && (full || first)) {
+                    prefs(context).edit().putLong(FULL_AT, System.currentTimeMillis()).apply()
+                }
                 var said = tell(result)
                 if (held == 0) {
                     pins(cloud)
@@ -692,7 +701,7 @@ class Library(private val context: Context) {
             File(context.cacheDir, "open").deleteRecursively()
         }
         context.marks.clear()
-        prefs(context).edit().remove("owner").apply()
+        prefs(context).edit().remove("owner").remove(FULL_AT).apply()
         // At once, so that no screen shows them; and after a sync still running, which may be writing them.
         index.clear()
         io.execute {
@@ -727,6 +736,10 @@ class Library(private val context: Context) {
         changeFolder(Prefs.DEFAULT_FOLDER)
         with(Prefs) { context.movedNotice = true }
         return true
+    }
+
+    private companion object {
+        const val FULL_AT = "fullListAt"
     }
 
     /** For tests: waits for what was asked before. */

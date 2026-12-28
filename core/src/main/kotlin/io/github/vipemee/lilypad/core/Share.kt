@@ -145,6 +145,8 @@ class ShareSync(
     private val full: Boolean = true,
     private val progress: (done: Int, total: Int) -> Unit = { _, _ -> },
     private val failure: (Exception) -> Unit = {},
+    /** Folders of the group listed at once. */
+    private val parallel: Int = 1,
 ) {
     /** A version read from the group folder. */
     private class Remote(val source: String, val tag: String, val path: String, val version: Version, val text: ByteArray?, val blob: String?, val epoch: Long)
@@ -193,16 +195,17 @@ class ShareSync(
         val folders = remote.list("objects").filter { ID.matches(it.first) }
         there.addAll(folders.map { it.first })
         val scanned = LinkedHashMap<String, Pair<String, List<Pair<String, String>>>>()
+        val changed = folders.filter { (id, tag) -> full || tag.isEmpty() || memory.seen["objects/$id"] != tag }
         var done = 0
-        for ((id, folderTag) in folders) {
-            progress(done++, folders.size)
-            if (!full && folderTag.isNotEmpty() && memory.seen["objects/$id"] == folderTag) continue
-            val versions = read(id, folderTag, scanned) ?: break
+        inOrder(changed, parallel, { remote.list("objects/${it.first}") }) { (id, folderTag), listing ->
+            progress(done++, changed.size)
+            val versions = read(id, folderTag, listing, scanned) ?: return@inOrder false
             for (t in versions.sortedBy { it.version.number }) {
                 if (t.version.deleted && !outside(t.path)) deletions.add(t) else apply(t)
             }
+            true
         }
-        progress(folders.size, folders.size)
+        progress(changed.size, changed.size)
         if (complete) {
             if (tooMany(deletions, before)) return result
             deletions.sortedBy { it.version.number }.forEach { apply(it) }
@@ -270,10 +273,10 @@ class ShareSync(
     }
 
     /** The new versions of one file; null when the server cannot be had any more. */
-    private fun read(id: String, folderTag: String, scanned: MutableMap<String, Pair<String, List<Pair<String, String>>>>): List<Remote>? {
+    private fun read(id: String, folderTag: String, listing: () -> List<Pair<String, String>>, scanned: MutableMap<String, Pair<String, List<Pair<String, String>>>>): List<Remote>? {
         val out = ArrayList<Remote>()
         val listed = try {
-            remote.list("objects/$id").also { failures.succeeded() }
+            listing().also { failures.succeeded() }
         } catch (e: IOException) {
             complete = false
             return if (trouble(e)) out else null

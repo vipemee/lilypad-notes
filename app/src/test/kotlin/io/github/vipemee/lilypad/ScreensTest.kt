@@ -108,6 +108,14 @@ class ScreensTest {
         Robolectric.buildActivity(SettingsActivity::class.java).setup().get().let { a ->
             val all = texts(a.findViewById(android.R.id.content))
             assertTrue(all.toString(), "Notes" in all && "Signed in as ann" in all)
+            // The numbers and the journal wait behind "Show advanced settings".
+            assertTrue(all.toString(), "Show advanced settings" in all && "Requests to the server at once" !in all && "Journal" !in all)
+            fun find(view: View): View? =
+                if (view is android.widget.Button && view.text.toString() == "Show advanced settings") view
+                else (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+            find(a.findViewById(android.R.id.content))!!.performClick()
+            val more = texts(a.findViewById(android.R.id.content))
+            assertTrue(more.toString(), "Hide advanced settings" in more && "Requests to the server at once" in more && "Journal" in more)
         }
         val tour = Robolectric.buildActivity(TourActivity::class.java).setup().get()
         fun button(text: String, view: View): View? =

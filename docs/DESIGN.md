@@ -67,6 +67,10 @@ in strict mode, no network from the page. Web images load only on a tap.
   same name is used only when everything in it is identical to the shared one; else the copy takes a free name
   ("name (2)"), so that other notes never reach the group.
 
+Speed: a folder whose version tag did not change is not listed again, also at a pull; every folder is listed
+again after a time (setting, 24 hours), as is every file of a shared folder. Folders are listed and files read
+several at once (setting); what is written, on the phone or on the server, is written one step at a time.
+
 Pins are kept in `LilyPad/state.json`, not in the notes. "Recently opened" stays on the phone. Creation date:
 front matter `created`, else the server date the first time the app sees the file (approximate for old notes).
 

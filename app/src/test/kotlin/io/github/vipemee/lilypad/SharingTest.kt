@@ -13,6 +13,9 @@ import io.github.vipemee.pond.LoginFlow
 import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.SyncWork
 import io.github.vipemee.pond.ui.GroupsActivity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -180,6 +183,28 @@ class SharingTest {
         assertNull(remote("Projects/New.md"))
         assertTrue(server.files.keys.any { it.startsWith("ann:LilyPad/trash/") && it.endsWith("Projects/New.md") })
         assertTrue(testApp.cloud.writes.none { it.startsWith("delete Notes") })
+    }
+
+    private fun marks(view: View): List<String> = listOfNotNull((view as? ImageView)?.contentDescription?.toString()) +
+        ((view as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marks(g.getChildAt(it)) } } ?: emptyList())
+
+    /** Each row of the notes screen: its first text and its marks. */
+    private fun rows(screen: MainActivity) = screen.adapter.rows.map { it() }.associate { texts(it).first() to marks(it) }
+
+    @Test fun whatIsSharedIsMarkedInTheLists() {
+        val bob = Bob()
+        shareProjects(bob)
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        val rows = rows(screen)
+        assertEquals(listOf("Shared folder"), rows.getValue("Projects"))
+        assertEquals(emptyList<String>(), rows.getValue("Kitchen"))
+        assertEquals(emptyList<String>(), rows.getValue("Welcome"))
+        assertTrue(isShared("Projects/Pond garden/Planting plan.md", testApp.sharedFolders()))
+        assertFalse(isShared("Projects other/a.md", testApp.sharedFolders()))
+        screen.adapter.rows.map { it() }.first { "Projects" == texts(it).first() }.performClick()
+        assertEquals(listOf("Shared folder"), rows(screen).getValue("Pond garden"))
+        assertEquals(listOf("Shared note"), rows(screen).getValue("Budget notes"))
     }
 
     @Test fun excludingAMemberChangesTheKeyAndKeepsTheirCopy() {
