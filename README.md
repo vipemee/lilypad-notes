@@ -16,7 +16,7 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Send a recipe's ingredients to FrogTick or any app that takes text.
 - English and French, light and dark.
 
-Locked folders (beta10) are planned: see [WORKPLAN.md](WORKPLAN.md).
+Locked folders (a later beta) are planned: see [WORKPLAN.md](WORKPLAN.md).
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.

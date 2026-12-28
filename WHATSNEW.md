@@ -1,6 +1,6 @@
 # LilyPad Notes - what's new
 
-## Next beta (not released)
+## 0.1.0-beta10 (2026-12-28, account and groups, faster sync)
 
 ### Improvements
 - The menu entry "Groups" is now "Account and groups", the same screen as in HopMap and FrogTick: the account first, with sign in and sign out, then the groups and their shared folders.

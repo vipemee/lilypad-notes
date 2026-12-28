@@ -89,9 +89,9 @@ It holds all of beta8: do lp40 to lp45 with it.
 
 beta8 makes it when "Notes" already has a folder of that name whose files differ from the shared ones. The group then shares "name (2)", and changes made in the other folder reach nobody.
 
-- [ ] **lp47** Decided by the owner on 2026-12-28: "share famille again". Still to do, on the phone that shares the folder: (1) "Account and groups" (menu "Groups" before this beta), "Stop sharing"; (2) wait for the sync to finish; (3) delete "famille (2)" as a whole folder; (4) share "famille". Before "Stop sharing", do not delete, move or rename single notes inside "famille (2)" (a few deletions would reach the others).
+- [ ] **lp47** Decided by the owner on 2026-12-28: "share famille again". Still to do, on the phone that shares the folder: (1) "Account and groups" (menu "Groups" before 0.1.0-beta10), "Stop sharing"; (2) wait for the sync to finish; (3) delete "famille (2)" as a whole folder; (4) share "famille". Before "Stop sharing", do not delete, move or rename single notes inside "famille (2)" (a few deletions would reach the others).
 
-## Try the next beta (not released): speed, Settings, shared signs
+## Try the tenth beta (0.1.0-beta10): speed, Settings, shared signs
 
 - [ ] **lp48** Pull down twice in a row: the second time is nearly immediate. Change a note on the computer (also one several folders deep), pull: it arrives. Note how long the first sync and the shared folder take.
 - [ ] **lp49** Settings: the everyday settings, then "Show advanced settings" with the journal and the numbers; compare with FrogTick. Check the French.
@@ -101,6 +101,6 @@ beta8 makes it when "Notes" already has a folder of that name whose files differ
 
 - [ ] **lp11** Which folder does Murena Notes use on your account, and do its subfolders show as categories there? (design section 10)
 
-## Account and groups (next beta)
+## Account and groups (0.1.0-beta10)
 
 - [ ] **lp51** Menu "Account and groups": the account first, then the groups with "Share a folder". Settings has no account section any more. Sign out (the text says the copy of the notes is removed and groups are paused), sign in again: notes and groups come back. Look in French too.

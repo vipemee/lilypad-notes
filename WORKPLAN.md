@@ -58,7 +58,7 @@ Left for later:
 - [ ] Update from the former default: chosen folders kept; the others move once nothing is left to send
 - [ ] Changing folder removes nothing, keeps unsent changes and previous versions, and carries shared folders over
 
-## 9. Locked folders and desktop bridge (beta10)
+## 9. Locked folders and desktop bridge (a later beta)
 - [ ] Encrypted format for files and names, key storage on the phone, optional recovery key
 - [ ] Lock / unlock a folder, warning about old readable copies
 - [ ] Bridge: QR pairing, plain local copy, two-way, conflicts, unpair
@@ -68,11 +68,11 @@ Left for later:
 
 ## 11. Faster sync, Settings layout, shared signs (owner requests, 2026-12-28)
 - [x] P1 Diagnose the second copy of a shared folder ("name (2)") after the move to "Notes"; options for the owner; copy behaviour unchanged until decided (diagnosed on branch sync-and-settings; decision: checklist lp47)
-- [ ] P1 Fewer and concurrent requests when syncing, data-safety rules of design section 6 kept (built, not released; owner test lp48)
-- [ ] P2 Settings laid out as in FrogTick: everyday settings, then "Show advanced settings" (built, not released; owner test lp49)
-- [ ] P2 Shared folders, what is in them, and shared notes are marked in the lists and in search (en, fr) (built, not released; owner test lp50)
+- [ ] P1 Fewer and concurrent requests when syncing, data-safety rules of design section 6 kept (released in 0.1.0-beta10; owner test lp48)
+- [ ] P2 Settings laid out as in FrogTick: everyday settings, then "Show advanced settings" (released in 0.1.0-beta10; owner test lp49)
+- [ ] P2 Shared folders, what is in them, and shared notes are marked in the lists and in search (en, fr) (released in 0.1.0-beta10; owner test lp50)
 
 ## 12. One "Account and groups" screen for the three apps (owner, 2026-12-28)
-Branch account-groups-ui; needs pond-kit 0.5.0.
+Released in 0.1.0-beta10, with pond-kit 0.5.0.
 - [ ] Menu entry "Account and groups"; the shared screen (account with sign in/out, then groups); LilyPad's sentences for sign in and sign out (owner test lp51)
 - [ ] Account section removed from Settings
