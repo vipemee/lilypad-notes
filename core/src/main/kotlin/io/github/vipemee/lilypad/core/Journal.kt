@@ -39,6 +39,11 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     private val folders = LinkedHashSet<String>()
     /** Folders deleted here with all they held; their files are in [gone] too. */
     private val goneFolders = LinkedHashSet<String>()
+    /**
+     * Folders renamed or moved here, from where to where, in the order they are to be done. Their files are in
+     * [moves] too: this only lets the server do it in one go.
+     */
+    private val folderMoves = ArrayList<Pair<String, String>>()
     private var count = 0L
     private val state = File(dir, "journal.json")
 
@@ -58,6 +63,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             for (i in 0 until f.length()) folders.add(f.getString(i))
             val gf = o.optJSONArray("goneFolders") ?: JSONArray()
             for (i in 0 until gf.length()) goneFolders.add(gf.getString(i))
+            val fm = o.optJSONArray("folderMoves") ?: JSONArray()
+            for (i in 0 until fm.length()) fm.getJSONObject(i).let { folderMoves.add(it.getString("from") to it.getString("to")) }
         }
     }
 
@@ -70,6 +77,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
         o.put("moves", JSONArray().also { a -> moves.forEach { (to, from) -> a.put(JSONObject().put("to", to).put("from", from)) } })
         o.put("folders", JSONArray(folders.toList()))
         o.put("goneFolders", JSONArray(goneFolders.toList()))
+        o.put("folderMoves", JSONArray().also { a -> folderMoves.forEach { (from, to) -> a.put(JSONObject().put("from", from).put("to", to)) } })
         writeSafely(state, o.toString().toByteArray())
     }
 
@@ -78,7 +86,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
 
     private fun read(file: File): ByteArray? = if (file.isFile) file.readBytes() else null
 
-    @get:Synchronized val isEmpty: Boolean get() = dirty.isEmpty() && gone.isEmpty() && moves.isEmpty() && folders.isEmpty() && goneFolders.isEmpty()
+    @get:Synchronized val isEmpty: Boolean get() = dirty.isEmpty() && gone.isEmpty() && moves.isEmpty() && folders.isEmpty() && goneFolders.isEmpty() && folderMoves.isEmpty()
 
     /** How many files have something not sent. */
     @get:Synchronized val pending: Int get() = (dirty.keys + gone.keys + moves.keys).size
@@ -88,6 +96,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     @Synchronized fun moves(): Map<String, String> = LinkedHashMap(moves)
     @Synchronized fun folders(): List<String> = folders.toList()
     @Synchronized fun goneFolders(): List<String> = goneFolders.toList()
+    @Synchronized fun folderMoves(): List<Pair<String, String>> = folderMoves.toList()
 
     /** Whether [path] has something that is not on the server. */
     @Synchronized fun unsent(path: String) = path in dirty || path in moves
@@ -150,8 +159,53 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     @Synchronized fun deleteFolder(folder: String, files: Map<String, String?>) {
         files.forEach { (path, tag) -> remove(path, tag) }
         folders.removeAll { Paths.within(it, folder) }
-        goneFolders.removeAll { Paths.within(it, folder) }
-        goneFolders.add(folder)
+        // Told by the names the server has, as the files are: a folder renamed here first is still at its old place.
+        val there = LinkedHashSet<String>()
+        there.add(originFolder(folder))
+        folderMoves.filter { Paths.within(it.second, folder) }.forEach { there.add(it.first) }
+        folderMoves.removeAll { Paths.within(it.second, folder) }
+        for (gone in there) {
+            goneFolders.removeAll { Paths.within(it, gone) }
+            goneFolders.add(gone)
+        }
+        save()
+    }
+
+    /** Where the server has the folder that is now at [path]. */
+    private fun originFolder(path: String): String =
+        folderMoves.asReversed().fold(path) { at, (from, to) -> if (Paths.within(at, to)) Paths.rehome(at, to, from) else at }
+
+    /** [files]: all that is shown in the folder [from]. */
+    @Synchronized fun moveFolder(from: String, to: String, files: Collection<String>) {
+        if (from == to) return
+        files.forEach { shift(it, Paths.rehome(it, from, to)) }
+        val made = folders.filter { Paths.within(it, from) }
+        folders.removeAll(made.toSet())
+        made.forEach { folders.add(Paths.rehome(it, from, to)) }
+        folderMoves.add(from to to)
+        save()
+    }
+
+    /**
+     * The server moved the folder [from] to [to] with all it held. Or [whole] is false: it could not, the files
+     * go one by one, and the folder is then to go too if it is [left] on the server.
+     */
+    @Synchronized fun folderMoved(from: String, to: String, whole: Boolean, left: Boolean = false) {
+        folderMoves.remove(from to to)
+        if (whole) {
+            fun there(path: String) = if (Paths.within(path, from)) Paths.rehome(path, from, to) else path
+            val files = moves.entries.map { it.key to there(it.value) }
+            moves.clear()
+            files.forEach { (at, origin) -> if (at != origin) moves[at] = origin }
+            val deleted = gone.entries.map { there(it.key) to it.value }
+            gone.clear()
+            deleted.forEach { (path, tag) -> gone[path] = tag }
+            val folders = goneFolders.map { there(it) }
+            goneFolders.clear()
+            goneFolders.addAll(folders)
+        } else if (left) {
+            goneFolders.add(from)
+        }
         save()
     }
 
@@ -195,13 +249,17 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
 
     @Synchronized fun move(from: String, to: String) {
         if (from == to) return
+        shift(from, to)
+        save()
+    }
+
+    private fun shift(from: String, to: String) {
         val isNew = from !in moves && dirty[from]?.let { it.tag == null } == true
         if (!isNew) {
             val origin = moves.remove(from) ?: from
             if (origin != to) moves[to] = origin
         }
         rename(from, to)
-        save()
     }
 
     /** The move to [to] is done, or given up: the server has the file at [to], or nowhere. */
@@ -259,6 +317,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     /** The server's listing as it looks with these changes: what the screens show. */
     @Synchronized fun view(items: Map<String, Item>): Map<String, Item> {
         val out = LinkedHashMap(items)
+        // One that still holds something comes back below.
+        out.values.filter { item -> item.isFolder && goneFolders.any { Paths.within(item.path, it) } }.forEach { out.remove(it.path) }
         val moved = moves.mapNotNull { (to, from) -> out[from]?.let { to to it } }
         moves.values.forEach { out.remove(it) }
         moved.forEach { (to, item) -> out[to] = item.copy(path = to) }
@@ -266,9 +326,13 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             val item = out[path] ?: Item(path, false, "", d.time, d.time)
             out[path] = item.copy(modified = d.time, have = "local:${d.count}")
         }
-        gone.keys.forEach { out.remove(it) }
-        // One that still holds something comes back below.
-        out.values.filter { item -> item.isFolder && goneFolders.any { Paths.within(item.path, it) } }.forEach { out.remove(it.path) }
+        gone.keys.forEach { if (it !in moves) out.remove(it) }
+        for ((from, to) in folderMoves) {
+            for (item in out.values.filter { it.isFolder && Paths.within(it.path, from) }) {
+                out.remove(item.path)
+                Paths.rehome(item.path, from, to).let { out[it] = item.copy(path = it) }
+            }
+        }
         for (path in folders + out.keys.toList()) {
             var folder = if (path in folders) path else Paths.parent(path)
             while (folder.isNotEmpty() && out[folder]?.isFolder != true) {

@@ -7,8 +7,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Sorting
-import io.github.vipemee.lilypad.core.Templates
 import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.confirm
 import io.github.vipemee.pond.ui.label
@@ -30,22 +30,22 @@ fun AppCompatActivity.mayWrite(): Boolean {
 /** Asks for the server after a change made here; after a sync still running, which may have missed it. */
 fun AppCompatActivity.send() = app.syncAll()
 
-/** A blank note or a recipe to fill in, then its name. */
-fun AppCompatActivity.newNote(folder: String) {
+/** What "+" makes: a blank note, a recipe that asks for its ingredients, or a folder. */
+fun AppCompatActivity.addNew(folder: String) {
     if (!mayWrite()) return
-    val kinds = arrayOf(getString(R.string.blank_note), getString(R.string.recipe_note))
-    MaterialAlertDialogBuilder(this).setTitle(R.string.new_note)
-        .setItems(kinds) { _, i -> nameNote(folder, kinds[i], recipe = i == 1) }.show()
+    val kinds = arrayOf(getString(R.string.blank_note), getString(R.string.recipe_note), getString(R.string.new_folder))
+    MaterialAlertDialogBuilder(this).setTitle(R.string.add_new)
+        .setItems(kinds) { _, i -> if (i == 2) newFolder(folder) else nameNote(folder, kinds[i], recipe = i == 1) }.show()
 }
 
 private fun AppCompatActivity.nameNote(folder: String, kind: String, recipe: Boolean) {
     ask(kind, getString(R.string.name), "", TEXT) { name ->
-        val filled = if (!recipe) null else Templates.recipe(
-            name.trim().replace(Regex("(?i)\\.md$"), ""),
-            getString(R.string.recipe_ingredients), getString(R.string.recipe_steps),
-        )
-        val path = library.create(folder, name, filled?.text.orEmpty())
-        if (path == null) say(R.string.name_invalid) else startActivity(EditActivity.intent(this, path, filled?.cursor ?: 0))
+        if (recipe) {
+            val title = name.trim().replace(Regex("(?i)\\.md$"), "")
+            return@ask if (Names.clean(title)?.takeIf { !Paths.isHidden(it) } == null) say(R.string.name_invalid) else startActivity(RecipeActivity.intent(this, folder, title))
+        }
+        val path = library.create(folder, name)
+        if (path == null) say(R.string.name_invalid) else startActivity(EditActivity.intent(this, path))
     }
 }
 
@@ -96,15 +96,51 @@ fun AppCompatActivity.deleteNote(path: String, done: () -> Unit) {
     }
 }
 
+fun AppCompatActivity.renameFolder(path: String) {
+    if (!mayWrite()) return
+    ask(getString(R.string.rename), getString(R.string.name), Paths.name(path), TEXT) { name -> placeFolder(path, Paths.parent(path), name) }
+}
+
+private fun AppCompatActivity.placeFolder(path: String, folder: String, name: String) {
+    if (library.items[path]?.isFolder != true) return // gone meanwhile
+    val to = library.moveFolder(path, folder, name) { sharedMoved(path, it) }
+    if (to == null) say(R.string.name_invalid) else if (to != path) send()
+}
+
+/** To another folder; asked first when that changes who can read it. */
+fun AppCompatActivity.moveFolder(path: String) {
+    if (!mayWrite()) return
+    if (sharedWithOutside(path)) return tell(path, R.string.move_folder_outside)
+    val from = Paths.parent(path)
+    val folders = (listOf("") + library.items.values.filter { it.isFolder }.map { it.path }.sortedWith(Sorting.TITLES))
+        .filter { it != from && !Paths.within(it, path) }
+    if (folders.isEmpty()) return say(R.string.no_other_folder)
+    val names = folders.map { it.ifEmpty { Prefs.folder(this) } }.toTypedArray()
+    MaterialAlertDialogBuilder(this).setTitle(R.string.move_to).setItems(names) { _, i ->
+        val to = folders[i]
+        val shared = sharedFolders()
+        fun sharing(place: String) = shared.firstOrNull { Paths.within(place, it) }
+        val into = sharing(to)
+        val out = sharing(from)
+        when {
+            // One shared folder in another would be sent twice.
+            into != null && shared.any { Paths.within(it, path) } -> tell(path, R.string.move_folder_two)
+            into != null && into != out -> confirm(getString(R.string.move_folder_in, Paths.name(path), into), getString(R.string.move)) { placeFolder(path, to, Paths.name(path)) }
+            out != null && into != out -> confirm(getString(R.string.move_folder_out, Paths.name(path), out), getString(R.string.move)) { placeFolder(path, to, Paths.name(path)) }
+            else -> placeFolder(path, to, Paths.name(path))
+        }
+    }.show()
+}
+
+private fun AppCompatActivity.tell(path: String, text: Int) {
+    MaterialAlertDialogBuilder(this).setTitle(Paths.name(path)).setMessage(text).setPositiveButton(PondR.string.pond_ok, null).show()
+}
+
 /** A folder with all it holds. One that is shared, or holds one that is, stays until sharing is stopped. */
 fun AppCompatActivity.deleteFolder(path: String) {
     if (!mayWrite()) return
     val shared = sharedFolders()
-    if (shared.any { Paths.within(it, path) }) {
-        MaterialAlertDialogBuilder(this).setTitle(Paths.name(path)).setMessage(R.string.delete_folder_shared)
-            .setPositiveButton(PondR.string.pond_ok, null).show()
-        return
-    }
+    if (shared.any { Paths.within(it, path) }) return tell(path, R.string.delete_folder_shared)
     val (notes, others) = library.files().filter { Paths.within(it, path) }.partition { Paths.isNote(it) }
     val text = getString(R.string.delete_folder_text, Paths.name(path), notes.size, others.size) +
         if (isShared(path, shared)) "\n\n" + getString(R.string.delete_folder_others) else ""

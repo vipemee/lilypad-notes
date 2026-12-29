@@ -306,7 +306,6 @@ class ReadActivity : AppCompatActivity() {
         shown(OUTLINE, R.string.outline, R.drawable.ic_outline)
         shown(EDIT, R.string.edit, R.drawable.ic_edit)
         menu.add(Menu.NONE, RENAME, Menu.NONE, R.string.rename)
-        menu.add(Menu.NONE, MOVE, Menu.NONE, R.string.move_to)
         menu.add(Menu.NONE, DELETE, Menu.NONE, R.string.delete)
         menu.add(Menu.NONE, VERSIONS, Menu.NONE, R.string.versions)
         menu.add(Menu.NONE, INGREDIENTS, Menu.NONE, R.string.send_ingredients)
@@ -328,7 +327,6 @@ class ReadActivity : AppCompatActivity() {
             UNFOLD -> web.evaluateJavascript("LilyPad.foldAll(false)", null)
             EDIT -> if (mayWrite()) startActivity(EditActivity.intent(this, path))
             RENAME -> renameNote(path) { reopen(it) }
-            MOVE -> moveNote(path) { reopen(it) }
             DELETE -> deleteNote(path) { finish() }
             INGREDIENTS -> sendIngredients(Ingredients.of(library.text(path).orEmpty()), Paths.name(path).substringBeforeLast('.'))
             VERSIONS -> startActivity(ListActivity.intent(this, ListActivity.What.VERSIONS, path))
@@ -382,7 +380,6 @@ class ReadActivity : AppCompatActivity() {
         private const val PIN = 5
         private const val EDIT = 6
         private const val RENAME = 7
-        private const val MOVE = 8
         private const val DELETE = 9
         private const val VERSIONS = 10
 

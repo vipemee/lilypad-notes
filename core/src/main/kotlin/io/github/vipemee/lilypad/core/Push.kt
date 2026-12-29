@@ -79,9 +79,11 @@ class Push(
     }
 
     fun run(): PushResult {
-        total = journal.folders().size + journal.pending
+        total = journal.folders().size + journal.folderMoves().size + journal.pending
         // First, so that a folder made again under the same name is a new one.
         foldersToTrash()
+        // Before the new folders: one may have the name another had.
+        for ((from, to) in journal.folderMoves()) step { moveFolder(from, to) }
         for (folder in journal.folders()) step {
             mkdirs(folder)
             journal.folderMade(folder)
@@ -138,6 +140,28 @@ class Push(
 
     private fun taken(path: String): Boolean =
         path in state.items || path in journal.dirty() || path in journal.moves() || path in journal.gone()
+
+    /** In one go, with what the phone may not know of; when the server cannot, its files follow one by one. */
+    private fun moveFolder(from: String, to: String) {
+        val there = state.items[from]?.isFolder == true
+        if (!there || to in state.items) return journal.folderMoved(from, to, whole = false, left = there)
+        mkdirs(Paths.parent(to))
+        try {
+            server.move(from, to)
+        } catch (e: Changed) {
+            return journal.folderMoved(from, to, whole = false, left = true)
+        }
+        val items = state.items.values.filter { Paths.within(it.path, from) }
+        fun home(item: Item) = Paths.rehome(item.path, from, to)
+        for (item in items) if (!item.isFolder) mirror.read(item.path)?.let { mirror.write(home(item), it) }
+        journal.folderMoved(from, to, whole = true)
+        for (item in items) {
+            state.items.remove(item.path)
+            state.items[home(item)] = item.copy(path = home(item))
+            if (!item.isFolder) mirror.delete(item.path)
+        }
+        result.sent += items.count { !it.isFolder }
+    }
 
     private fun move(from: String, to: String) {
         val item = state.items[from]

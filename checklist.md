@@ -110,3 +110,12 @@ beta8 makes it when "Notes" already has a folder of that name whose files differ
 - [ ] **lp52** Make a test folder with two notes and a picture. Long press on it, "Delete the folder": it goes, on the computer it is in `LilyPad/trash`, and "Trash" in the app restores a note. Try it on a shared folder: the app refuses and says why.
 - [ ] **lp53** Menu (three dots): "Guided tour" first, "About" last with version and licences; neither is in Settings any more. Look in French too.
 - [ ] **lp54** Without conflicts, no "Conflicts" in the menu. With one (the same line changed on the phone and the computer before a sync): three dots orange, "Conflicts to resolve (1)" in red; delete the copy: both go.
+
+## Try the twelfth beta (0.1.0-beta12): folders, recipes, menus
+
+- [ ] **lp55** Long press on a test folder: rename it, then move it into another one. On the computer it has moved with all its files, and nothing is in `LilyPad/trash`. Its pictures still show.
+- [ ] **lp56** Rename the shared folder on one phone, sync both: the other phone keeps its own name for it, nothing is deleted or doubled, and a change on each side still arrives.
+- [ ] **lp57** "+", "Recipe": type "far", take "farine", then a quantity from the list; add two more ingredients, one new; "Next", write the recipe, "Save". The note reads well, also on the computer. Turn the phone half way: nothing is lost.
+- [ ] **lp58** Send the ingredients of that recipe, and of an older one, to FrogTick: every quantity is in the quantity field and none in the name. Write down the lines that are read wrongly.
+- [ ] **lp59** The menus: no "Sync now", "New folder" or "Delete the folder" in the list's, no "Move to" in a note's.
+- [ ] **lp60** Go through the guided tour in French (three new pages) and read the sign-in text under "Account and groups" when signed out: is it now clear that the members of a group only reach the shared folder?

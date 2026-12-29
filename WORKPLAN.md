@@ -82,3 +82,19 @@ Released in 0.1.0-beta11.
 - [ ] P1 Delete a folder with all it holds, to the trash; refused while it is shared (owner test lp52)
 - [ ] P1 "About" in the menu (version, licences), removed from Settings; "Guided tour" first in the menu, removed from Settings (owner test lp53)
 - [ ] P2 "Conflicts" in the menu only when there are some, highlighted (owner test lp54)
+
+## 14. Shorter menus, folders by a long press, recipes that ask (owner, 2026-12-29)
+Built in 0.1.0-beta12; unit and Robolectric tests pass.
+- [ ] P1 Menu: "Sync now" removed (the same as pulling the list down); "New folder" is under "+"; "Delete the folder" and, in a note, "Move to" are by a long press only (owner test lp59)
+- [ ] P1 Long press on a folder: rename, move, delete. The folder moves in one go on the server; a shared folder stays shared (owner tests lp55, lp56)
+- [ ] P1 Recipe: asks for the ingredients (names and quantities proposed from the other recipes), then for the recipe (owner test lp57)
+- [ ] P1 Ingredients sent to a list with the quantity apart from the name (`name × quantity`, which FrogTick reads) (owner test lp58)
+- [ ] P2 Texts of the three apps: the members of a group only reach the folder shared with the group (checked in pond-kit: one share per account, on the group's folder only; never a public link, never the app password)
+- [ ] P2 Guided tour brought up to date (owner test lp60)
+
+## 15. Locked folders and desktop bridge (owner, 2026-12-29; design section 6c, replaces section 9)
+For 0.1.0-beta13.
+- [ ] Encrypted format for names and contents, written down in `docs/LOCKED.md`, the same test vectors for the phone and the bridge
+- [ ] Phone: lock and unlock a folder, keys in the Android Keystore, optional recovery key, warning about old readable copies
+- [ ] Phone: pair a computer by QR code, unpair
+- [ ] Bridge (`bridge/`): plain local copy, both ways, merge, conflicts, trash, stop before many deletions

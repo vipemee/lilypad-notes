@@ -190,6 +190,15 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         }
         val sid = data.optString("sid")
         val notes = Prefs.folder(context)
+        // Renamed or moved on this account's other phone.
+        if (data.optString("notes") == notes && library.items[folder]?.isFolder != true) {
+            val other = places(cloud).optJSONObject(group.groupId)?.takeIf { it.optString("sid") == sid && it.optString("notes") == notes }?.optString("folder")
+            if (other != null && library.items[other]?.isFolder == true) {
+                folder = other
+                data.put("folder", folder)
+                pond.setData(group.groupId, data)
+            }
+        }
         if (data.optString("notes") != notes) {
             folder = carry(cloud, group, data) ?: return
             changed.set(true)
@@ -212,7 +221,9 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             if (sid.isEmpty()) group.groupId else "${group.groupId}/$sid", group.memberId, group.members.map { it.id }.toSet(),
             // A file holds its content encoded as text, with some overhead.
             GroupFolder(cloud, root, max / 3 * 4 + 65536),
-            LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")) { Prefs.folder(context) == notes },
+            LocalFolder(library, folder, group.isCreator && data.optBoolean("outside")) {
+                Prefs.folder(context) == notes && pond.data(group.groupId)?.optString("folder") == folder
+            },
             memory, keys, bases, group.isCreator, Setting.REMOVE_PERCENT.get(context),
             allow = group.groupId in allowedDeletions,
             // Folders that seem unchanged are all the same looked into from time to time.
@@ -235,7 +246,9 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             library.shareFailed = result.failed
             library.sharing(0, 0)
             data.put("memory", memory.toJson())
-            pond.setData(group.groupId, data)
+            // Renamed or stopped by the user meanwhile: that stays.
+            val now = pond.data(group.groupId)?.optString("folder").orEmpty()
+            if (now.isNotEmpty()) pond.setData(group.groupId, data.put("folder", now))
         }
     }
 
@@ -376,6 +389,24 @@ fun Context.sharedFolders(): List<String> {
         val data = pond.data(view.id) ?: return@mapNotNull null
         data.optString("folder").takeIf { it.isNotEmpty() && data.optString("notes") == Prefs.folder(this) }
     }
+}
+
+/** The folder [from] is to be at [to]: what is shared in it goes on being shared. */
+fun Context.sharedMoved(from: String, to: String) {
+    val pond = app.pond
+    for (view in pond.views) {
+        val data = pond.data(view.id)?.let { JSONObject(it.toString()) } ?: continue
+        val folder = data.optString("folder")
+        if (folder.isEmpty() || data.optString("notes") != Prefs.folder(this) || !Paths.within(folder, from)) continue
+        pond.setData(view.id, data.put("folder", Paths.rehome(folder, from, to)))
+    }
+}
+
+/** Whether the shared [folder] came with pictures kept next to it: they would be lost if it moved alone. */
+fun Context.sharedWithOutside(folder: String): Boolean = app.pond.views.any { view ->
+    val data = app.pond.data(view.id)
+    data != null && data.optString("folder") == folder &&
+        ShareMemory.fromJson(data.optJSONObject("memory")).files.any { (path, version) -> path.startsWith("../") && !version.deleted }
 }
 
 /** Whether [path], a file or a folder, is one of the [shared] folders or in one. */

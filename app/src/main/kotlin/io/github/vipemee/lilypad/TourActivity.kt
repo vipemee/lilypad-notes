@@ -25,7 +25,7 @@ import io.github.vipemee.pond.R as PondR
 
 /** The guided tour, at the first start and from Settings, as in the sibling apps: one subject a page. */
 class TourActivity : AppCompatActivity() {
-    private val pages = listOf(::welcome, ::account, ::folder, ::privacy, ::permissions, ::ready)
+    private val pages = listOf(::welcome, ::account, ::folder, ::notes, ::recipes, ::share, ::privacy, ::permissions, ::ready)
     private var page = 0
 
     private lateinit var progress: ProgressBar
@@ -123,9 +123,30 @@ class TourActivity : AppCompatActivity() {
         info(R.string.tour_folder_copy, R.string.tour_folder_copy_text)
     }
 
+    private fun notes() {
+        heading(R.string.tour_notes_title)
+        info(R.string.tour_notes_add, R.string.tour_notes_add_text)
+        info(R.string.tour_notes_press, R.string.tour_notes_press_text)
+        info(R.string.tour_notes_sync, R.string.tour_notes_sync_text)
+        info(R.string.tour_notes_lost, R.string.tour_notes_lost_text)
+    }
+
+    private fun recipes() {
+        heading(R.string.tour_recipes_title)
+        info(R.string.tour_recipes_ask, R.string.tour_recipes_ask_text)
+        info(R.string.tour_recipes_send, R.string.tour_recipes_send_text)
+    }
+
+    private fun share() {
+        heading(R.string.tour_share_title)
+        text(R.string.tour_share_text)
+        info(R.string.tour_who_group, R.string.tour_who_group_text)
+    }
+
     private fun privacy() {
         heading(R.string.tour_privacy_title)
         reveal(R.string.tour_who_murena, R.string.tour_who_murena_text)
+        reveal(R.string.tour_who_group, R.string.tour_who_group_text)
         reveal(R.string.tour_who_account, R.string.tour_who_account_text)
         reveal(R.string.tour_who_phone, R.string.tour_who_phone_text)
         reveal(R.string.tour_who_web, R.string.tour_who_web_text)

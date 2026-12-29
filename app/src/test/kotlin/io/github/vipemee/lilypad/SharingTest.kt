@@ -565,6 +565,56 @@ class SharingTest {
         assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { "Journal2" in it })
     }
 
+    @Test fun aSharedFolderStaysSharedUnderAnotherNameAndPlace() {
+        val bob = Bob()
+        val id = shareProjects(bob)
+        val before = bob.files.keys.toSet()
+        fun move(path: String, folder: String, name: String) = library.moveFolder(path, folder, name) { testApp.sharedMoved(path, it) }
+        assertEquals("Plans", move("Projects", "", "Plans"))
+        bob.files["Budget notes.md"] = bob.files.getValue("Budget notes.md") + "\nfrom bob\n"
+        together(bob)
+        assertEquals("nothing deleted, nothing doubled for the other", before, bob.files.keys.toSet())
+        assertTrue(remote("Plans/Budget notes.md")!!.contains("from bob"))
+        assertEquals("Plans", ann.data(id)!!.optString("folder"))
+        assertTrue(server.text("ann:LilyPad/shares.json")!!.contains("Plans"))
+
+        // With the folder that holds it.
+        assertEquals("Kitchen/Plans", move("Plans", "Kitchen", "Plans"))
+        assertEquals("Cooking", move("Kitchen", "", "Cooking"))
+        val opened = library.open("Cooking/Plans/Budget notes.md")!!
+        library.save("Cooking/Plans/Budget notes.md", "from ann".toByteArray(), opened)
+        together(bob)
+        assertEquals("from ann", bob.files["Budget notes.md"])
+        assertEquals(before, bob.files.keys.toSet())
+        assertNull(remote("Projects/Budget notes.md"))
+        assertEquals(listOf("Cooking/Plans"), testApp.sharedFolders())
+    }
+
+    @Test fun aSharedFolderIsRenamedWhileItIsBeingExchanged() {
+        val bob = Bob()
+        val id = shareProjects(bob)
+        val before = bob.files.keys.toSet()
+        bob.files["New.md"] = "new"
+        bob.pond.round()
+        var renamed = false
+        testApp.cloud.trouble = { request ->
+            // In the middle of the exchange, on its own thread.
+            if (!renamed && "/objects/" in request) {
+                renamed = true
+                library.moveFolder("Projects", "", "Plans") { testApp.sharedMoved("Projects", it) }
+            }
+            null
+        }
+        repeat(2) { runCatching { round() } }
+        testApp.cloud.trouble = null
+        assertTrue(renamed)
+        together(bob)
+        assertEquals("Plans", ann.data(id)!!.optString("folder"))
+        assertEquals(before + "New.md", bob.files.keys.toSet())
+        assertEquals("new", remote("Plans/New.md"))
+        assertTrue(server.files.keys.none { it.startsWith("ann:Notes/Projects") })
+    }
+
     @Test fun aSharedFolderIsNotDeletedWhileItIsShared() {
         val bob = Bob()
         val id = shareProjects(bob)

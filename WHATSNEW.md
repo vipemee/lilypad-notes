@@ -1,5 +1,19 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta12 (2026-12-29, folders by a long press, recipes that ask, shorter menus)
+
+### New features
+- A long press on a folder also renames or moves it, with all it holds. It moves in one go on the server, so files the phone does not know of yet come along. The links of its notes that lead out of it are written again. A shared folder stays shared under its new name or place; the app asks before a folder goes into or out of a shared one.
+- "+", "Recipe" asks for the ingredients one by one, each with its quantity, then for the recipe. The ingredients of the other recipes are proposed as you type, then the quantities they give. The note is made when you save.
+- "+" also makes a folder.
+
+### Improvements
+- "Send ingredients": each quantity is sent apart from the name (`farine × 200 g`), so that FrogTick puts it in its own field. More ways of writing a quantity are understood: "4 cuil. à soupe huile", "2 c a soupe de sucre", "Sucre 45 g", "12,5 cl + 25 cl d'eau".
+- Shorter menus: "Sync now" is gone (pulling the list down does the same); "New folder" is under "+"; "Delete the folder", and "Move to" in a note, are by a long press.
+- The guided tour has three new pages: notes and folders, recipes, sharing.
+- The tour and the sign-in text say what the members of a group can reach: only the folder shared with that group. That an app password opens a whole account concerns your own phone only.
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta11 (2026-12-29, menu, deleting folders)
 
 ### New features

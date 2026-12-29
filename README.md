@@ -9,10 +9,10 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Folders and cards, compact view, pinned notes, sorting per folder.
 - Read view: foldable sections and outline, tables, code, checkboxes, math, Mermaid, links between notes, pictures, find in note.
 - Ranked offline search that ignores accents and forgives a typo.
-- Editor with toolbar, undo/redo and autosave; checkboxes tick in the read view; new, rename, move, delete; pictures from the gallery or camera.
+- Editor with toolbar, undo/redo and autosave; checkboxes tick in the read view; new, rename, move, delete, for notes and folders; pictures from the gallery or camera.
 - Two-way sync with merge, conflict copies, previous versions, a trash, and a question before many notes are removed.
 - Groups of accounts with safety numbers, each able to share one folder of notes, end-to-end encrypted on the way.
-- A built-in recipe template.
+- Recipes: the app asks for the ingredients, proposes those of your other recipes with their quantities, then asks for the recipe.
 - Send a recipe's ingredients to FrogTick or any app that takes text.
 - English and French, light and dark.
 
@@ -23,7 +23,7 @@ Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/
 
 ## Privacy and security
 - Notes are **not encrypted**: Murena can read them.
-- The app password gives technical access to your whole account: Nextcloud cannot limit it to a folder. The app limits itself to your notes folder and its own folder `LilyPad`.
+- The app password gives technical access to your whole account: Nextcloud cannot limit it to a folder. The app limits itself to your notes folder and its own folder `LilyPad`. This concerns your own phone and account: the members of a group never receive that password and can only reach the folder shared with the group.
 - The copy on the phone is in the app's private storage, left out of backups, and removed at sign-out; changes not sent yet are kept until you sign in again.
 - A note cannot run code or load anything from the network. A web picture is fetched only when you tap it.
 

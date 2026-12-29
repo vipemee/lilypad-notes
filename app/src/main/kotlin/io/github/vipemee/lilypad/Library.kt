@@ -590,6 +590,36 @@ class Library(private val context: Context) {
         changedHere()
     }
 
+    /**
+     * Renames or moves a folder with all it holds. [before] is told the new path just before anything changes.
+     * The links of its notes that lead out of it are written again. Returns the new path, or null when the name
+     * cannot be used.
+     */
+    fun moveFolder(path: String, folder: String, name: String, before: (String) -> Unit = {}): String? {
+        val pending = changes()
+        val clean = Names.clean(name) ?: return null
+        if (Paths.within(folder, path)) return null
+        if (Paths.join(folder, clean) == path) return path
+        val target = free(folder, clean, but = path) ?: return null
+        val all = files().toSet()
+        fun moved(file: String) = if (Paths.within(file, path)) Paths.rehome(file, path, target) else file
+        val under = all.filter { Paths.within(it, path) }
+        before(target)
+        for (note in under.filter { Paths.isNote(it) }) {
+            val opened = open(note) ?: continue
+            val text = Editable.decode(opened.data) ?: continue
+            val new = Links.rebase(text, Paths.parent(note), Paths.parent(moved(note)), all, ::moved)
+            if (new != text) save(note, new.toByteArray(), opened)
+        }
+        val marks = context.marks
+        marks.pins.filter { Paths.within(it, path) }.forEach { marks.movePin(it, moved(it)) }
+        items.values.filter { it.isFolder && Paths.within(it.path, path) }.forEach { marks.sort(moved(it.path), marks.sort(it.path)) }
+        pending.moveFolder(path, target, under)
+        under.forEach { versions.rename(it, moved(it)) }
+        changedHere()
+        return target
+    }
+
     /** The copies kept because of a conflict, to be compared and deleted. */
     fun conflicts(): List<String> = files().filter { Paths.isNote(it) && Names.isConflict(it) }.sorted()
 

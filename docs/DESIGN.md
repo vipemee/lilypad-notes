@@ -167,3 +167,17 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
   to send them, it stays on `Notes-test`, writable, and moves after the sync that sends them.
 - Naming `Notes-test` in the settings while it was already the default wrote nothing down, so such a phone is
   treated as never having chosen, and moves.
+
+## 13. Folders and recipes (owner, 2026-12-29, beta12)
+
+- Renaming or moving a folder is one move on the server. Until it is sent, the phone keeps it as a move of each
+  file plus the folder's own; when the server cannot do it in one go (a folder of that name came meanwhile), the
+  files go one by one, never over another file, and the old folder goes to the trash once it is empty.
+- A shared folder is followed by its place, kept with the group and in `LilyPad/shares.json` for the account's
+  other phone. A shared folder with pictures kept next to it can be renamed, not moved. One shared folder never
+  goes into another.
+- As for a single note, links of other notes to a moved folder are not written again: the app never rewrites a
+  note the user did not edit.
+- An ingredient is written `- name : quantity`; the last " : " separates them, and a " : " typed in a name
+  becomes " - ". Lines written by hand ("200 g de farine") are read too.
+- To a list app, an ingredient is sent as `- name × quantity`, the form FrogTick writes and reads itself.

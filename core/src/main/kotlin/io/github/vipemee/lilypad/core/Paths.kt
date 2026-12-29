@@ -20,6 +20,9 @@ object Paths {
     /** Whether [path] is [folder] or in it, at any depth. */
     fun within(path: String, folder: String) = path == folder || path.startsWith("$folder/")
 
+    /** [path], which is [from] or in it, once that folder is at [to]. */
+    fun rehome(path: String, from: String, to: String) = to + path.removePrefix(from)
+
     fun isNote(path: String) = name(path).let { it.length > 3 && it.endsWith(".md", ignoreCase = true) }
 
     /** The title shown: the file name, without ".md". */

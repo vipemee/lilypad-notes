@@ -219,8 +219,19 @@ class SafetyTest {
         }
 
         override fun move(from: String, to: String) {
-            if (to in files) throw Changed()
+            if (to in files || to in folders || files.keys.any { it.startsWith("$to/") }) throw Changed()
             changes.add("move $from $to")
+            if (from !in files) {
+                folders.filter { Paths.within(it, from) }.forEach {
+                    folders.remove(it)
+                    folders.add(Paths.rehome(it, from, to))
+                }
+                files.keys.filter { Paths.within(it, from) }.forEach {
+                    versions[Paths.rehome(it, from, to)] = versions.getValue(it)
+                    files[Paths.rehome(it, from, to)] = files.remove(it)!!
+                }
+                return
+            }
             versions[to] = versions.getValue(from)
             files[to] = files.remove(from)!!
         }
@@ -232,7 +243,7 @@ class SafetyTest {
         override fun trash(path: String) {
             changes.add("trash $path")
             folders.removeAll { Paths.within(it, path) }
-            files.keys.filter { Paths.within(it, path) }.also { check(it.isNotEmpty()) }.forEach { trash[it] = files.remove(it)!! }
+            files.keys.filter { Paths.within(it, path) }.forEach { trash[it] = files.remove(it)!! }
         }
     }
 
@@ -272,7 +283,7 @@ class SafetyTest {
     private fun text(path: String) = String(journal.content(path) ?: mirror.files.getValue(path))
 
     private fun edit(path: String, new: String) =
-        journal.edit(path, new.toByteArray(), mirror.files[path], state.items[path]?.tag)
+        journal.edit(path, new.toByteArray(), mirror.files[journal.origin(path)], state.items[journal.origin(path)]?.tag)
 
     private fun start(vararg files: Pair<String, String>) {
         files.forEach { server.change(it.first, it.second) }
@@ -522,6 +533,113 @@ class SafetyTest {
         assertEquals(setOf("Trip/z.md", "Trip two/c.md", "d.md"), server.files.keys)
         assertEquals(setOf("Trip/a.md", "Trip/sub/b.md"), server.trash.keys)
         assertTrue(journal.isEmpty)
+    }
+
+    // ── a folder renamed or moved ─────────────────────────────────────────
+
+    private fun moveFolder(from: String, to: String) =
+        journal.moveFolder(from, to, journal.view(state.items).values.filter { !it.isFolder && Paths.within(it.path, from) }.map { it.path })
+
+    private fun shown() = journal.view(state.items).keys
+
+    /** After a sync, nothing is left to send and the phone shows what the server has. */
+    private fun settled(vararg files: Pair<String, String>) {
+        sync()
+        assertTrue("nothing left to send", journal.isEmpty)
+        assertEquals(files.toMap(), server.files.toMap())
+        assertEquals(files.toMap(), mirror.files.mapValues { String(it.value) })
+        sync()
+        assertEquals(files.map { it.first }.toSet(), state.items.values.filter { !it.isFolder }.map { it.path }.toSet())
+    }
+
+    @Test fun aFolderIsRenamedInOneGoWithWhatThePhoneDoesNotKnow() {
+        trip()
+        moveFolder("Trip", "Voyage")
+        assertEquals(setOf("Voyage", "Voyage/a.md", "Voyage/sub", "Voyage/sub/b.md", "Trip two", "Trip two/c.md", "d.md"), shown())
+        assertEquals("kept through a restart", listOf("Trip" to "Voyage"), Journal(temp.root.resolve("journal")).folderMoves())
+        edit("Voyage/a.md", "a2") // changed before it was sent
+        server.change("Trip/new.md", "new")
+        settled("Voyage/a.md" to "a2", "Voyage/sub/b.md" to "b", "Voyage/new.md" to "new", "Trip two/c.md" to "c", "d.md" to "d")
+        assertEquals(listOf("move Trip Voyage", "put Voyage/a.md"), server.changes)
+        assertTrue(server.trash.isEmpty())
+    }
+
+    @Test fun foldersAreRenamedAndMovedSeveralTimesBeforeASync() {
+        trip()
+        moveFolder("Trip", "One")
+        moveFolder("One/sub", "One/under")
+        moveFolder("One", "Trip two/Last")
+        journal.move("Trip two/Last/a.md", "a.md")
+        assertEquals(setOf("Trip two", "Trip two/c.md", "Trip two/Last", "Trip two/Last/under", "Trip two/Last/under/b.md", "a.md", "d.md"), shown())
+        settled("a.md" to "a", "Trip two/Last/under/b.md" to "b", "Trip two/c.md" to "c", "d.md" to "d")
+    }
+
+    @Test fun theNameOfARenamedFolderIsFreeAgain() {
+        trip()
+        moveFolder("Trip", "Old")
+        moveFolder("Trip two", "Trip")
+        journal.addFolder("Trip two")
+        journal.create("Trip two/n.md", "n".toByteArray())
+        assertTrue(shown().containsAll(listOf("Old/a.md", "Trip/c.md", "Trip two/n.md")))
+        settled("Old/a.md" to "a", "Old/sub/b.md" to "b", "Trip/c.md" to "c", "Trip two/n.md" to "n", "d.md" to "d")
+    }
+
+    @Test fun aRenamedFolderCanBeDeletedWholeOrInPart() {
+        trip()
+        allow = true
+        moveFolder("Trip", "Voyage")
+        deleteFolder("Voyage/sub")
+        assertEquals(setOf("Voyage", "Voyage/a.md", "Trip two", "Trip two/c.md", "d.md"), shown())
+        settled("Voyage/a.md" to "a", "Trip two/c.md" to "c", "d.md" to "d")
+        assertEquals(mapOf("Trip/sub/b.md" to "b"), server.trash)
+        moveFolder("Voyage", "Again")
+        deleteFolder("Again")
+        assertEquals(setOf("Trip two", "Trip two/c.md", "d.md"), shown())
+        settled("Trip two/c.md" to "c", "d.md" to "d")
+        assertEquals(setOf("Trip/sub/b.md", "Voyage/a.md"), server.trash.keys)
+    }
+
+    @Test fun aNoteDeletedInARenamedFolderIsTheOneThatGoes() {
+        trip()
+        allow = true
+        journal.delete("Trip/a.md", state.items["Trip/a.md"]!!.tag)
+        moveFolder("Trip", "Voyage")
+        settled("Voyage/sub/b.md" to "b", "Trip two/c.md" to "c", "d.md" to "d")
+        assertEquals("a", server.trash.values.single())
+    }
+
+    @Test fun aFolderOfThatNameMadeMeanwhileOnTheServerIsNotWrittenOver() {
+        trip()
+        moveFolder("Trip", "Voyage")
+        server.change("Voyage/a.md", "theirs")
+        sync()
+        sync()
+        assertEquals("theirs", server.files["Voyage/a.md"])
+        assertEquals("a", server.files["Voyage/a (2).md"])
+        assertEquals("b", server.files["Voyage/sub/b.md"])
+        assertTrue(server.files.keys.none { it.startsWith("Trip/") })
+        assertTrue(journal.isEmpty)
+    }
+
+    @Test fun aFolderRenamedBeforeItWasEverSent() {
+        start("a.md" to "a")
+        journal.addFolder("New/sub")
+        journal.create("New/n.md", "n".toByteArray())
+        moveFolder("New", "Newer")
+        assertEquals(setOf("a.md", "Newer", "Newer/sub", "Newer/n.md"), shown())
+        settled("a.md" to "a", "Newer/n.md" to "n")
+        assertTrue(server.changes.none { "move" in it })
+    }
+
+    @Test fun linksThatLeadOutOfAMovedFolderFollow() {
+        val files = setOf("Trip/a.md", "Trip/img/x.png", "resources/y.png", "b.md")
+        fun moved(path: String) = if (Paths.within(path, "Trip")) Paths.rehome(path, "Trip", "Old/Trip") else path
+        val text = "[a](a.md) ![](img/x.png) ![](../resources/y.png) [b](../Trip/a.md) [web](https://a.b) [gone](no.md)"
+        assertEquals(
+            "[a](a.md) ![](img/x.png) ![](../../resources/y.png) [b](../Trip/a.md) [web](https://a.b) [gone](no.md)",
+            Links.rebase(text, "Trip", "Old/Trip", files, ::moved),
+        )
+        assertEquals("[b](a.md)", Links.rebase("[b](../Trip/a.md)", "Trip", "T", files) { if (Paths.within(it, "Trip")) Paths.rehome(it, "Trip", "T") else it })
     }
 
     @Test fun aFolderNeverSentLeavesNothing() {

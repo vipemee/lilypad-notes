@@ -200,17 +200,20 @@ object Links {
 
     /**
      * [text], a note going from [from] to [to], with its links to files of [files] written so that they still
-     * lead there. Code blocks are left alone.
+     * lead there. Code blocks are left alone. [moved]: where a file is afterwards, when others move along; a link
+     * that still leads there is then left as it is written.
      */
-    fun rebase(text: String, from: String, to: String, files: Set<String>): String {
-        if (from == to) return text
+    fun rebase(text: String, from: String, to: String, files: Set<String>, moved: ((String) -> String)? = null): String {
+        if (from == to && moved == null) return text
         var fenced = false
         return Lines.split(text).joinToString("") { line ->
             if (FENCE.containsMatchIn(line)) fenced = !fenced
             if (fenced) line else LINK.replace(line) { m ->
                 val link = m.groupValues[2]
-                val target = Paths.candidates(from, link).firstOrNull { it in files }
-                if (target == null || link.startsWith("/")) m.value else {
+                val old = Paths.candidates(from, link).firstOrNull { it in files }
+                val target = if (old == null || moved == null) old else moved(old)
+                val absolute = link.startsWith("/")
+                if (target == null || absolute && moved == null || moved != null && target in Paths.candidates(to, link)) m.value else {
                     val anchor = link.removeSuffix(">").let { l -> l.indexOf('#').let { if (it < 0) "" else l.substring(it) } }
                     m.groupValues[1] + relative(to, target) + anchor + m.groupValues[3] + m.groupValues[4]
                 }

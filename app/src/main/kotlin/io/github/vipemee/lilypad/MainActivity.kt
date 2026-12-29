@@ -149,6 +149,11 @@ class MainActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(context)
             adapter = this@MainActivity.adapter
         }
+        // Pulling down is the only way to sync by hand: a screen reader is given it as an action.
+        ViewCompat.addAccessibilityAction(status, getString(R.string.sync_now)) { _, _ ->
+            app.syncAll(library.fullDue)
+            true
+        }
         puller = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(color(PondR.color.hm_primary))
             addView(list, ViewGroup.LayoutParams(-1, -1))
@@ -216,24 +221,20 @@ class MainActivity : AppCompatActivity() {
             this.icon?.setTint(color(PondR.color.hm_on_topbar))
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         }
-        add(NEW, R.string.new_note, R.drawable.ic_add)
+        add(NEW, R.string.add_new, R.drawable.ic_add)
         add(SEARCH, R.string.search, R.drawable.ic_search)
         add(SORT, R.string.sort, R.drawable.ic_sort)
         menu.add(Menu.NONE, TOUR, Menu.NONE, R.string.tour_name)
         menu.add(Menu.NONE, CONFLICTS, Menu.NONE, R.string.conflicts)
-        menu.add(Menu.NONE, NEW_FOLDER, Menu.NONE, R.string.new_folder)
-        menu.add(Menu.NONE, DELETE_FOLDER, Menu.NONE, R.string.delete_folder)
         menu.add(Menu.NONE, GROUPS, Menu.NONE, PondR.string.pond_groups)
         menu.add(Menu.NONE, TRASH, Menu.NONE, R.string.trash)
         menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact
-        menu.add(Menu.NONE, SYNC, Menu.NONE, R.string.sync_now)
         menu.add(Menu.NONE, SETTINGS, Menu.NONE, R.string.settings)
         menu.add(Menu.NONE, ABOUT, Menu.NONE, R.string.menu_about)
         return true
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(DELETE_FOLDER).isVisible = folder.isNotEmpty()
         menu.findItem(CONFLICTS).apply {
             isVisible = conflicts > 0
             title = SpannableString(getString(R.string.conflicts_count, conflicts)).apply {
@@ -253,11 +254,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            NEW -> newNote(folder)
-            NEW_FOLDER -> newFolder(folder)
+            NEW -> addNew(folder)
             TOUR -> startActivity(Intent(this, TourActivity::class.java))
             ABOUT -> about()
-            DELETE_FOLDER -> deleteFolder(folder)
             GROUPS -> startActivity(Intent(this, GroupsActivity::class.java))
             CONFLICTS -> startActivity(ListActivity.intent(this, ListActivity.What.CONFLICTS))
             TRASH -> startActivity(ListActivity.intent(this, ListActivity.What.TRASH))
@@ -268,7 +267,6 @@ class MainActivity : AppCompatActivity() {
                 item.isChecked = marks.compact
                 render()
             }
-            SYNC -> app.syncAll(library.fullDue)
             SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
@@ -418,8 +416,13 @@ class MainActivity : AppCompatActivity() {
         addView(label(notes.toString(), muted = true, size = 13f))
         setOnClickListener { open(path) }
         setOnLongClickListener {
+            val choices = listOf<Pair<Int, () -> Unit>>(
+                R.string.rename to { renameFolder(path) },
+                R.string.move_to to { moveFolder(path) },
+                R.string.delete to { deleteFolder(path) },
+            )
             MaterialAlertDialogBuilder(context).setTitle(Paths.name(path))
-                .setItems(arrayOf(getString(R.string.delete_folder))) { _, _ -> deleteFolder(path) }.show()
+                .setItems(choices.map { getString(it.first) }.toTypedArray()) { _, i -> choices[i].second() }.show()
             true
         }
     }
@@ -542,15 +545,12 @@ class MainActivity : AppCompatActivity() {
         const val SEARCH = 1
         const val SORT = 2
         const val COMPACT = 3
-        const val SYNC = 4
         const val SETTINGS = 5
         const val NEW = 6
-        const val NEW_FOLDER = 7
         const val GROUPS = 8
         const val CONFLICTS = 9
         const val TRASH = 10
         const val TOUR = 11
         const val ABOUT = 12
-        const val DELETE_FOLDER = 13
     }
 }

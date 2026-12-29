@@ -1,9 +1,13 @@
 package io.github.vipemee.lilypad
 
+import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AutoCompleteTextView
+import android.widget.Button
 import android.widget.EditText
+import android.widget.Filterable
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
 import io.github.vipemee.lilypad.core.Editing
@@ -48,15 +52,16 @@ class WritingTest {
         assertEquals(1, library.versions.list(welcome).size)
     }
 
-    @Test fun plusOffersABlankNoteOrARecipe() {
+    @Test fun plusOffersABlankNoteARecipeOrAFolder() {
         signInAndSync()
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         settle()
-        fun make(kind: Int, name: String): android.content.Intent {
-            main.newNote("")
+        fun make(kind: Int, name: String): android.content.Intent? {
+            shadowOf(main).clearNextStartedActivities()
+            main.addNew("")
             idle()
             val kinds = (ShadowDialog.getLatestDialog() as AlertDialog).listView
-            assertEquals(listOf("Blank note", "Recipe"), (0 until kinds.count).map { kinds.adapter.getItem(it).toString() })
+            assertEquals(listOf("Blank note", "Recipe", "New folder"), (0 until kinds.count).map { kinds.adapter.getItem(it).toString() })
             kinds.performItemClick(kinds.getChildAt(kind), kind, kind.toLong())
             idle()
             val named = ShadowDialog.getLatestDialog() as AlertDialog
@@ -67,15 +72,117 @@ class WritingTest {
         }
         make(0, "Empty")
         assertEquals("", String(library.open("Empty.md")!!.data))
-        val opened = make(1, "Crêpes")
-        val text = "# Crêpes\n\n## Ingredients\n\n- \n\n## Recipe\n\n"
-        assertEquals(text, String(library.open("Crêpes.md")!!.data))
-        val editor = Robolectric.buildActivity(EditActivity::class.java, opened).setup().get()
-        val field = field(editor.window.decorView)!!
-        assertEquals(text.indexOf("- ") + 2, field.selectionStart)
-        assertEquals(emptyList<String>(), Ingredients.of(field.text.toString()))
+        assertNull(make(2, "Box"))
+        assertEquals(true, library.items["Box"]?.isFolder)
+
+        assertNotNull(library.create("", "Cake", "# Cake\n## Ingredients\n- 200 g flour\n- 3 eggs\n"))
+        settle()
+        val controller = Robolectric.buildActivity(RecipeActivity::class.java, make(1, "Pancakes.md")).setup()
+        val recipe = controller.get()
+        recipe.reading!!.join()
+        assertFalse("nothing is made before the end", library.isFile("Pancakes.md"))
+        fun fields() = all<AutoCompleteTextView>(recipe.window.decorView)
+        fun press(text: String) = all<Button>(recipe.window.decorView).first { it.text.toString() == text && it.isShown }.performClick()
+        fun proposed(field: AutoCompleteTextView, typed: String): List<String> {
+            var done = false
+            (field.adapter as Filterable).filter.filter(typed) { done = true }
+            val until = System.currentTimeMillis() + 5000
+            while (!done && System.currentTimeMillis() < until) {
+                Thread.sleep(10)
+                idle()
+            }
+            return (0 until field.adapter.count).map { field.adapter.getItem(it).toString() }
+        }
+        assertEquals(listOf("flour"), proposed(fields()[0], "FL"))
+        fields()[0].setText("Flour")
+        assertEquals("the quantity of the other recipe", listOf("200 g"), proposed(fields()[1], ""))
+        fields()[1].setText("250 g")
+        press("Add an ingredient")
+        press("Add an ingredient")
+        fields()[2].setText("Salt")
+        fields()[5].setText("2 pinches")
+        press("Next")
+        val steps = all<EditText>(recipe.window.decorView).last()
+        steps.setText("Mix.\n\nCook.")
+        press("Save")
+        assertFalse("a quantity of nothing is not saved", library.isFile("Pancakes.md"))
+        fields()[4].setText("Milk: whole")
+        controller.recreate() // the phone is turned
+        val turned = controller.get()
+        assertEquals(listOf("Flour", "250 g", "Salt", "", "Milk: whole", "2 pinches"), all<AutoCompleteTextView>(turned.window.decorView).map { it.text.toString() })
+        fun pressAgain(text: String) = all<Button>(turned.window.decorView).first { it.text.toString() == text && it.isShown }.performClick()
+        pressAgain("Next")
+        pressAgain("Save")
+        settle()
+        assertTrue(turned.isFinishing)
+        val text = "# Pancakes\n\n## Ingredients\n\n- Flour : 250 g\n- Salt\n- Milk: whole : 2 pinches\n\n## Recipe\n\nMix.\n\nCook.\n"
+        assertEquals(text, library.text("Pancakes.md"))
         sync()
-        assertEquals(text, remote("Crêpes.md"))
+        assertEquals(text, remote("Pancakes.md"))
+    }
+
+    /** What reaches the list app: each quantity apart from its name, whatever the recipe looks like. */
+    @Test fun ingredientsAreSentWithTheirQuantitiesApart() {
+        signInAndSync()
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        main.sendIngredients(Ingredients.of("## Ingredients\n- 200 g de farine\n- Lait : 1 l\n- Sel\n- 3 oeufs\n"), "Crêpes")
+        idle()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(listOf("farine \u2013 200 g", "Lait \u2013 1 l", "Sel", "oeufs \u2013 3"), (0 until dialog.listView.count).map { dialog.listView.adapter.getItem(it).toString() })
+        dialog.listView.performItemClick(dialog.listView.getChildAt(2), 2, 2)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        @Suppress("DEPRECATION")
+        val sent = shadowOf(main).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals("- farine × 200 g\n- Lait × 1 l\n- oeufs × 3", sent.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("Crêpes", sent.getStringExtra(Intent.EXTRA_SUBJECT))
+    }
+
+    private inline fun <reified T : View> all(view: View): List<T> = everyView(view).filterIsInstance<T>()
+
+    private fun everyView(view: View): List<View> =
+        listOf(view) + ((view as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { everyView(g.getChildAt(it)) } } ?: emptyList())
+
+    /** The choices of a long press on the row [name], after which [choice] is taken. */
+    private fun press(screen: MainActivity, name: String, choice: String): List<String> {
+        screen.adapter.rows.map { it() }.first { texts(it).first() == name }.performLongClick()
+        idle()
+        val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        val choices = (0 until list.count).map { list.adapter.getItem(it).toString() }
+        choices.indexOf(choice).let { list.performItemClick(list.getChildAt(it), it, it.toLong()) }
+        idle()
+        return choices
+    }
+
+    @Test fun aFolderIsRenamedAndMovedByALongPress() {
+        signInAndSync()
+        testApp.marks.pin("Projects/Budget notes.md", true)
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        testApp.cloud.writes.clear()
+        assertEquals(listOf("Rename", "Move to", "Delete"), press(screen, "Projects", "Rename"))
+        var dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals("Projects", field(dialog.window!!.decorView)!!.text.toString())
+        field(dialog.window!!.decorView)!!.setText("Plans")
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        settle()
+        assertTrue(library.isFile("Plans/Budget notes.md") && library.items["Projects"] == null)
+        press(screen, "Plans", "Move to")
+        dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val places = (0 until dialog.listView.count).map { dialog.listView.adapter.getItem(it).toString() }
+        assertTrue(places.toString(), "Kitchen" in places && places.none { it.startsWith("Plans") || it == "Notes" })
+        places.indexOf("Kitchen").let { dialog.listView.performItemClick(dialog.listView.getChildAt(it), it, it.toLong()) }
+        settle()
+        sync()
+        sync()
+        assertNotNull(remote("Kitchen/Plans/Budget notes.md"))
+        assertTrue(server.files.keys.none { it.startsWith("ann:Notes/Projects") || it.startsWith("ann:Notes/Plans") || "trash" in it })
+        assertEquals("whole, twice", 2, testApp.cloud.writes.count { it.startsWith("move Notes/") })
+        assertEquals(setOf("Kitchen/Plans/Budget notes.md"), testApp.marks.pins)
+        assertNotNull(library.text("Kitchen/Plans/Budget notes.md"))
+        assertEquals(0, library.journal!!.pending)
+        assertNull(library.moveFolder("Kitchen", "Kitchen/Plans", "Kitchen"))
+        assertNull(library.moveFolder("Kitchen", "", "..."))
     }
 
     private fun field(view: View): EditText? = view as? EditText
@@ -338,7 +445,11 @@ class WritingTest {
         val calm = menu(screen).drop(3) // the three signs of the bar
         assertEquals("Guided tour", calm.first())
         assertEquals("About", calm.last())
-        assertTrue(calm.toString(), calm.none { "onflict" in it } && "Delete the folder" !in calm)
+        val gone = listOf("Delete the folder", "New folder", "Sync now")
+        assertTrue(calm.toString(), calm.none { "onflict" in it || it in gone })
+        screen.adapter.rows.map { it() }.first { texts(it).first() == "Projects" }.performClick()
+        assertTrue(menu(screen).toString(), menu(screen).none { it in gone })
+        screen.onBackPressedDispatcher.onBackPressed()
         server.set("ann:Notes/Welcome (conflicted copy 2026-12-27 101010).md", "x".toByteArray())
         sync()
         assertTrue(menu(screen).toString(), "Conflicts to resolve (1)" in menu(screen))
@@ -364,11 +475,7 @@ class WritingTest {
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         settle()
         testApp.cloud.writes.clear()
-        screen.adapter.rows.map { it() }.first { texts(it).first() == "Projects" }.performLongClick()
-        idle()
-        val choice = (ShadowDialog.getLatestDialog() as AlertDialog).listView
-        choice.performItemClick(choice.getChildAt(0), 0, 0)
-        idle()
+        press(screen, "Projects", "Delete")
         assertTrue("not before the answer", library.items.containsKey("Projects"))
         (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
