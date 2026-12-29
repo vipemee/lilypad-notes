@@ -99,7 +99,7 @@
     <string name="tour_folder_copy_text">Ceci est une version bêta : gardez une copie de vos notes ailleurs, par exemple en téléchargeant le dossier depuis Murena Drive.</string>
     <string name="tour_privacy_title">Qui peut voir quoi</string>
     <string name="tour_who_murena">Murena peut-il lire mes notes ?</string>
-    <string name="tour_who_murena_text">Oui. Ce sont des fichiers ordinaires de votre compte, non chiffrés. N\'y mettez pas de données sensibles en les croyant protégées.</string>
+    <string name="tour_who_murena_text">Oui, les notes ordinaires : ce sont des fichiers de votre compte, non chiffrés. Mettez ce qu’il ne doit pas lire dans un dossier chiffré.</string>
     <string name="tour_who_account">À quoi l’application a-t-elle accès sur mon propre compte ?</string>
     <string name="tour_who_account_text">Cela ne concerne que votre téléphone et votre compte, pas les membres d’un groupe. Un mot de passe d’application ouvre tout le compte : Murena ne peut pas le limiter à un dossier. L’application se limite elle-même à votre dossier de notes, à son dossier « LilyPad » et aux dossiers de groupe partagés avec vous.</string>
     <string name="tour_who_phone">Que reste-t-il sur le téléphone ?</string>

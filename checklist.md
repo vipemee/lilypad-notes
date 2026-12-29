@@ -119,3 +119,17 @@ beta8 makes it when "Notes" already has a folder of that name whose files differ
 - [ ] **lp58** Send the ingredients of that recipe, and of an older one, to FrogTick: every quantity is in the quantity field and none in the name. Write down the lines that are read wrongly.
 - [ ] **lp59** The menus: no "Sync now", "New folder" or "Delete the folder" in the list's, no "Move to" in a note's.
 - [ ] **lp60** Go through the guided tour in French (three new pages) and read the sign-in text under "Account and groups" when signed out: is it now clear that the members of a group only reach the shared folder?
+
+## Try the thirteenth beta (0.1.0-beta13): encrypted folders, LilyPad Bridge
+
+Use a folder of copies, not your only ones. Update every phone of the account first.
+
+- [ ] **lp61** Long press on the test folder, "Encrypt the folder". Write down the recovery key. After the sync, the notes read as before on the phone, and the Murena website shows only names ending in `.lilypad` (and `lilypad-locked.json`).
+- [ ] **lp62** In it: edit, make, rename, move out (the app asks), delete a note, add a photo, restore one from the trash. All is right after a sync.
+- [ ] **lp63** On a second phone of the same account: the folder has a padlock and asks for the recovery key; with it, the notes come.
+- [ ] **lp64** Share the encrypted folder with a group (both phones on beta13): the member reads it, and on the member's Murena website it is encrypted too.
+- [ ] **lp65** Install LilyPad Bridge from the release page (Windows warns that the program is not signed: "More info", "Run anyway"). Choose the two folders, scan the QR code with the phone's camera app. Does the camera app open LilyPad Notes? Is the code the same?
+- [ ] **lp66** Sync the phone: the readable copy appears on the computer. Edit a note there and one on the phone; both arrive. Edit the same line on both sides: both texts are kept.
+- [ ] **lp67** Delete a note in the readable copy: it is in the trash of LilyPad Notes. Delete many at once: the bridge asks first.
+- [ ] **lp68** Settings, "Remove this computer": the bridge says so after the next sync. "Remove the readable copy" puts it in the computer's trash.
+- [ ] **lp69** "Decrypt the folder": the notes are ordinary files again on the website.

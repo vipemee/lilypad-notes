@@ -100,7 +100,7 @@
     <string name="tour_folder_copy_text">This is a beta: keep a copy of your notes elsewhere, for instance by downloading the folder from Murena Drive.</string>
     <string name="tour_privacy_title">Who can see what</string>
     <string name="tour_who_murena">Can Murena read my notes?</string>
-    <string name="tour_who_murena_text">Yes. They are ordinary files of your account, not encrypted. Do not put sensitive data in them on the assumption that it is protected.</string>
+    <string name="tour_who_murena_text">Yes, the ordinary ones: they are files of your account, not encrypted. Put what it should not read in an encrypted folder.</string>
     <string name="tour_who_account">What can the app reach on my own account?</string>
     <string name="tour_who_account_text">This is about your phone and your account only, not about the members of a group. An app password opens the whole account: Murena cannot limit it to a folder. The app limits itself to your notes folder, its own folder “LilyPad” and the group folders shared with you.</string>
     <string name="tour_who_phone">What stays on the phone?</string>

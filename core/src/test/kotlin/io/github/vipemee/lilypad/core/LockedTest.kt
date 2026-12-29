@@ -168,6 +168,11 @@ class LockedTest {
         val computer = Computer.parse(pc.getString("link"), 5)!!
         assertEquals(pc.getString("code"), computer.code)
         assertEquals("Office PC", computer.name)
+        // Read by the tests of the bridge; made again when LILYPAD_VECTORS says so, as it holds random parts.
+        if (System.getenv("LILYPAD_VECTORS") == "write") {
+            val says = JSONObject().put("notes", "Notes").put("folders", JSONObject().put("Private", JSONObject().put("id", key.id).put("key", B64u.encode(key.key))))
+            File("../bridge/test/phone.json").writeBytes(computer.seal(says.toString()))
+        }
     }
 
     @Test fun namesAndContentsAreAuthenticated() {

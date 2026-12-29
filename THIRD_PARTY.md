@@ -11,4 +11,6 @@ In `app/src/main/assets/reader/vendor/`, copied unchanged from the packages publ
 
 `npm audit` of these versions reported no known vulnerability on 2026-12-27. `mermaid.min.js` includes its own dependencies; their notices are in the file.
 
+In `bridge/electron/vendor/`: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4, MIT, `qrcode.min.js`. LilyPad Bridge runs on [Electron](https://www.electronjs.org/) (MIT).
+
 Other dependencies (Gradle): pond-kit (AGPL-3.0) and its libraries, AndroidX, Material Components, OkHttp (Apache-2.0).

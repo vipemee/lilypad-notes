@@ -181,3 +181,14 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
 - An ingredient is written `- name : quantity`; the last " : " separates them, and a " : " typed in a name
   becomes " - ". Lines written by hand ("200 g de farine") are read too.
 - To a list app, an ingredient is sent as `- name × quantity`, the form FrogTick writes and reads itself.
+
+## 14. Encrypted folders and the bridge as built (beta13; details of section 6c)
+
+- The format and its limits: [LOCKED.md](LOCKED.md). Only folders at the top of the notes folder.
+- Encryption sits between the sync and the server (`LockedNotes`): the copy on the phone, the search, the merge and
+  the sharing work on plain text as before.
+- One master key for the account, whose recovery key opens every folder; one derived key per folder and locking.
+- A member's copy of a folder shared encrypted is encrypted once by itself; the member may decrypt it.
+- The bridge keeps what was last the same on both sides, and compares each side with it. A file it cannot read is
+  left alone. What it replaces is kept 30 days next to its settings; deletions go to `LilyPad/trash`.
+- Not built: a computer giving the keys back to a new phone.

@@ -15,14 +15,16 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Recipes: the app asks for the ingredients, proposes those of your other recipes with their quantities, then asks for the recipe.
 - Send a recipe's ingredients to FrogTick or any app that takes text.
 - English and French, light and dark.
-
-Locked folders (a later beta) are planned: see [WORKPLAN.md](WORKPLAN.md).
+- Encrypted folders: Murena sees neither their notes nor their names. A recovery key opens them on another phone.
+- [LilyPad Bridge](bridge/), for Windows and Linux: a readable copy of the encrypted folders on your computer, for Obsidian or another editor, kept in step both ways.
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.
 
 ## Privacy and security
-- Notes are **not encrypted**: Murena can read them.
+- Notes are **not encrypted** unless you encrypt their folder (long press on a folder of the first level): Murena can read the others. What it still sees of an encrypted folder is written in [docs/LOCKED.md](docs/LOCKED.md).
+- Without the phone, only the recovery key opens the encrypted folders. Nobody can give it back.
+- LilyPad Bridge makes no network request. Its copy is not encrypted: protect the computer's disk.
 - The app password gives technical access to your whole account: Nextcloud cannot limit it to a folder. The app limits itself to your notes folder and its own folder `LilyPad`. This concerns your own phone and account: the members of a group never receive that password and can only reach the folder shared with the group.
 - The copy on the phone is in the app's private storage, left out of backups, and removed at sign-out; changes not sent yet are kept until you sign in again.
 - A note cannot run code or load anything from the network. A web picture is fetched only when you tap it.
@@ -35,7 +37,8 @@ Needs JDK 17, Android SDK 37 and [pond-kit](https://github.com/vipemee/pond-kit)
 ## Layout
 - `core/`: paths, links, note parsing, sync, merge, pending changes, search, sorting (plain Kotlin)
 - `app/`: the Android app; `app/src/main/assets/reader/`: the read view
-- `docs/DESIGN.md`: design; [THIRD_PARTY.md](THIRD_PARTY.md): bundled libraries
+- `bridge/`: LilyPad Bridge (Electron); `npm ci && npm test && npm start`
+- `docs/DESIGN.md`: design; `docs/LOCKED.md`: the format of encrypted folders; [THIRD_PARTY.md](THIRD_PARTY.md): bundled libraries
 
 ## License
 [AGPL-3.0](LICENSE)

@@ -1,5 +1,19 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta13 (2026-12-29, encrypted folders, LilyPad Bridge)
+
+### New features
+- Encrypted folders: a long press on a folder of the first level, then "Encrypt the folder". Its notes, pictures and names are encrypted on the phone; Murena, its website and other note apps can no longer read them. On the phone nothing changes: search, links, sharing, trash. "Decrypt the folder" puts it back.
+- A recovery key, shown with the first encrypted folder, opens them on another phone. **Write it down**: without the phone or the key, the notes are lost.
+- LilyPad Bridge, a program for Windows and Linux: a readable copy of the encrypted folders on the computer, for Obsidian or another editor, kept in step both ways. Paired by QR code. It works with the folder the Murena desktop client syncs, and makes no network request of its own.
+- A folder shared with a group and encrypted is encrypted for each member too, with their own key (from this version on).
+
+### Good to know
+- Readable copies from before stay in `LilyPad/trash`, in Murena's deleted files and in its file versions: empty them on the website.
+- Try it first with a folder of copies. Every phone of the account needs this version: an older one shows encrypted folders as unreadable files.
+- The guided tour has a page about it.
+- Tested with unit and Robolectric tests, and the bridge once on Windows with made-up folders; never on a phone nor with a real Murena server.
+
 ## 0.1.0-beta12 (2026-12-29, folders by a long press, recipes that ask, shorter menus)
 
 ### New features

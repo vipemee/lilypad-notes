@@ -75,7 +75,7 @@ test('only the paired computer reads the phone, and only the paired phone is bel
   assert.throws(() => openMessage(p, phoneSays({ ...p, secret: b64u(crypto.randomBytes(16)) }, {})));
 });
 
-test('the phone wrote this one', { skip: !fs.existsSync(new URL('./phone.json', import.meta.url)) }, () => {
+test('what the phone writes is read', () => {
   const said = fs.readFileSync(new URL('./phone.json', import.meta.url));
   assert.deepEqual(openMessage(v.computer, said), { notes: 'Notes', folders: { Private: { id: v.id, key: v.folderKey } } });
 });

@@ -93,8 +93,9 @@ Built in 0.1.0-beta12; unit and Robolectric tests pass.
 - [ ] P2 Guided tour brought up to date (owner test lp60)
 
 ## 15. Locked folders and desktop bridge (owner, 2026-12-29; design section 6c, replaces section 9)
-For 0.1.0-beta13.
-- [ ] Encrypted format for names and contents, written down in `docs/LOCKED.md`, the same test vectors for the phone and the bridge
-- [ ] Phone: lock and unlock a folder, keys in the Android Keystore, optional recovery key, warning about old readable copies
-- [ ] Phone: pair a computer by QR code, unpair
-- [ ] Bridge (`bridge/`): plain local copy, both ways, merge, conflicts, trash, stop before many deletions
+Built in 0.1.0-beta13; tests pass on the phone's side and the bridge's.
+- [x] Encrypted format for names and contents, written down in `docs/LOCKED.md`, the same test vectors for the phone and the bridge
+- [ ] Phone: lock and unlock a folder, keys in the Android Keystore, optional recovery key, warning about old readable copies (owner tests lp61 to lp64, lp69)
+- [ ] Phone: pair a computer by QR code, unpair (owner tests lp65, lp68)
+- [ ] Bridge (`bridge/`): plain local copy, both ways, merge, conflicts, trash, stop before many deletions (owner tests lp65 to lp68)
+- [ ] Later: a paired computer gives the keys back to a new phone (until then: the recovery key); QR code read inside the app, if the camera app does not open the link; signed installer
