@@ -19,6 +19,8 @@ private const val TRASH = "${Prefs.ROOT}/${Guard.TRASH}"
 private const val BRIDGES = "${Prefs.ROOT}/bridges"
 private const val STATE = "${Prefs.ROOT}/state.json"
 
+private const val MOST_LATER = 20
+
 private fun stamp() = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
 
 /** The notes folder [root] of the account. */
@@ -61,16 +63,20 @@ class CloudNotes(private val cloud: Cloud, private val root: String) : NotesServ
     /** To `LilyPad/trash/<time>/<where it was>`. */
     override fun trash(path: String) {
         cloud.checkOwn(Prefs.ROOT)
-        val target = "$TRASH/${stamp().format(Date())}/${full(path)}"
-        var folder = ""
-        for (part in Paths.parent(target).split('/')) {
-            folder = Paths.join(folder, part)
-            cloud.mkdir(folder)
-        }
-        try {
-            cloud.move(full(path), target)
-        } catch (e: Cloud.Changed) {
-            cloud.move(full(path), "$target.${System.nanoTime()}") // deleted twice within a second
+        val now = System.currentTimeMillis()
+        // Deleted twice within a second: the next second, as the name tells where it goes back.
+        for (later in 0..MOST_LATER) {
+            val target = "$TRASH/${stamp().format(Date(now + later * 1000L))}/${full(path)}"
+            var folder = ""
+            for (part in Paths.parent(target).split('/')) {
+                folder = Paths.join(folder, part)
+                cloud.mkdir(folder)
+            }
+            try {
+                return cloud.move(full(path), target)
+            } catch (e: Cloud.Changed) {
+                if (later == MOST_LATER) throw Changed()
+            }
         }
     }
 }

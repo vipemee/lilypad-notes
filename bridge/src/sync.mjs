@@ -46,7 +46,8 @@ function conflictName(rel, date, taken) {
   }
 }
 
-const stamp = (now) => new Date(now).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+/** Local time, as the phone writes and reads it. */
+const stamp = (now) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 
 export class FolderSync {
   /**
@@ -272,8 +273,11 @@ export class FolderSync {
   trash(rel) {
     const sealed = this.sealedPath(rel);
     const inside = path.relative(this.o.murena, sealed);
-    let target = path.join(this.o.murena, 'LilyPad', 'trash', stamp(this.o.now()), inside);
-    if (fs.existsSync(target)) target += `.${crypto.randomBytes(4).toString('hex')}`;
+    let target;
+    // Deleted twice within a second: the next second, as the name tells where it goes back.
+    for (let at = this.o.now(); !target || fs.existsSync(target); at += 1000) {
+      target = path.join(this.o.murena, 'LilyPad', 'trash', stamp(at), inside);
+    }
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.renameSync(sealed, target);
     this.emptied(path.dirname(sealed), this.locked);

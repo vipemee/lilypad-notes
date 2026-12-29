@@ -219,6 +219,19 @@ class LockingTest {
         assertEquals(text, library.text(note))
     }
 
+    /** Else the second one would go back under another name, and an encrypted name would not be read. */
+    @Test fun whatIsDeletedTwiceWithinASecondKeepsItsNameInTheTrash() {
+        signInAndSync()
+        val notes = CloudNotes(testApp.cloud, "Notes")
+        for (text in listOf("one", "two", "three", "four")) {
+            notes.put("Same.md", text.toByteArray(), null)
+            notes.trash("Same.md")
+        }
+        val same = trashed(testApp.cloud).filter { "Same" in it.original }
+        assertEquals(List(4) { "Notes/Same.md" }, same.map { it.original })
+        assertEquals(setOf("one", "two", "three", "four"), same.map { String(testApp.cloud.get(it.path)) }.toSet())
+    }
+
     @Test fun anEncryptedFolderIsRenamedButStaysAtTheTop() {
         signInAndSync()
         lockProjects()

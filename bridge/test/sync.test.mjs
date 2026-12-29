@@ -165,3 +165,18 @@ test('locked again with a new key: nothing looks deleted while the files come', 
   s().run();
   both(w, { 'a.md': 'a' });
 });
+
+test('a file deleted twice within a second keeps its name in the trash, dated as the phone reads it', () => {
+  const w = setup();
+  const now = () => new Date(2026, 11, 29, 22, 5, 7).getTime(); // local time
+  for (const text of ['one', 'two', 'three']) {
+    w.phone('a.md', text);
+    w.sync({ now }).run();
+    fs.rmSync(path.join(w.plain, 'a.md'));
+    w.sync({ now }).run({ allow: true });
+  }
+  const trash = path.join(w.murena, 'LilyPad', 'trash');
+  assert.deepEqual(fs.readdirSync(trash).sort(), ['20261229-220507', '20261229-220508', '20261229-220509']);
+  const texts = fs.readdirSync(trash).sort().map((s) => w.key.open(fs.readFileSync(path.join(trash, s, 'Notes', 'Private', w.key.sealName('a.md')))).toString());
+  assert.deepEqual(texts, ['one', 'two', 'three']);
+});

@@ -8,6 +8,9 @@
 - LilyPad Bridge, a program for Windows and Linux: a readable copy of the encrypted folders on the computer, for Obsidian or another editor, kept in step both ways. Paired by QR code. It works with the folder the Murena desktop client syncs, and makes no network request of its own.
 - A folder shared with a group and encrypted is encrypted for each member too, with their own key (from this version on).
 
+### Fixes
+- Two deletions of the same name within one second: the second one had a changed name in the trash, and came back under it. It now keeps its name.
+
 ### Good to know
 - Readable copies from before stay in `LilyPad/trash`, in Murena's deleted files and in its file versions: empty them on the website.
 - Try it first with a folder of copies. Every phone of the account needs this version: an older one shows encrypted folders as unreadable files.
