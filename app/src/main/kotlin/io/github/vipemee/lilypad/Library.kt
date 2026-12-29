@@ -9,7 +9,11 @@ import io.github.vipemee.lilypad.core.Cancelled
 import io.github.vipemee.lilypad.core.Editable
 import io.github.vipemee.lilypad.core.Item
 import io.github.vipemee.lilypad.core.Journal
+import io.github.vipemee.lilypad.core.FolderKey
 import io.github.vipemee.lilypad.core.Links
+import io.github.vipemee.lilypad.core.LockBook
+import io.github.vipemee.lilypad.core.LockedNotes
+import io.github.vipemee.lilypad.core.Marker
 import io.github.vipemee.lilypad.core.Mirror
 import io.github.vipemee.lilypad.core.Names
 import io.github.vipemee.lilypad.core.Note
@@ -31,6 +35,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+
+/** The keys on the phone cannot be read: nothing is sent, since it could go in plain text. */
+private class LocksUnreadable : IOException("keys unreadable")
 
 /** A file as read to be changed: the change is made from it, whatever happens meanwhile. */
 class Opened(val data: ByteArray, val tag: String)
@@ -150,6 +157,9 @@ class Library(private val context: Context) {
         listeners.remove(listener)
     }
 
+    /** Something the screens show has changed. */
+    fun touch() = changed()
+
     private fun changed() {
         main.post { listeners.toList().forEach { it() } }
     }
@@ -212,6 +222,12 @@ class Library(private val context: Context) {
         }
     }
 
+    /** The notes folder [root] on the server, its locked folders in plain text for the phone. */
+    fun notes(cloud: Cloud, root: String = Prefs.folder(context)): LockedNotes = LockedNotes(
+        CloudNotes(cloud, root), root, context.app.locks ?: throw IOException("signed out"),
+        { root == Prefs.folder(context) && Prefs.writable(context) }, { AppLog.error("lock", it) },
+    )
+
     private fun wifi(): Boolean = context.getSystemService(ConnectivityManager::class.java)?.let { !it.isActiveNetworkMetered } == true
 
     /**
@@ -239,10 +255,26 @@ class Library(private val context: Context) {
                 val keep = Prefs.keep(context)
                 val wanted = keep == Keep.ALL || (keep == Keep.WIFI && wifi())
                 val state = loadState()
-                val notes = CloudNotes(cloud, Prefs.folder(context))
+                val root = Prefs.folder(context)
+                val locks = try {
+                    context.app.locks!!
+                } catch (e: Exception) {
+                    AppLog.error("lock", e)
+                    throw LocksUnreadable()
+                }
+                val notes = notes(cloud, root)
                 val pending = journal
                 val writable = Prefs.writable(context)
                 val first = state.items.isEmpty()
+                var lockSaid: String? = null
+                if (writable) for (folder in locks.unlocking(root)) {
+                    // Before the folder is listed: what is readable in a locked folder would be encrypted again.
+                    if (!notes.unlock(folder)) {
+                        locks.lock("$root/$folder")
+                        lockSaid = context.getString(R.string.unlock_too_large, folder)
+                    }
+                }
+                val already = notes.leftReadable
                 val result = Sync(
                     notes, mirror(start), state, { wanted },
                     {
@@ -251,7 +283,10 @@ class Library(private val context: Context) {
                         if (start == generation) complete = true
                     },
                     { start != generation },
-                    stop = { gone ->
+                    stop = { listed ->
+                        // Another phone locked them: they are not deleted.
+                        val away = locks.foreign(root)
+                        val gone = listed.filter { it.substringBefore('/') !in away }
                         val all = state.items.values.count { !it.isFolder && Paths.isNote(it.path) }
                         val deleted = if (writable) pending?.gone()?.keys?.count { Paths.isNote(it) } ?: 0 else 0
                         val going = gone.size + deleted
@@ -260,7 +295,8 @@ class Library(private val context: Context) {
                     progress = ::step,
                     failure = { AppLog.error("read", it) },
                     parallel = Setting.PARALLEL.get(context),
-                ).run(full)
+                ).run(full || locks.unsettled(root))
+                if (notes.leftReadable > already) lockSaid = context.getString(R.string.lock_left, notes.leftReadable - already)
                 held = result.stopped
                 if (start == generation && (held > 0 || result.emptyRemote)) complete = false
                 if (start == generation && held == 0) syncedAt = System.currentTimeMillis()
@@ -269,12 +305,13 @@ class Library(private val context: Context) {
                 }
                 var said = tell(result)
                 if (held == 0) {
-                    pins(cloud)
+                    pins(cloud, locks)
                     if (writable && !result.emptyRemote && pending != null && !pending.isEmpty && start == generation) {
                         said = send(start, notes, pending, state) ?: said
                     }
+                    runCatching { tellComputers(cloud, locks, root) }.onFailure { AppLog.error("computers", it) }
                 }
-                said
+                said ?: lockSaid
             } catch (e: Cancelled) {
                 null
             } catch (e: Exception) {
@@ -282,6 +319,7 @@ class Library(private val context: Context) {
                 context.getString(
                     when (e) {
                         is Cloud.Denied -> R.string.sync_denied
+                        is LocksUnreadable -> R.string.locks_unreadable
                         is IOException -> R.string.sync_offline
                         else -> R.string.sync_failed
                     },
@@ -301,7 +339,7 @@ class Library(private val context: Context) {
         }
     }
 
-    private fun send(start: Int, notes: CloudNotes, pending: Journal, state: SyncState): String? {
+    private fun send(start: Int, notes: LockedNotes, pending: Journal, state: SyncState): String? {
         val push = Push(
             notes, pending, state, mirror(start), versions,
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()), { start != generation || !Prefs.writable(context) },
@@ -326,9 +364,9 @@ class Library(private val context: Context) {
         }
     }
 
-    private fun pins(cloud: Cloud) {
+    private fun pins(cloud: Cloud, locks: LockBook) {
         try {
-            syncPins(cloud, { context.marks.allPins }, { context.marks.allPins = it })
+            syncPins(cloud, locks, { context.marks.allPins }, { context.marks.allPins = it })
         } catch (e: Exception) {
             AppLog.error("pins", e)
         }
@@ -443,7 +481,7 @@ class Library(private val context: Context) {
         if (opened.isFile) return opened
         return try {
             val cloud = context.app.pond.cloud ?: return stored(path)
-            store(start, opened, CloudNotes(cloud, Prefs.folder(context)).get(origin))
+            store(start, opened, notes(cloud).get(origin))
             opened
         } catch (e: Exception) {
             AppLog.error("fetch", e)
@@ -466,7 +504,7 @@ class Library(private val context: Context) {
         if (opened.isFile) return opened.readBytes()
         return try {
             val cloud = context.app.pond.cloud ?: return null
-            CloudNotes(cloud, Prefs.folder(context)).get(origin).also { store(start, opened, it) }
+            notes(cloud).get(origin).also { store(start, opened, it) }
         } catch (e: Exception) {
             AppLog.error("fetch", e)
             null
@@ -547,7 +585,40 @@ class Library(private val context: Context) {
         val own = but?.let { setOf(it, pending?.origin(it)) }.orEmpty()
         val taken = others.filter { it !in own }.map { it.lowercase() }.toSet()
         return Names.free(Paths.join(folder, clean)) { it.lowercase() in taken }
+            .takeIf { folder.isEmpty() || !isLocked(folder) || Paths.name(it).toByteArray().size <= FolderKey.MAX_NAME }
     }
+
+    // ── locked folders ────────────────────────────────────────────────────
+
+    private fun lockName(path: String) = "${Prefs.folder(context)}/${path.substringBefore('/')}"
+    private fun locks(): LockBook? = runCatching { context.app.locks }.getOrNull()
+
+    /** Whether [path] is a locked folder or in one. */
+    fun isLocked(path: String): Boolean = path.isNotEmpty() && locks()?.key(lockName(path)) != null
+
+    /** Whether it is locked with a key this phone does not have. */
+    fun isAway(path: String): Boolean = path.isNotEmpty() && locks()?.isForeign(lockName(path)) == true
+
+    /** The folder [name], at the top of the notes folder, is encrypted from now on: at the next sync on the server. */
+    fun lock(name: String) {
+        changes()
+        context.app.locks!!.lock(lockName(name))
+        changed()
+    }
+
+    fun unlock(name: String) {
+        changes()
+        context.app.locks!!.unlock(lockName(name))
+        changed()
+    }
+
+    /** Takes the recovery key [master] when it opens a folder locked elsewhere; [done] gets whether it does. */
+    fun recover(master: ByteArray, done: (Result<Boolean>) -> Unit) = online({ cloud ->
+        val locks = context.app.locks!!
+        val root = Prefs.folder(context)
+        val markers = locks.foreign(root).mapNotNull { folder -> runCatching { Marker.parse(cloud.get("$root/$folder/${Marker.NAME}", 65536)) }.onFailure { AppLog.error("lock", it) }.getOrNull() }
+        locks.recover(master, markers)
+    }, done)
 
     private fun noteName(name: String) = if (name.trim().endsWith(".md", ignoreCase = true)) name.trim() else "${name.trim()}.md"
 
@@ -600,7 +671,14 @@ class Library(private val context: Context) {
         val clean = Names.clean(name) ?: return null
         if (Paths.within(folder, path)) return null
         if (Paths.join(folder, clean) == path) return path
+        val top = Paths.parent(path).isEmpty()
+        if (isAway(path) || isAway(folder) || top && folder.isNotEmpty() && isLocked(path)) return null
         val target = free(folder, clean, but = path) ?: return null
+        if (top && isLocked(path)) {
+            val locks = context.app.locks!!
+            locks.copy(lockName(path), lockName(target))
+            if (server[path] == null) locks.drop(lockName(path))
+        }
         val all = files().toSet()
         fun moved(file: String) = if (Paths.within(file, path)) Paths.rehome(file, path, target) else file
         val under = all.filter { Paths.within(it, path) }
@@ -679,26 +757,40 @@ class Library(private val context: Context) {
         }
     }
 
-    fun trash(done: (Result<List<Trashed>>) -> Unit) = online({ trashed(it) }, done)
+    fun trash(done: (Result<List<Trashed>>) -> Unit) = online({ cloud ->
+        val locks = context.app.locks!!
+        trashed(cloud).filter { Paths.name(it.original) != Marker.NAME }.map { Trashed(it.path, locks.show(it.original), it.deleted) }
+    }, done)
 
     /** Whether a file of the trash can go back: it came from the notes folder, which may be written. */
     fun restorable(file: Trashed): Boolean = writable && file.original.startsWith(Prefs.folder(context) + "/")
 
     fun restore(file: Trashed, done: (Result<String>) -> Unit) = online({ cloud ->
         check(restorable(file)) { "the notes folder is read-only" }
-        val notes = CloudNotes(cloud, Prefs.folder(context))
+        val notes = notes(cloud)
+        val locks = context.app.locks!!
         val wanted = file.original.removePrefix(Prefs.folder(context) + "/")
+        val key = locks.keys().firstOrNull { it.openName(Paths.name(file.path)) != null }
+        // From a locked folder that is gone: it comes back locked.
+        if (key != null && '/' in wanted && !isLocked(wanted) && items[wanted.substringBefore('/')] == null) locks.adopt(lockName(wanted), key)
         var folder = ""
         for (part in Paths.parent(wanted).split('/').filter { it.isNotEmpty() }) {
             folder = Paths.join(folder, part)
             notes.mkdir(folder)
         }
-        val there = cloud.list(Paths.parent(file.original)).map { it.name.lowercase() }.toSet()
+        val there = notes.list(Paths.parent(wanted)).map { it.name.lowercase() }.toSet()
         val target = Names.free(wanted) { Paths.name(it).lowercase() in there }
-        cloud.move(file.path, "${Prefs.folder(context)}/$target")
+        val now = if ('/' in target) locks.key(lockName(target)) else null
+        if (now?.id == key?.id) {
+            cloud.move(file.path, "${Prefs.folder(context)}/${notes.real(target)}")
+        } else {
+            // Locked or unlocked since: written again as it is to be now. The one in the trash stays there.
+            val data = cloud.get(file.path)
+            notes.put(target, key?.open(data) ?: data, null)
+        }
         target
     }) { result ->
-        if (result.isSuccess) sync()
+        if (result.isSuccess) sync(full = true)
         done(result)
     }
 
@@ -769,6 +861,7 @@ class Library(private val context: Context) {
         }
         clear()
         Prefs.setFolder(context, folder)
+        locks()?.retell()
         accountChanged()
         owner?.let { File(asideDir, key(it)) }?.takeIf { it.exists() }?.renameTo(versionsDir)
     }

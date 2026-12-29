@@ -91,6 +91,16 @@ class Pins(text: String? = null) {
         }
     }
 
+    /** The same with other names for the paths, given their notes folder and path. */
+    fun renamed(name: (String, String) -> String): Pins {
+        val out = Pins()
+        for ((folder, paths) in folders) {
+            // One at a time: two that become one are brought together.
+            for ((path, pin) in paths) out.merge(Pins().apply { folders[folder] = linkedMapOf(name(folder, path) to pin) })
+        }
+        return out
+    }
+
     /** Sorted, so that the same pins give the same text. */
     fun toJson(): String {
         val o = JSONObject()

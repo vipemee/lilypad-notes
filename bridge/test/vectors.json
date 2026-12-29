@@ -1,0 +1,29 @@
+{
+  "about": "Synthetic keys, for the tests only.",
+  "master": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+  "recovery": "0C51 260Z 4RPK 8ET2 9585 EQK5 DHSQ N0C8 HYB9 V95B PAWW 1HYE TQEA BQB6",
+  "salt": "AAAAAVphaG92fYSLkpmgpw",
+  "folderKey": "vlcIspK-ILcD2SITwEc6hB2pmg4ZHmS3ZOz5yK8XWW8",
+  "id": "591840f6c85b7c17",
+  "unlocked": "uiKEmhIWzAgXVfFEMU0XqdTl-B1rEc9WlqL89AVzA5c",
+  "names": {
+    "Diary.md": "FIsCorNP0n5lkXgTnkI2l66jtxAZzMsQ.lilypad",
+    "Été à la mer.md": "lVaIfpQ-FRtkmRxEicdmODIerGxytf-jBrkyMWp2rsZkOg.lilypad",
+    "resources": "2w4N2mN1X8Dl-7SFtnz4g0hkjj9JGA1eNw.lilypad",
+    "a": "pUbx1yfAPg7PYOXdIOXN3xM.lilypad",
+    "日本 🐸.md": "jMgT5HBdE5Hz5EMCeG7r6Ppo5wvX1xjJXg-YVP4P.lilypad",
+    "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn": "37t7EZqui6tl8uZvCPtDAF2GcDJBPlqqCmi4jx4c8nI1imhUd-XWij5_li9kFtlNc438iy9GljElDaBPcYqWxPvxakLg6tDbstWxUADIQU7nLW02x2cfvhhpAou7CvM3K31AgOCbk8gOXO4WNgYz0Esl7nsvdy0vGUjZDC4urZyp_F3p1iKHmxAuYaC02w463FaYN97cbS5B8CiHz7-mUmfs1Q6pWo_GQ9oD_HRjpFk0QsCLKv6Eg84.lilypad"
+  },
+  "file": {
+    "text": "# Diary\n\nDéjà vu, 日本 🐸\n",
+    "sealed": "TFBMMXb7WWCc9J1TBL07LfdWJfu0njNhtuJTbkZxVnOWFbyt_BhpQQPojf-kpFk_WmYDM2_WGh7og0kxSPL3tQ"
+  },
+  "computer": {
+    "id": "00112233445566778899aabbccddeeff",
+    "name": "Office PC",
+    "priv": "CxIZICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM_W3eQ",
+    "secret": "yM_W3eTr8vkABw4VHCMqMQ",
+    "link": "lilypad://computer?v=1&id=00112233445566778899aabbccddeeff&k=BGrwlRy0lvciIzuEhM8WsHtQmiw6X65HYw6Fwji6tMzxBge9W0GX5WH38HPgCtKP0XIbCnVjXvRv3LL6n88v5Z0&s=yM_W3eTr8vkABw4VHCMqMQ&n=Office%20PC",
+    "code": "217562"
+  }
+}

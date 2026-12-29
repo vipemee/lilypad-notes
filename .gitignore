@@ -15,3 +15,5 @@ build/
 captures/
 local.properties
 signing.properties
+node_modules/
+bridge/release/

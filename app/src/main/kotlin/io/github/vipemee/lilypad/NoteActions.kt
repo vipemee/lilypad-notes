@@ -73,16 +73,18 @@ fun AppCompatActivity.renameNote(path: String, done: (String) -> Unit) {
 fun AppCompatActivity.moveNote(path: String, done: (String) -> Unit) {
     if (!mayWrite()) return
     val from = Paths.parent(path)
-    val folders = (listOf("") + library.items.values.filter { it.isFolder }.map { it.path }.sortedWith(Sorting.TITLES)) - from
+    val folders = (listOf("") + library.items.values.filter { it.isFolder && !library.isAway(it.path) }.map { it.path }.sortedWith(Sorting.TITLES)) - from
     if (folders.isEmpty()) return say(R.string.no_other_folder)
     val names = folders.map { it.ifEmpty { Prefs.folder(this) } }.toTypedArray()
     MaterialAlertDialogBuilder(this).setTitle(R.string.move_to).setItems(names) { _, i ->
-        val to = library.move(path, folders[i], Paths.name(path))
-        if (to == null) {
-            say(R.string.name_invalid)
-        } else {
-            send()
-            done(to)
+        leaving(path, folders[i]) {
+            val to = library.move(path, folders[i], Paths.name(path))
+            if (to == null) {
+                say(R.string.name_invalid)
+            } else {
+                send()
+                done(to)
+            }
         }
     }.show()
 }
@@ -110,10 +112,11 @@ private fun AppCompatActivity.placeFolder(path: String, folder: String, name: St
 /** To another folder; asked first when that changes who can read it. */
 fun AppCompatActivity.moveFolder(path: String) {
     if (!mayWrite()) return
+    if (Paths.parent(path).isEmpty() && library.isLocked(path)) return tell(path, R.string.move_folder_locked)
     if (sharedWithOutside(path)) return tell(path, R.string.move_folder_outside)
     val from = Paths.parent(path)
     val folders = (listOf("") + library.items.values.filter { it.isFolder }.map { it.path }.sortedWith(Sorting.TITLES))
-        .filter { it != from && !Paths.within(it, path) }
+        .filter { it != from && !Paths.within(it, path) && !library.isAway(it) }
     if (folders.isEmpty()) return say(R.string.no_other_folder)
     val names = folders.map { it.ifEmpty { Prefs.folder(this) } }.toTypedArray()
     MaterialAlertDialogBuilder(this).setTitle(R.string.move_to).setItems(names) { _, i ->
@@ -127,12 +130,17 @@ fun AppCompatActivity.moveFolder(path: String) {
             into != null && shared.any { Paths.within(it, path) } -> tell(path, R.string.move_folder_two)
             into != null && into != out -> confirm(getString(R.string.move_folder_in, Paths.name(path), into), getString(R.string.move)) { placeFolder(path, to, Paths.name(path)) }
             out != null && into != out -> confirm(getString(R.string.move_folder_out, Paths.name(path), out), getString(R.string.move)) { placeFolder(path, to, Paths.name(path)) }
-            else -> placeFolder(path, to, Paths.name(path))
+            else -> leaving(path, to) { placeFolder(path, to, Paths.name(path)) }
         }
     }.show()
 }
 
-private fun AppCompatActivity.tell(path: String, text: Int) {
+/** Out of a locked folder, what was encrypted becomes readable by the server: asked first. */
+private fun AppCompatActivity.leaving(path: String, to: String, move: () -> Unit) {
+    if (library.isLocked(path) && !library.isLocked(to)) confirm(getString(R.string.move_unlocks, Paths.name(path)), getString(R.string.move), move) else move()
+}
+
+internal fun AppCompatActivity.tell(path: String, text: Int) {
     MaterialAlertDialogBuilder(this).setTitle(Paths.name(path)).setMessage(text).setPositiveButton(PondR.string.pond_ok, null).show()
 }
 

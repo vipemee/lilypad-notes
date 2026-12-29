@@ -62,7 +62,7 @@ val allowedDeletions: MutableSet<String> = ConcurrentHashMap.newKeySet()
 private fun announceAad(groupId: String, epoch: Long) = "$groupId/$ANNOUNCE@$epoch".toByteArray()
 
 /** What the creator says: the shared folder, or that it is not shared any more. */
-private class Announce(val sid: String, val name: String, val stopped: Boolean)
+private class Announce(val sid: String, val name: String, val stopped: Boolean, val locked: Boolean)
 
 private val SID = Regex("[0-9a-f]{16}|")
 
@@ -85,7 +85,7 @@ private fun heard(cloud: Cloud, group: GroupState): Announce? {
     val o = JSONObject(String(AesGcm.open(key, sealed.copyOfRange(8, sealed.size), announceAad(group.groupId, epoch))))
     val sid = o.optString("id")
     if (!SID.matches(sid)) return null
-    return Announce(sid, o.optString("name"), o.optBoolean("stopped"))
+    return Announce(sid, o.optString("name"), o.optBoolean("stopped"), o.optBoolean("locked"))
 }
 
 /** Whether one of the folders is the other or holds it. */
@@ -203,6 +203,15 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             folder = carry(cloud, group, data) ?: return
             changed.set(true)
         }
+        // Locked for one, locked for all: each account encrypts its own copy, with its own key. Once: the user may unlock it.
+        if (said?.locked == true && !data.optBoolean("lockedOnce") && '/' !in folder && !library.isAway(folder)) {
+            if (!library.isLocked(folder)) {
+                library.lock(folder)
+                changed.set(true)
+            }
+            data.put("lockedOnce", true)
+            pond.setData(group.groupId, data)
+        }
         if (group.isCreator) announce(cloud, group, folder, data)
         val full = System.currentTimeMillis() - data.optLong("fullAt") !in 0 until Setting.FULL_CHECK_HOURS.get(context) * 3_600_000L
         // Told once, and again from time to time should the file have gone.
@@ -254,10 +263,11 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
 
     private fun announce(cloud: Cloud, group: GroupState, folder: String, data: JSONObject) {
         val sid = data.optString("sid")
-        val mark = "${group.epoch}:$sid:$folder"
+        val locked = context.library.isLocked(folder)
+        val mark = "${group.epoch}:$sid:$folder${if (locked) ":locked" else ""}"
         if (data.optString("announced") == mark) return
         // The name it was shared under, also when it had to take another one here.
-        tell(cloud, group, JSONObject().put("name", data.optString("name").ifEmpty { Paths.name(folder) }).put("id", sid))
+        tell(cloud, group, JSONObject().put("name", data.optString("name").ifEmpty { Paths.name(folder) }).put("id", sid).put("locked", locked))
         data.put("announced", mark)
     }
 
@@ -284,7 +294,7 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
         val folder = data.optString("folder")
         if (from.isEmpty() || Prefs.cleanFolder(from) != from || overlap(from, notes)) return null
         Prefs.addFormer(context, from)
-        val source = CloudNotes(cloud, from)
+        val source = library.notes(cloud, from)
 
         val files = ArrayList<String>()
         fun walk(under: String, depth: Int) {
@@ -309,6 +319,8 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             }
             to = other ?: folder.takeIf { alike }
                 ?: library.createFolder(Paths.parent(folder), Paths.name(folder)) ?: return null
+            val locks = context.app.locks!!
+            if (locks.key("$from/${folder.substringBefore('/')}") != null && !library.isLocked(to)) library.lock(to.substringBefore('/'))
             data.put("carryTo", to).put("carryIn", notes)
             pond.setData(group.groupId, data)
         }
@@ -360,7 +372,10 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
 
     private fun places(cloud: Cloud): JSONObject = runCatching {
         if (cloud.list(Prefs.ROOT).none { it.name == "shares.json" }) JSONObject() else JSONObject(String(cloud.get(PLACES, 1_000_000)))
-    }.getOrDefault(JSONObject())
+    }.getOrDefault(JSONObject()).also { all ->
+        val locks = context.app.locks
+        all.keys().forEach { id -> all.optJSONObject(id)?.let { it.put("folder", locks?.show(it.optString("folder")) ?: it.optString("folder")) } }
+    }
 
     /** False when it could not be written: tried again at the next round. */
     private fun rememberPlace(cloud: Cloud, groupId: String, sid: String, folder: String): Boolean {
@@ -369,6 +384,8 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
             val notes = Prefs.folder(context)
             all.optJSONObject(groupId)?.let { if (it.optString("folder") == folder && it.optString("notes") == notes && it.optString("sid") == sid) return true }
             all.put(groupId, JSONObject().put("folder", folder).put("notes", notes).put("sid", sid))
+            // The names in a locked folder are not told.
+            all.keys().forEach { id -> all.optJSONObject(id)?.let { it.put("folder", context.app.locks!!.hide(it.optString("notes"), it.optString("folder"))) } }
             cloud.checkOwn(Prefs.ROOT)
             cloud.mkdir(Prefs.ROOT)
             cloud.put(PLACES, all.toString().toByteArray())
@@ -499,7 +516,7 @@ fun sharedRows(activity: Activity, group: GroupView): List<View> {
                 },
             )
         }
-        rows.add(activity.label(activity.getString(R.string.shared_readable), muted = true, size = 13f))
+        rows.add(activity.label(activity.getString(if (activity.library.isLocked(folder)) R.string.shared_locked else R.string.shared_readable), muted = true, size = 13f))
         if (group.isCreator) rows.add(activity.button(activity.getString(R.string.share_stop), outlined = true) { activity.stopSharing(group, folder) })
     } else if (data?.optBoolean("ending") == true) {
         rows.add(activity.label(activity.getString(R.string.share_stopping), muted = true, size = 13f))

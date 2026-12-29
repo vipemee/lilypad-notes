@@ -105,6 +105,8 @@ class SettingsActivity : AppCompatActivity() {
             }),
         )
 
+        lockSettings(page) { render() }
+
         page.button(getString(if (advanced) R.string.set_advanced_hide else R.string.set_advanced_show), outlined = true) {
             advanced = !advanced
             render()

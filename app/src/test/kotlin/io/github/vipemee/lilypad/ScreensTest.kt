@@ -148,7 +148,7 @@ class ScreensTest {
         fun button(text: String, view: View): View? =
             if (view is android.widget.Button && view.text.toString() == text) view
             else (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { button(text, g.getChildAt(it)) } }
-        repeat(8) { button("Next", tour.findViewById(android.R.id.content))!!.performClick() }
+        repeat(9) { button("Next", tour.findViewById(android.R.id.content))!!.performClick() }
         button("Start", tour.findViewById(android.R.id.content))!!.performClick()
         assertTrue(tour.isFinishing)
         assertTrue(TourActivity.shown(testApp))

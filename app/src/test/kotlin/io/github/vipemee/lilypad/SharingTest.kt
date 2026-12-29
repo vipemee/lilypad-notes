@@ -50,6 +50,8 @@ class SharingTest {
         var allow = false
         var sid = ""
         var stopped = false
+        /** The one who shares has encrypted it. */
+        var locked = false
 
         private val work = object : SyncWork {
             override fun exchange(session: Pond.Session, group: GroupState) {
@@ -58,7 +60,7 @@ class SharingTest {
                 if (folder != null) {
                     val head = ByteBuffer.allocate(8).putLong(group.epoch).array()
                     val aad = "${group.groupId}/share.bin@${group.epoch}".toByteArray()
-                    val says = JSONObject().put("name", folder).put("id", sid).put("stopped", stopped)
+                    val says = JSONObject().put("name", folder).put("id", sid).put("stopped", stopped).put("locked", locked)
                     session.cloud.put("${group.folder}/share.bin", head + AesGcm.seal(group.keys.getValue(group.epoch), says.toString().toByteArray(), aad))
                     if (stopped) return
                     if (sid.isNotEmpty()) session.cloud.mkdir(root)
@@ -563,6 +565,48 @@ class SharingTest {
         }
         assertNull(server.text("ann:Journal2/Trip/a.md"))
         assertTrue(testApp.cloud.writes.toString(), testApp.cloud.writes.none { "Journal2" in it })
+    }
+
+    private fun sealed(folder: String) = server.files.keys.filter { it.startsWith("ann:Notes/$folder/") }.let { all ->
+        all.size > 1 && all.all { it.endsWith(".lilypad") || it.endsWith("lilypad-locked.json") }
+    }
+
+    @Test fun aSharedFolderIsEncryptedAndTheOthersStillReadIt() {
+        val bob = Bob()
+        val id = shareProjects(bob)
+        val before = bob.files.toMap()
+        library.lock("Projects")
+        together(bob)
+        assertTrue(sealed("Projects"))
+        assertEquals("nothing changed for the other", before, bob.files.toMap())
+        bob.files["Budget notes.md"] = "from bob"
+        together(bob)
+        assertEquals("from bob", library.text("Projects/Budget notes.md"))
+        assertTrue(sealed("Projects"))
+        val said = server.files.entries.first { it.key.endsWith("/share.bin") }.value
+        assertFalse(String(said, Charsets.ISO_8859_1).contains("locked"))
+        assertTrue(ann.data(id)!!.optString("announced").endsWith(":locked"))
+        assertTrue(groupsScreen().any { "This folder is encrypted" in it })
+    }
+
+    @Test fun aMemberEncryptsTheCopyOfAFolderSharedEncrypted() {
+        signInAndSync()
+        val bob = Bob()
+        recipes(bob)
+        bob.locked = true
+        group(bob.pond, ann, "ann")
+        together(bob)
+        together(bob)
+        assertTrue(arrived() > 1)
+        assertTrue(server.files.keys.filter { it.startsWith("ann:Notes/Recipes") }.toString(), sealed("Recipes"))
+        assertTrue(library.files().any { it.startsWith("Recipes/") })
+        // It is theirs: decrypted by hand, it stays so.
+        library.unlock("Recipes")
+        together(bob)
+        together(bob)
+        assertFalse(library.isLocked("Recipes"))
+        assertTrue(server.files.keys.none { it.startsWith("ann:Notes/Recipes/") && it.endsWith(".lilypad") })
+        assertEquals(library.files().count { it.startsWith("Recipes/") }, bob.files.size)
     }
 
     @Test fun aSharedFolderStaysSharedUnderAnotherNameAndPlace() {

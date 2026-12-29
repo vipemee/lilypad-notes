@@ -160,7 +160,7 @@ class WritingTest {
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         settle()
         testApp.cloud.writes.clear()
-        assertEquals(listOf("Rename", "Move to", "Delete"), press(screen, "Projects", "Rename"))
+        assertEquals(listOf("Rename", "Move to", "Encrypt the folder", "Delete"), press(screen, "Projects", "Rename"))
         var dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertEquals("Projects", field(dialog.window!!.decorView)!!.text.toString())
         field(dialog.window!!.decorView)!!.setText("Plans")

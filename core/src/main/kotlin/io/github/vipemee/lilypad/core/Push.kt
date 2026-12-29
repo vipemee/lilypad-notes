@@ -17,6 +17,8 @@ interface NotesServer : NotesSource {
     fun put(path: String, data: ByteArray, tag: String?): String?
     /** Never over another file: [Changed] then. */
     fun move(from: String, to: String)
+    /** Whether [move] can do it. If not, the server needs other contents there: they are read and written again. */
+    fun whole(from: String, to: String): Boolean = true
     /** No error when it is there already. */
     fun mkdir(folder: String)
     fun trash(path: String)
@@ -144,7 +146,7 @@ class Push(
     /** In one go, with what the phone may not know of; when the server cannot, its files follow one by one. */
     private fun moveFolder(from: String, to: String) {
         val there = state.items[from]?.isFolder == true
-        if (!there || to in state.items) return journal.folderMoved(from, to, whole = false, left = there)
+        if (!there || to in state.items || !server.whole(from, to)) return journal.folderMoved(from, to, whole = false, left = there)
         mkdirs(Paths.parent(to))
         try {
             server.move(from, to)
@@ -168,12 +170,11 @@ class Push(
         if (item == null) return journal.orphan(to)
         mkdirs(Paths.parent(to))
         var target = to
-        try {
-            server.move(from, target)
+        val tag = try {
+            place(from, target, item)
         } catch (e: Changed) {
             target = Names.free(to) { taken(it) }
-            server.move(from, target)
-            journal.retarget(to, target)
+            place(from, target, item).also { journal.retarget(to, target) }
         }
         journal.moved(target)
         versions.rename(from, target)
@@ -183,8 +184,26 @@ class Push(
             mirror.write(target, data)
             mirror.delete(from)
         }
-        state.items[target] = item.copy(path = target)
+        state.items[target] = if (tag == item.tag) item.copy(path = target) else item.copy(path = target, tag = tag, have = tag.takeIf { data != null && item.have == item.tag })
         result.sent++
+    }
+
+    /** Returns the version tag it has there. */
+    private fun place(from: String, to: String, item: Item): String {
+        if (server.whole(from, to)) {
+            server.move(from, to)
+            return item.tag
+        }
+        val data = server.get(from)
+        val tag = try {
+            server.put(to, data, null) ?: ""
+        } catch (e: Changed) {
+            // Written before an interruption, or another file.
+            if (!server.get(to).contentEquals(data)) throw e
+            ""
+        }
+        server.trash(from)
+        return tag
     }
 
     private fun send(path: String) {

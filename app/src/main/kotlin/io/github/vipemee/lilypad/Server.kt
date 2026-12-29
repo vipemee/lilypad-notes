@@ -2,6 +2,7 @@ package io.github.vipemee.lilypad
 
 import java.io.IOException
 import io.github.vipemee.lilypad.core.Changed
+import io.github.vipemee.lilypad.core.LockBook
 import io.github.vipemee.lilypad.core.NotesServer
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Pins
@@ -15,6 +16,7 @@ import java.util.Locale
 class Trashed(val path: String, val original: String, val deleted: Long)
 
 private const val TRASH = "${Prefs.ROOT}/${Guard.TRASH}"
+private const val BRIDGES = "${Prefs.ROOT}/bridges"
 private const val STATE = "${Prefs.ROOT}/state.json"
 
 private fun stamp() = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
@@ -97,17 +99,31 @@ fun trashed(cloud: Cloud): List<Trashed> {
  * Brings the pins of the phone and of `LilyPad/state.json` together. [local] is read and [save]d around the
  * network calls; a file changed meanwhile is for the next sync.
  */
-fun syncPins(cloud: Cloud, local: () -> Pins, save: (Pins) -> Unit) {
+fun syncPins(cloud: Cloud, locks: LockBook, local: () -> Pins, save: (Pins) -> Unit) {
     val entry = cloud.list(Prefs.ROOT).firstOrNull { it.name == "state.json" && !it.isFolder }
     val server = Pins(entry?.let { String(cloud.get(STATE, 1_000_000)) })
-    val merged = local().apply { merge(server) }
+    val merged = local().apply { merge(server.renamed { _, path -> locks.show(path) }) }
     save(local().apply { merge(merged) })
-    if (merged.same(server)) return
+    // The notes of a locked folder are not named there.
+    val hidden = merged.renamed(locks::hide)
+    if (hidden.same(server)) return
     cloud.checkOwn(Prefs.ROOT)
     cloud.mkdir(Prefs.ROOT)
     try {
-        cloud.putIf(STATE, merged.toJson().toByteArray(), entry?.tag)
+        cloud.putIf(STATE, hidden.toJson().toByteArray(), entry?.tag)
     } catch (e: Cloud.Changed) {
         AppLog.write("pins", "changed meanwhile")
     }
+}
+
+/** Gives each paired computer the keys of the folders locked now, encrypted for it alone. */
+fun tellComputers(cloud: Cloud, locks: LockBook, notes: String) {
+    if (!locks.untold) return
+    val version = locks.version
+    val messages = locks.messages(notes)
+    cloud.checkOwn(Prefs.ROOT)
+    cloud.mkdir(Prefs.ROOT)
+    cloud.mkdir(BRIDGES)
+    for ((id, data) in messages) cloud.put("$BRIDGES/$id.json", data)
+    locks.told(messages.keys, version)
 }

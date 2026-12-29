@@ -25,7 +25,7 @@ import io.github.vipemee.pond.R as PondR
 
 /** The guided tour, at the first start and from Settings, as in the sibling apps: one subject a page. */
 class TourActivity : AppCompatActivity() {
-    private val pages = listOf(::welcome, ::account, ::folder, ::notes, ::recipes, ::share, ::privacy, ::permissions, ::ready)
+    private val pages = listOf(::welcome, ::account, ::folder, ::notes, ::recipes, ::share, ::locked, ::privacy, ::permissions, ::ready)
     private var page = 0
 
     private lateinit var progress: ProgressBar
@@ -141,6 +141,13 @@ class TourActivity : AppCompatActivity() {
         heading(R.string.tour_share_title)
         text(R.string.tour_share_text)
         info(R.string.tour_who_group, R.string.tour_who_group_text)
+    }
+
+    private fun locked() {
+        heading(R.string.tour_locked_title)
+        text(R.string.tour_locked_text)
+        info(R.string.recovery_key, R.string.tour_locked_key)
+        info(R.string.computers, R.string.tour_locked_computer)
     }
 
     private fun privacy() {

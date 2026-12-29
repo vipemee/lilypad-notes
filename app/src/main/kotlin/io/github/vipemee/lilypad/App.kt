@@ -13,8 +13,11 @@ import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.PondHost
 import io.github.vipemee.pond.PondOwner
 import io.github.vipemee.pond.PondStorage
+import io.github.vipemee.pond.SecretFile
 import io.github.vipemee.pond.SyncWork
+import io.github.vipemee.lilypad.core.LockBook
 import java.io.File
+import java.security.MessageDigest
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -29,6 +32,31 @@ open class App : Application(), PondOwner {
         private set
 
     override val pond: Pond get() = host.pond
+
+    private var bookOf: String? = null
+    private var bookCache: LockBook? = null
+
+    /**
+     * What is locked in the account signed in to, with the keys; kept through a sign-out. Null when signed out.
+     * Throws when it cannot be read: nothing may then be written to the notes folder.
+     */
+    val locks: LockBook?
+        @Synchronized get() {
+            val account = pond.account ?: return null
+            val name = MessageDigest.getInstance("SHA-256").digest("${account.server}\n${account.login}".toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
+            if (name != bookOf) {
+                val secret = host.secret("locks-$name.bin")
+                bookCache = LockBook(secret.read(), secret::write)
+                bookOf = name
+            }
+            return bookCache
+        }
+
+    /** For tests: as after a new start. */
+    internal fun forgetLocks() {
+        bookOf = null
+        bookCache = null
+    }
 
     protected open fun makeHost(): Host = Host(this)
 
@@ -67,6 +95,13 @@ val Context.app: App get() = applicationContext as App
 val Context.library: Library get() = app.library
 val Context.marks: Marks get() = app.marks
 
+/** A small text kept encrypted on the phone. */
+interface Secret {
+    /** Null when there is none yet; throws when it cannot be read. */
+    fun read(): String?
+    fun write(text: String)
+}
+
 /** How the app plugs into the account of pond-kit. */
 open class Host(private val context: Context, storage: PondStorage? = null) : PondHost() {
     override val rootFolder get() = Prefs.ROOT
@@ -87,6 +122,14 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
         }
 
     val pond by lazy { Pond(this) }
+
+    /** Replaced in tests. */
+    open fun secret(name: String): Secret = SecretFile(context, name, KEY_ALIAS).let { file ->
+        object : Secret {
+            override fun read() = file.read()
+            override fun write(text: String) = file.write(text)
+        }
+    }
 
     /** Set when an exchange changed files here: they are then to be sent to this account's notes folder. */
     val sharedChanged = AtomicBoolean()

@@ -331,6 +331,7 @@ class MainActivity : AppCompatActivity() {
         val notes = if (signedIn) library.index.notes(folder) else emptyList()
         val folders = if (signedIn) library.folders(folder).sortedWith(compareBy(Sorting.TITLES) { Paths.name(it.first) }) else emptyList()
         val waiting = library.journal?.pending ?: 0
+        val unnoted = signedIn && runCatching { app.locks }.getOrNull()?.let { !it.isEmpty && !it.noted } == true
         val message = if (!signedIn) "" else listOfNotNull(
             if (library.syncing) {
                 library.progress?.let { getString(R.string.syncing_count, it.first, it.second) } ?: getString(R.string.syncing)
@@ -341,10 +342,11 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.share_incomplete, library.shareFailed).takeIf { library.shareFailed > 0 && library.sharing == null },
             getString(R.string.not_sent_count, waiting).takeIf { waiting > 0 && !library.syncing },
             getString(R.string.read_only_folder).takeIf { !library.writable },
+            getString(R.string.recovery_reminder).takeIf { unnoted },
         ).joinToString("\n")
         status.text = message
         status.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
-        status.setOnClickListener { if (library.stopped > 0) askRemovals() }
+        status.setOnClickListener { if (library.stopped > 0) askRemovals() else if (unnoted) showRecoveryKey() }
         if (library.stopped == 0) asked = 0 else if (library.stopped != asked && !library.syncing) askRemovals()
 
         val shared = sharedFolders()
@@ -400,6 +402,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun folderRow(path: String, notes: Int, shared: Boolean): View = LinearLayout(this).apply {
+        val away = library.isAway(path)
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(52)
         setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -412,13 +415,24 @@ class MainActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) },
         )
         addView(label(Paths.name(path)), LinearLayout.LayoutParams(0, -2, 1f))
+        if (away || Paths.parent(path).isEmpty() && library.isLocked(path)) {
+            addView(
+                ImageView(context).apply {
+                    setImageResource(R.drawable.ic_lock)
+                    setColorFilter(color(PondR.color.hm_primary))
+                    contentDescription = getString(if (away) R.string.locked_away else R.string.locked_mark)
+                },
+                LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) },
+            )
+        }
         if (shared) addView(sharedMark(R.string.shared_mark_folder), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
-        addView(label(notes.toString(), muted = true, size = 13f))
-        setOnClickListener { open(path) }
-        setOnLongClickListener {
-            val choices = listOf<Pair<Int, () -> Unit>>(
+        if (!away) addView(label(notes.toString(), muted = true, size = 13f))
+        setOnClickListener { if (away) enterRecoveryKey() else open(path) }
+        if (!away) setOnLongClickListener {
+            val choices = listOfNotNull<Pair<Int, () -> Unit>>(
                 R.string.rename to { renameFolder(path) },
                 R.string.move_to to { moveFolder(path) },
+                lockChoice(path),
                 R.string.delete to { deleteFolder(path) },
             )
             MaterialAlertDialogBuilder(context).setTitle(Paths.name(path))

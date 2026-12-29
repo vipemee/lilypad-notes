@@ -225,11 +225,19 @@ class MemoryStorage : PondStorage {
 class TestApp : App() {
     val server = Server().apply { load("ann", "Notes") }
     val cloud = FakeCloud(server, "ann")
+    val secrets = ConcurrentHashMap<String, String>()
+    @Volatile var brokenSecrets = false
 
     override fun makeHost(): Host {
         val fake = cloud
         return object : Host(this, MemoryStorage()) {
             override fun connect(account: LoginFlow.Account, guard: Confinement): Cloud = fake.also { it.guard = guard }
+            override fun secret(name: String) = object : Secret {
+                override fun read() = if (brokenSecrets) throw IOException("no key") else secrets[name]
+                override fun write(text: String) {
+                    secrets[name] = text
+                }
+            }
         }
     }
 }
