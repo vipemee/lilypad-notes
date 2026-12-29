@@ -1,6 +1,6 @@
 # LilyPad Notes - what's new
 
-## Next beta (menu, deleting folders)
+## 0.1.0-beta11 (2026-12-29, menu, deleting folders)
 
 ### New features
 - A folder can be deleted with all it holds: long press on it, or "Delete the folder" in the menu when it is open. It goes whole to `LilyPad/trash`; its files can be restored from "Trash". A file changed on the server meanwhile is kept, with its folder. A shared folder is refused until sharing is stopped; for a folder inside a shared one, the question says that the other members lose it too.
