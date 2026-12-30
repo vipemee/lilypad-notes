@@ -1,9 +1,13 @@
 # LilyPad Notes - what's new
 
-## Next beta (not published)
+## 0.1.0-beta17 (2026-12-30, LilyPad Bridge)
 
 ### Fixes
 - LilyPad Bridge: a file written at that very moment could be copied before it was finished. It now always waits for the next round.
+- LilyPad Bridge for Windows is back: it was missing from 0.1.0-beta16.
+
+### Good to know
+- The app on the phone is the same as in 0.1.0-beta16. If you use LilyPad Bridge, install the new one.
 
 ## 0.1.0-beta16 (2026-12-30, group colours, group folders, recipes, copying the recovery key)
 
