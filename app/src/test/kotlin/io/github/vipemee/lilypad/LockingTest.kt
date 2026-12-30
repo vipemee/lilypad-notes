@@ -297,8 +297,8 @@ class LockingTest {
         sync()
         assertFalse("and again when something changes", first == server.text(file))
 
-        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        assertTrue("Office PC" in texts(settings.window.decorView))
+        val computers = Robolectric.buildActivity(ComputersActivity::class.java).setup().get()
+        assertTrue("Office PC" in texts(computers.window.decorView))
         testApp.locks!!.unpair(pc.getString("id"))
         sync()
         assertTrue(testApp.locks!!.computers.isEmpty() && !testApp.locks!!.untold)

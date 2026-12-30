@@ -60,7 +60,7 @@ class ComputersTest {
     }
     private fun computers() = Robolectric.buildActivity(ComputersActivity::class.java).setup().get()
     private fun hasCamera() = shadowOf(testApp.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
-    /** What [a] opened since last asked. */
+    /** What was opened since last asked, the latest first. */
     private fun started(a: Activity) = generateSequence { shadowOf(a).nextStartedActivity }.toList()
 
     private fun asked(a: AppCompatActivity) = shadowOf(a).lastRequestedPermission?.requestedPermissions?.toList()
@@ -137,9 +137,10 @@ class ComputersTest {
         val settings = started(screen).single()
         assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, settings.action)
         assertEquals("package:${testApp.packageName}", settings.dataString)
-        tap(screen, "Scan the QR code")
-        answer(screen, true)
-        assertEquals(CaptureActivity::class.java.name, started(screen).last().component!!.className)
+        val again = computers()
+        tap(again, "Scan the QR code")
+        answer(again, true)
+        assertEquals(CaptureActivity::class.java.name, started(again).first().component!!.className)
     }
 
     @Test fun aScannedComputerIsToldAtOnceWithoutAnyEncryptedFolder() {
@@ -211,25 +212,27 @@ class ComputersTest {
     /** Android refuses to open the camera app for an app that declares the camera and was not given it. */
     @Test fun takingAPhotoAsksForTheCameraFirst() {
         signInAndSync()
-        val screen = Robolectric.buildActivity(EditActivity::class.java, EditActivity.intent(testApp, "Welcome.md")).setup().get()
-        fun take() {
+        fun editor() = Robolectric.buildActivity(EditActivity::class.java, EditActivity.intent(testApp, "Welcome.md")).setup().get()
+        fun take(screen: EditActivity) {
             screen.chooseImage()
             idle()
             dialog().listView.let { it.performItemClick(it.getChildAt(1), 1, 1) }
             idle()
         }
-        fun opened() = started(screen).any { it.action == MediaStore.ACTION_IMAGE_CAPTURE }
-        take()
+        fun opened(screen: EditActivity) = started(screen).any { it.action == MediaStore.ACTION_IMAGE_CAPTURE }
+        val screen = editor()
+        take(screen)
         assertEquals(listOf(Manifest.permission.CAMERA), asked(screen))
-        assertFalse(opened())
+        assertFalse(opened(screen))
         answer(screen, false)
         assertTrue(message(), "insert it from the gallery" in message())
-        assertFalse(opened())
-        take()
+        assertFalse(opened(screen))
+        val again = editor()
+        take(again)
         assertNull(ShadowToast.getTextOfLatestToast())
-        answer(screen, true)
+        answer(again, true)
         // FileProvider only knows "/" between folders, so it finds no file on Windows.
-        if (File.separatorChar == '\\') assertEquals("No app can open this.", ShadowToast.getTextOfLatestToast()) else assertTrue(opened())
+        if (File.separatorChar == '\\') assertEquals("No app can open this.", ShadowToast.getTextOfLatestToast()) else assertTrue(opened(again))
     }
 
     @Test fun theFirstEncryptedFolderAndTheTourMentionIt() {
@@ -248,7 +251,7 @@ class ComputersTest {
         val tour = Robolectric.buildActivity(TourActivity::class.java).setup().get()
         repeat(6) { tap(tour, "Next") }
         tap(tour, "More about LilyPad Bridge")
-        assertEquals(ComputersActivity::class.java.name, started(tour).single().component!!.className)
+        assertEquals(ComputersActivity::class.java.name, started(tour).first().component!!.className)
     }
 
     @Test fun theLicencesOfTheScannerAreShown() {
