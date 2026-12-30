@@ -1,6 +1,10 @@
 # Encrypted (locked) folders: the format
 
-Version 1, since 0.1.0-beta13. The phone's side is `core/.../Locked.kt`, the computer's `bridge/src/format.mjs`; both read the test vectors of `bridge/test/vectors.json`. Text is UTF-8; `b64u` is base64url without padding; `HMAC` is HMAC-SHA256.
+Version 1, since 0.1.0-beta13. This page is the reference for both programs: the phone's side is `core/.../Locked.kt`, the computer's is [LilyPad Bridge](https://github.com/vipemee/lilypad-bridge), in its own repository since 0.1.0-beta18.
+
+Both are tested with the same vectors: `core/src/test/resources/bridge/vectors.json`, and `phone.json`, a message of the phone to that computer. LilyPad Bridge has its own copy of the two files. **Both copies must be the same**: a change of the format is made here first, then in both repositories together.
+
+Text is UTF-8; `b64u` is base64url without padding; `HMAC` is HMAC-SHA256.
 
 ## Keys
 - **Master key**: 32 random bytes, made on the phone with the first locked folder, kept in the Android Keystore's care, never on the server.
@@ -30,6 +34,8 @@ Readable copies from before the locking stay in `LilyPad/trash`, in Murena's del
 ## Pairing a computer
 1. The computer makes a P-256 key pair and a 16-byte secret, kept by the system's key store, and shows `lilypad://computer?v=1&id=<hex 16 bytes>&k=<b64u public key, 65 bytes>&s=<b64u secret>&n=<name>` as a QR code.
 2. The phone shows six digits, also shown by the computer: `HMAC(secret, "lilypad code" || id || k)`, first 4 bytes, modulo 1 000 000. It goes on only when the user says they are the same.
-3. At each change the phone writes `LilyPad/bridges/<id>.json` = `{ "v": 1, "epk", "ct" }`: a new P-256 key, `key = HMAC(HMAC(secret, ECDH), "lilypad bridge keys" || epk || k || 0x01)`, and `ct` = nonce and AES-256-GCM of the text, aad `"lilypad bridge " || id`. The text is `{ "notes": <notes folder>, "folders": { <name>: { "id", "key" } } }`, or `{ "unpaired": true }`.
+3. Once paired, at once, then at each change, the phone writes `LilyPad/bridges/<id>.json` = `{ "v": 1, "epk", "ct" }`: a new P-256 key, `key = HMAC(HMAC(secret, ECDH), "lilypad bridge keys" || epk || k || 0x01)`, and `ct` = nonce and AES-256-GCM of the text, aad `"lilypad bridge " || id`. The text is `{ "notes": <notes folder>, "folders": { <name>: { "id", "key" } } }`, or `{ "unpaired": true }`. `folders` is empty when no folder is encrypted yet.
 
-The server never sees the secret: it can neither read nor forge the message. The computer gets the keys of the folders, not the master key. Unpairing asks the computer to forget them; it cannot force it. After a theft, unlock and lock the folders again.
+The server never sees the secret: it can neither read nor forge the message. The computer gets the keys of the folders, not the master key. Unpairing asks the computer to forget them; it cannot force it.
+
+LilyPad Bridge signs in to the account by itself, with its own app password: unpairing does not take that away. After a theft, remove that app password on the Murena website, then unlock and lock the folders again.

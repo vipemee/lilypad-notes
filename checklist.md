@@ -128,10 +128,10 @@ Use a folder of copies, not your only ones. Update every phone of the account fi
 - [ ] **lp62** In it: edit, make, rename, move out (the app asks), delete a note, add a photo, restore one from the trash. All is right after a sync.
 - [ ] **lp63** On a second phone of the same account: the folder has a padlock and asks for the recovery key; with it, the notes come.
 - [ ] **lp64** Share the encrypted folder with a group (both phones on beta13): the member reads it, and on the member's Murena website it is encrypted too.
-- [ ] **lp65** Install LilyPad Bridge from the release page (Windows warns that the program is not signed: "More info", "Run anyway"). Choose the two folders, scan the QR code with the phone's camera app. Does the camera app open LilyPad Notes? Is the code the same?
-- [ ] **lp66** Sync the phone: the readable copy appears on the computer. Edit a note there and one on the phone; both arrive. Edit the same line on both sides: both texts are kept.
-- [ ] **lp67** Delete a note in the readable copy: it is in the trash of LilyPad Notes. Delete many at once: the bridge asks first.
-- [ ] **lp68** Settings, "Remove this computer": the bridge says so after the next sync. "Remove the readable copy" puts it in the computer's trash.
+- **lp65** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+- **lp66** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+- **lp67** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+- **lp68** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
 - [ ] **lp69** "Decrypt the folder": the notes are ordinary files again on the website.
 
 ## Try the fourteenth beta (0.1.0-beta14): leaving a group, what a group shares
@@ -167,4 +167,14 @@ Update every phone of the group first, and every phone of the same Murena accoun
 
 The app itself is the same as in beta16.
 
-- [ ] **lp84** On Windows, install LilyPad Bridge 0.1.0-beta17 from the [release page](https://github.com/vipemee/lilypad-notes/releases/tag/v0.1.0-beta17) over the old one: it is still paired. Change a note of an encrypted folder on the computer, then another on the phone: each change comes to the other side, and nothing is lost.
+- **lp84** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+
+## Try the eighteenth beta (0.1.0-beta18): scanning the QR code of a computer
+
+The program for the computer has its own tests, in [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md).
+
+- [ ] **lp85** Settings, "Computers", in French: is it clear what LilyPad Bridge is, why, and where to get it? "Send the address" and "Open the guide" work. Is it easy enough to find there, or should it also be in the menu?
+- [ ] **lp86** "Scan the QR code" with LilyPad Bridge showing its code: Android asks for the camera, the scanner stands upright and reads the code, both screens show the same six digits. Accept: the computer goes on within seconds.
+- [ ] **lp87** The same with the phone's camera app: it opens LilyPad Notes on the six digits.
+- [ ] **lp88** Pair while no folder is encrypted, then encrypt one: the computer reads it after the phone's sync.
+- [ ] **lp89** In a note, insert a picture, "Take a photo" (before allowing the camera, or after taking it away in Android's settings): Android asks. Refuse: a message says what to do. Allow: the camera opens and the photo is in the note.
