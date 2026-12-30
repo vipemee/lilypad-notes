@@ -144,3 +144,12 @@ Released in 0.1.0-beta16.
 File times are finer than the clock, so a new file could look newer than now and skip the wait. It also made the Windows build of the bridge fail for 0.1.0-beta16, whose release has no `.exe`; the bridge of beta15 is the same.
 - [x] The wait counts either way (`FolderSync.read`), with a test that forces the case
 - [x] The Windows bridge is in the next release: 0.1.0-beta17 (owner test lp84)
+
+## 24. LilyPad Bridge on its own: scanner in the app, where to find it (owner, 2026-12-30)
+For 0.1.0-beta18, branch `bridge-guide`. The program moves to [lilypad-bridge](https://github.com/vipemee/lilypad-bridge): it signs in to Murena by itself, syncs all the notes and no longer needs the Murena client.
+- [ ] P1 "Computers" is a screen of its own, the first line of Settings: what LilyPad Bridge is, why, when it is not needed, where to get it, the steps, the paired computers. Not in the menu, which was made shorter in section 14
+- [ ] P1 "Scan the QR code" with a scanner in the app (zxing-android-embedded 4.3.0, as HopMap); the link from a camera app still opens; same six digits, same format
+- [ ] P1 Camera asked for at that tap only. "Take a photo" asks for it too: Android refuses to open the camera app for an app that declares the camera and was not given it
+- [ ] P1 Pairing without any encrypted folder; the computer gets its message at once, not after the sync, and again when a folder is encrypted
+- [ ] P2 Tour, first encrypted folder, README, licences
+- [ ] P2 `bridge/` and its release job removed; the test vectors move to `core/src/test/resources/bridge/`; `docs/LOCKED.md` stays the reference
