@@ -1,10 +1,12 @@
 package io.github.vipemee.lilypad
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.pond.pond
 import io.github.vipemee.pond.ui.Page
@@ -12,6 +14,7 @@ import io.github.vipemee.pond.ui.ask
 import io.github.vipemee.pond.ui.card
 import io.github.vipemee.pond.ui.confirm
 import io.github.vipemee.pond.R as PondR
+import java.io.File
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var page: Page
@@ -107,6 +110,11 @@ class SettingsActivity : AppCompatActivity() {
 
         lockSettings(page) { render() }
 
+        page.heading(getString(R.string.journal))
+        page.note(getString(R.string.journal_explain))
+        page.button(getString(R.string.journal_share)) { shareLog() }
+        page.button(getString(R.string.journal_save), outlined = true) { createLog.launch(AppLog.fileName()) }
+
         page.button(getString(if (advanced) R.string.set_advanced_hide else R.string.set_advanced_show), outlined = true) {
             advanced = !advanced
             render()
@@ -114,10 +122,24 @@ class SettingsActivity : AppCompatActivity() {
         if (advanced) advanced()
     }
 
+    /** To the app the user picks, as a file: it may be long. */
+    private fun shareLog() {
+        val file = File(cacheDir, "open/${AppLog.fileName()}")
+        runCatching {
+            file.parentFile!!.mkdirs()
+            file.writeText(AppLog.text())
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(this, "$packageName.files", file))
+                .putExtra(Intent.EXTRA_SUBJECT, file.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(send, getString(R.string.journal_share)))
+        }.onFailure {
+            AppLog.error("journal", it)
+            toast(getString(R.string.no_app))
+        }
+    }
+
     private fun advanced() {
         page.heading(getString(R.string.journal))
-        page.note(getString(R.string.journal_explain))
-        page.button(getString(R.string.journal_save)) { createLog.launch(AppLog.fileName()) }
         page.button(getString(R.string.journal_clear), outlined = true) {
             AppLog.clear()
             toast(getString(R.string.journal_cleared))

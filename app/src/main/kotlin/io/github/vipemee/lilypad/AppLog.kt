@@ -38,6 +38,14 @@ object AppLog {
         }
     }
 
+    private val last = HashMap<String, String>()
+
+    /** For what is said again at each sync: written only when [message] differs from the last one like it. */
+    @Synchronized
+    fun state(message: String) {
+        if (last.put(message.substringBefore(':'), message) != message) write("state", message)
+    }
+
     private val SAFE = Regex("[A-Za-z -]+: HTTP \\d{3}|HTTP \\d{3}|refused: [A-Z]+|file too large|cancelled")
 
     /** The class of the error and where it happened; its message only when it cannot name anything. */
@@ -63,6 +71,7 @@ object AppLog {
 
     @Synchronized
     fun clear() {
+        last.clear()
         file()?.delete()
     }
 

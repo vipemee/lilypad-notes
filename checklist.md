@@ -142,3 +142,5 @@ Update every phone of the group first.
 - [ ] **lp71** Invite that person again: the invitation arrives, and they are back in the group once.
 - [ ] **lp72** Someone who left before this version is still shown: the creator removes them with "Exclude".
 - [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.
+- [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
+- [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.

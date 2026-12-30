@@ -1,11 +1,16 @@
 # LilyPad Notes - what's new
 
-## 0.1.0-beta14 (2026-12-30, who left a group, what a group shares)
+## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
+
+### New features
+- "Share the journal", in Settings: sends the journal to an app of your choice, when something goes wrong. It now also says what happens to invitations.
 
 ### Improvements
+- "Account and groups": someone invited appears in the group at once, with what became of it: being sent, waiting for their answer, or why the server refused. "Cancel" takes the invitation back.
 - "Account and groups": under each group, "Shared with this group" names the folder it shares. Its notes and subfolders are all shared, so they are not listed.
 
 ### Fixes
+- An invitation waited, without a word, until the notes of a shared folder were all sent, which takes minutes for a new sharing; it was lost if the app was closed before. It now leaves at once, is kept until it could be sent, and the invited phone looks for it without waiting for its own sync.
 - Someone who leaves a group no longer stays among its members. The others first see "has left the group" next to the name; the name goes, and the access to the folder with it, once the phone of the group's creator has synced.
 - Leaving needs a network now, so that the others are told. Without one the app says so and you stay in the group.
 

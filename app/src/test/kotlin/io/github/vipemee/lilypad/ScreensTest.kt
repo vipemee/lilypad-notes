@@ -1,6 +1,7 @@
 package io.github.vipemee.lilypad
 
 import io.github.vipemee.pond.ui.GroupsActivity
+import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import android.net.Uri
 import android.widget.EditText
@@ -105,6 +106,37 @@ class ScreensTest {
         assertTrue("Projects/Pond garden/Planting plan.md" in testApp.marks.opened())
     }
 
+    @Test fun theJournalIsSharedFromTheSettings() {
+        AppLog.clear()
+        testApp.pond.host.log("state", "invitations: 1 waiting")
+        testApp.pond.host.log("state", "invitations: 1 waiting")
+        testApp.pond.host.log("state", "invitations: 0 waiting")
+        assertEquals("said again only when it changes", 2, AppLog.text().lines().count { "invitations:" in it })
+        val screen = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        fun find(view: View): View? =
+            if (view is android.widget.Button && view.text.toString() == "Share the journal") view
+            else (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        find(screen.findViewById(android.R.id.content))!!.performClick()
+        val asked = shadowOf(screen).nextStartedActivity
+        // FileProvider only knows "/" between folders, so it finds no file on Windows.
+        if (java.io.File.separatorChar == '\\') {
+            val file = java.io.File(screen.cacheDir, "open/${AppLog.fileName()}")
+            val e = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                androidx.core.content.FileProvider.getUriForFile(screen, "${screen.packageName}.files", file)
+            }
+            assertTrue(e.message, "Failed to find configured root" in e.message!!)
+            assertTrue("invitations: 0 waiting" in file.readText())
+            return
+        }
+        val chooser = asked ?: throw AssertionError(AppLog.text())
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION") val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        @Suppress("DEPRECATION") val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+        assertEquals("content", uri.scheme)
+        assertEquals(AppLog.text(), java.io.File(screen.cacheDir, "open/${uri.lastPathSegment}").readText())
+    }
+
     @Test fun accountAndGroupsHasTheAccountThenTheGroups() {
         fun open() = Robolectric.buildActivity(GroupsActivity::class.java).setup().get().also { settle() }
         fun content(a: GroupsActivity) = texts(a.findViewById(android.R.id.content))
@@ -135,14 +167,14 @@ class ScreensTest {
         Robolectric.buildActivity(SettingsActivity::class.java).setup().get().let { a ->
             val all = texts(a.findViewById(android.R.id.content))
             assertTrue(all.toString(), "Notes" in all && "Signed in as ann" !in all && "Sign out" !in all)
-            // The numbers and the journal wait behind "Show advanced settings".
-            assertTrue(all.toString(), "Show advanced settings" in all && "Requests to the server at once" !in all && "Journal" !in all)
+            // The numbers wait behind "Show advanced settings"; the journal is at hand for when something goes wrong.
+            assertTrue(all.toString(), "Show advanced settings" in all && "Requests to the server at once" !in all && "Share the journal" in all && "Clear the journal" !in all)
             fun find(view: View): View? =
                 if (view is android.widget.Button && view.text.toString() == "Show advanced settings") view
                 else (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
             find(a.findViewById(android.R.id.content))!!.performClick()
             val more = texts(a.findViewById(android.R.id.content))
-            assertTrue(more.toString(), "Hide advanced settings" in more && "Requests to the server at once" in more && "Journal" in more)
+            assertTrue(more.toString(), "Hide advanced settings" in more && "Requests to the server at once" in more && "Clear the journal" in more)
         }
         val tour = Robolectric.buildActivity(TourActivity::class.java).setup().get()
         fun button(text: String, view: View): View? =

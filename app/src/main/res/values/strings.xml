@@ -58,7 +58,7 @@
     <string name="keep_wifi">All, on Wi-Fi only</string>
     <string name="keep_opened">When a note is opened</string>
     <string name="journal">Journal</string>
-    <string name="journal_explain">Errors and sync results, to diagnose a problem. It holds no note names or content, and leaves the phone only if you save it and pass it on.</string>
+    <string name="journal_explain">Errors, sync results and what happens to invitations, to diagnose a problem. It holds no note names or content, no account and no password, and leaves the phone only if you share or save it.</string>
     <string name="journal_save">Save the journal to a file</string>
     <string name="journal_clear">Clear the journal</string>
     <string name="journal_cleared">Journal cleared.</string>
@@ -302,4 +302,5 @@
     <string name="tour_locked_key">Shown when you encrypt your first folder. Keep it away from the phone: without either of them, the notes are lost.</string>
     <string name="tour_locked_computer">LilyPad Bridge, a small program, opens these folders on your computer. Pair it by QR code.</string>
     <string name="shared_whole">With all its notes and subfolders</string>
+    <string name="journal_share">Share the journal</string>
 </resources>

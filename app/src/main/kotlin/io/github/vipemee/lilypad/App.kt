@@ -156,7 +156,11 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
     )
 
     override fun log(tag: String, message: String) {
-        if (tag == "http") AppLog.http(message) else if (tag != "state") AppLog.write(tag, message)
+        when (tag) {
+            "http" -> AppLog.http(message)
+            "state" -> AppLog.state(message)
+            else -> AppLog.write(tag, message)
+        }
     }
 
     override fun failed(where: String, e: Throwable) = AppLog.error(where, e)
