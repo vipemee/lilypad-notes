@@ -144,3 +144,7 @@ Update every phone of the group first.
 - [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
+
+## Try the next beta: copying the recovery key
+
+- [ ] **lp76** Settings, "Recovery key", "Copy": the key stays on screen; paste it into your password manager, or into "Enter a recovery key" on the second phone: it is accepted.

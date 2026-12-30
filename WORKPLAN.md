@@ -104,3 +104,7 @@ Built in 0.1.0-beta13; tests pass on the phone's side and the bridge's.
 Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] A member who leaves tells the others; the creator's phone takes the access away (owner tests lp70 to lp72)
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
+
+## 17. Copy the recovery key (owner, 2026-12-30)
+Branch copy-recovery-key, for the beta after 0.1.0-beta14.
+- [ ] "Copy" button where the recovery key is shown; marked as sensitive for the clipboard (owner test lp76)

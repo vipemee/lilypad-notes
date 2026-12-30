@@ -279,6 +279,8 @@
     <string name="recovery_text">Write it down and keep it somewhere safe, away from this phone. If the phone is lost or the app removed, this key is the only way to read your encrypted folders. Nobody can give it back to you, not even Murena.</string>
     <string name="recovery_noted">I have written it down</string>
     <string name="recovery_later">Later</string>
+    <string name="recovery_copy">Copy</string>
+    <string name="recovery_copied">Recovery key copied.</string>
     <string name="recovery_reminder">Your recovery key is not written down yet. Tap to see it.</string>
     <string name="recovery_enter">Enter a recovery key</string>
     <string name="recovery_enter_why">For folders encrypted on another phone</string>

@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next beta (not published)
+
+### Improvements
+- Recovery key: a "Copy" button under the key, for instance to paste it into a password manager. The key stays on screen, and Android 13 and later hide it in the preview of the clipboard.
+
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
 
 ### New features
