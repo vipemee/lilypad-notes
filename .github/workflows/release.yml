@@ -15,7 +15,7 @@ permissions:
 
 env:
   GRADLE_VERSION: 8.7 # keep in sync with gradle/wrapper/gradle-wrapper.properties
-  POND_KIT_REF: v0.6.0 # the version of the shared library this app is built with
+  POND_KIT_REF: v0.6.1 # the version of the shared library this app is built with
 
 jobs:
   release:

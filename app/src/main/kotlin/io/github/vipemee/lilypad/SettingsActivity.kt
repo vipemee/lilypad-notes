@@ -153,6 +153,7 @@ class SettingsActivity : AppCompatActivity() {
                         text.toIntOrNull()?.let {
                             s.set(this, it)
                             if (s == Setting.EXCERPT_LINES || s == Setting.INDEX_MAX_KB) library.rebuild()
+                            if (s == Setting.SYNC_BACKGROUND_MIN && pond.account != null) SyncJob.schedule(this, replace = true)
                             render()
                         }
                     }

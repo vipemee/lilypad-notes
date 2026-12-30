@@ -144,3 +144,8 @@ Update every phone of the group first.
 - [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
+
+## Try the next version: background sync, joining a group
+
+- [ ] **lp76** Close LilyPad Notes. Change a note on the Murena website. About 30 minutes later (more if the phone is at rest), turn the network off and open the app: the change is there.
+- [ ] **lp77** (both phones on this version) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.

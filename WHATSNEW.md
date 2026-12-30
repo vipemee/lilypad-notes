@@ -1,5 +1,18 @@
 # LilyPad Notes - what's new
 
+## Next version (background sync, joining a group)
+
+### New features
+- Your notes and groups sync in the background, every 30 minutes, without opening the app, as in FrogTick. The interval is in the advanced settings (15 minutes or more).
+
+### Fixes
+- After you accept an invitation, the app no longer says that the group's creator has to approve you: nobody has anything to approve. It says "Joining the group…".
+- The shared content comes sooner. While someone is invited, the creator's phone looks for their answer by itself: every 10 seconds with the app open, every minute or so with it closed, less often as time goes by (Android may delay this on a phone at rest). It then sends the content at once, and the new member's phone looks for it the same way.
+- The creator's phone still has to be on and connected. Until now LilyPad Notes even had to be opened there. Both phones need this version.
+
+### Good to know
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
 
 ### New features

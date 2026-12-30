@@ -216,7 +216,7 @@
     <string name="status_tip_account_on">Murena account: connected (%1$s).</string>
     <string name="status_tip_account_off">Murena account: not connected. To sign in, tap \'Sign in\' on this screen.</string>
     <string name="status_tip_group_on">Group: %1$s. Folders can be shared with its members.</string>
-    <string name="status_tip_group_waiting">You are not in the group yet: its creator has to approve you.</string>
+    <string name="status_tip_group_waiting">Joining the group: the content comes by itself as soon as the phone of its creator is on and connected.</string>
     <string name="status_tip_group_off">You are in no group. To create or join one, open the menu at the top right, then Account and groups.</string>
     <string name="set_parallel">Requests to the server at once</string>
     <string name="set_full_check">Check every folder again after (hours, 0: at each pull)</string>
@@ -303,4 +303,7 @@
     <string name="tour_locked_computer">LilyPad Bridge, a small program, opens these folders on your computer. Pair it by QR code.</string>
     <string name="shared_whole">With all its notes and subfolders</string>
     <string name="journal_share">Share the journal</string>
+    <string name="set_sync_background">Sync in the background (minutes, 15 or more)</string>
+    <string name="set_join_screen">Someone is joining a group: check every (seconds, app open)</string>
+    <string name="set_join_closed">Someone is joining a group: check every (seconds, app closed; less often as time goes by)</string>
 </resources>

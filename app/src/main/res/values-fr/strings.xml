@@ -215,7 +215,7 @@
     <string name="status_tip_account_on">Compte Murena : connecté (%1$s).</string>
     <string name="status_tip_account_off">Compte Murena : non connecté. Pour vous connecter, touchez « Se connecter » sur cet écran.</string>
     <string name="status_tip_group_on">Groupe : %1$s. Des dossiers peuvent être partagés avec ses membres.</string>
-    <string name="status_tip_group_waiting">Vous n’êtes pas encore dans le groupe : son créateur doit vous accepter.</string>
+    <string name="status_tip_group_waiting">Connexion au groupe en cours : le contenu arrive tout seul dès que le téléphone de son créateur est allumé et connecté.</string>
     <string name="status_tip_group_off">Vous n’êtes dans aucun groupe. Pour en créer ou en rejoindre un, ouvrez le menu en haut à droite, puis Compte et groupes.</string>
     <string name="set_parallel">Requêtes simultanées vers le serveur</string>
     <string name="set_full_check">Revérifier tous les dossiers après (heures, 0 : à chaque tirage)</string>
@@ -302,4 +302,7 @@
     <string name="tour_locked_computer">LilyPad Bridge, un petit programme, ouvre ces dossiers sur votre ordinateur. Associez-le par code QR.</string>
     <string name="shared_whole">Avec toutes ses notes et tous ses sous-dossiers</string>
     <string name="journal_share">Partager le journal</string>
+    <string name="set_sync_background">Synchro en arrière-plan (minutes, 15 ou plus)</string>
+    <string name="set_join_screen">Entrée dans un groupe : vérifier toutes les (secondes, application ouverte)</string>
+    <string name="set_join_closed">Entrée dans un groupe : vérifier toutes les (secondes, application fermée ; de moins en moins souvent)</string>
 </resources>

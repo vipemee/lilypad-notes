@@ -11,6 +11,9 @@ import org.json.JSONObject
 /** Every number the app goes by is a setting. */
 enum class Setting(val key: String, val label: Int, val default: Int, val min: Int, val max: Int) {
     AUTO_SYNC_MIN("auto_sync_min", R.string.set_auto_sync, 15, 0, 1440),
+    SYNC_BACKGROUND_MIN("sync_background_min", R.string.set_sync_background, 30, 15, 1440),
+    JOIN_SCREEN_S("join_screen_s", R.string.set_join_screen, 10, 5, 600),
+    JOIN_CLOSED_S("join_closed_s", R.string.set_join_closed, 60, 30, 3600),
     MAX_FILE_MB("max_file_mb", R.string.set_max_file, 25, 1, 100),
     EXCERPT_LINES("excerpt_lines", R.string.set_excerpt, 4, 1, 12),
     SEARCH_FEW("search_few", R.string.set_search_few, 5, 0, 1000),

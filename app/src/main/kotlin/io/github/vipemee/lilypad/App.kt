@@ -88,6 +88,7 @@ open class App : Application(), PondOwner {
         library = Library(this)
         Prefs.upgrade(this, library.copyOf)
         library.moveToDefault()
+        if (pond.account != null) SyncJob.schedule(this)
     }
 }
 
@@ -103,7 +104,7 @@ interface Secret {
 }
 
 /** How the app plugs into the account of pond-kit. */
-open class Host(private val context: Context, storage: PondStorage? = null) : PondHost() {
+open class Host(final override val context: Context, storage: PondStorage? = null) : PondHost() {
     override val rootFolder get() = Prefs.ROOT
     override val linkScheme get() = "lilypad"
     override val userAgent get() = "LilyPad/0.1 (Android)"
@@ -111,6 +112,8 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
     override val httpTimeoutMs get() = Setting.HTTP_TIMEOUT_S.get(context) * 1000L
     override val loginPollMs get() = Setting.LOGIN_POLL_S.get(context) * 1000L
     override val loginAttempts get() = Setting.LOGIN_ATTEMPTS.get(context)
+    override val joinCheckScreenMs get() = Setting.JOIN_SCREEN_S.get(context) * 1000L
+    override val joinCheckClosedMs get() = Setting.JOIN_CLOSED_S.get(context) * 1000L
 
     /** The notes folder, read-only unless writing is allowed there. */
     override val otherFolders: List<Confinement.Folder>
@@ -165,8 +168,17 @@ open class Host(private val context: Context, storage: PondStorage? = null) : Po
 
     override fun failed(where: String, e: Throwable) = AppLog.error(where, e)
 
-    override fun signedIn() = context.library.accountChanged()
+    override fun signedIn() {
+        context.library.accountChanged()
+        SyncJob.schedule(context, replace = true)
+    }
 
     /** The copy of the notes goes with the account. */
-    override fun signedOut(groups: List<GroupView>) = context.library.wipe()
+    override fun signedOut(groups: List<GroupView>) {
+        SyncJob.cancel(context)
+        context.library.wipe()
+    }
+
+    /** The shared folder can only be sent once the notes are listed. */
+    override fun syncAll(pond: Pond, done: () -> Unit) = context.app.syncAll(done = done)
 }

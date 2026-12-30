@@ -187,6 +187,46 @@ class SharingTest {
         assertTrue(testApp.cloud.writes.none { it.startsWith("delete Notes") })
     }
 
+    private val jobs get() = testApp.getSystemService(android.app.job.JobScheduler::class.java)
+
+    /** Android runs one of the app's jobs, with no screen open. */
+    private fun <T : android.app.job.JobService> runJob(job: Class<T>) {
+        val service = Robolectric.buildService(job).create().get()
+        assertTrue(service.onStartJob(org.robolectric.shadow.api.Shadow.newInstanceOf(android.app.job.JobParameters::class.java)))
+        await { org.robolectric.Shadows.shadowOf(service).isJobFinished }
+        settle()
+    }
+
+    @Test fun theAppSyncsInTheBackgroundWhileSignedIn() {
+        assertNull(jobs.getPendingJob(SyncJob.ID))
+        signInAndSync()
+        val job = jobs.getPendingJob(SyncJob.ID)!!
+        assertEquals(30 * 60_000L, job.intervalMillis)
+        assertTrue(job.isPersisted)
+        server.set("ann:Notes/From the website.md", "hello".toByteArray())
+        runJob(SyncJob::class.java)
+        assertEquals("hello", library.text("From the website.md"))
+        ann.signOut()
+        idle()
+        assertNull(jobs.getPendingJob(SyncJob.ID))
+    }
+
+    @Test fun someoneInvitedGetsTheFolderWithoutTheCreatorOpeningTheApp() {
+        val bob = Bob()
+        signInAndSync()
+        val id = ann.now { create("Family") }
+        ann.setData(id, JSONObject().put("folder", "Projects").put("notes", "Notes").put("outside", false))
+        round()
+        ann.now { invite(id, "bob") }
+        bob.pond.now { join(invitations().single()) }
+        assertTrue(jobs.getPendingJob(io.github.vipemee.pond.JoinJob.ID) != null)
+        runJob(io.github.vipemee.pond.JoinJob::class.java)
+        assertEquals(2, ann.views.single().members.size)
+        bob.pond.round()
+        assertTrue(bob.pond.views.single().joined)
+        assertTrue(bob.files.keys.toString(), "Budget notes.md" in bob.files)
+    }
+
     private fun marks(view: View): List<String> = listOfNotNull((view as? ImageView)?.contentDescription?.toString()) +
         ((view as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marks(g.getChildAt(it)) } } ?: emptyList())
 
