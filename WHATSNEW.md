@@ -1,16 +1,21 @@
 # LilyPad Notes - what's new
 
-## Next version (background sync, joining a group)
+## 0.1.0-beta15 (2026-12-30, false conflicts, background sync, joining a group)
 
 ### New features
+- "Conflicts": after comparing, choose the version to keep, the copy's or the other one. The note takes it and the copy goes to the trash; the text replaced stays in the note's previous versions.
 - Your notes and groups sync in the background, every 30 minutes, without opening the app, as in FrogTick. The interval is in the advanced settings (15 minutes or more).
 
 ### Fixes
+- A note changed by one person on one phone could end up in "Conflicts": when the answer of the server was lost (screen off, app left, network gone) and the typing went on, the phone took its own text for someone else's. It now knows what it sent.
+- After a conflict, typing on in the open note made a second copy. The note now keeps the text of the phone it is typed on, and the copy holds the other version.
 - After you accept an invitation, the app no longer says that the group's creator has to approve you: nobody has anything to approve. It says "Joining the group…".
 - The shared content comes sooner. While someone is invited, the creator's phone looks for their answer by itself: every 10 seconds with the app open, every minute or so with it closed, less often as time goes by (Android may delay this on a phone at rest). It then sends the content at once, and the new member's phone looks for it the same way.
 - The creator's phone still has to be on and connected. Until now LilyPad Notes even had to be opened there. Both phones need this version.
 
 ### Good to know
+- Copies made before stay: open "Conflicts", compare, and choose the version to keep.
+- Every phone of the group needs this version.
 - Tested with unit and Robolectric tests only, never on a phone.
 
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)

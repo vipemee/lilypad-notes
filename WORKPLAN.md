@@ -105,9 +105,16 @@ Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] A member who leaves tells the others; the creator's phone takes the access away (owner tests lp70 to lp72)
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
 
-## 17. Joining a group without waiting, background sync (owner, 2026-12-30)
-Branch `fast-join`, on top of beta14, with pond-kit 0.6.1. Not published; the version number is chosen at the release.
+## 17. False conflicts (owner, 2026-12-30)
+Seen in 0.1.0-beta14: one member edits a note, two conflict copies. Released in 0.1.0-beta15.
+- [x] P1 A sending whose answer was lost is recognised as the phone's own (`Journal.trying`, `recall`)
+- [x] P1 In a conflict the note keeps the phone's text and the copy takes the server's, so that typing on makes no second copy
+- [x] P1 "Conflicts": keep the version of the copy, or the other one (`Library.keepCopy`)
+- [ ] P1 Confirmed on phones (owner tests lp78, lp81)
+
+## 18. Joining a group without waiting, background sync (owner, 2026-12-30)
+Released in 0.1.0-beta15, with pond-kit 0.6.1.
 The owner chose to keep the way keys are passed on (by the creator's phone, never through the server) and to make it faster.
 - [ ] P1 Periodic background sync, as in FrogTick (owner test lp79)
 - [ ] P1 No more "its creator has to approve you"; both phones look for each other while someone is expected, also with the app closed; the shared folder is sent at once (owner test lp80)
-- [ ] P1 Tag pond-kit v0.6.1 before the release (after merging)
+- [x] P1 Tag pond-kit v0.6.1 before the release

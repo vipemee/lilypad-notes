@@ -118,10 +118,19 @@ class ListActivity : AppCompatActivity() {
         val choices = listOfNotNull(
             getString(R.string.open_copy) to { startActivity(ReadActivity.intent(this, copy)) },
             original?.let { getString(R.string.open_original) to { startActivity(ReadActivity.intent(this, it)) } },
-            getString(R.string.delete_copy) to { deleteNote(copy) { render() } },
+            original?.let { getString(R.string.keep_copy) to { keepCopy(copy, it) } },
+            getString(if (original != null) R.string.keep_original else R.string.delete_copy) to { deleteNote(copy) { render() } },
         )
         MaterialAlertDialogBuilder(this).setTitle(Paths.title(copy))
             .setItems(choices.map { it.first }.toTypedArray()) { _, i -> choices[i].second() }.show()
+    }
+
+    private fun keepCopy(copy: String, original: String) {
+        if (!mayWrite()) return
+        confirm(getString(R.string.keep_copy_text, Paths.title(original)), getString(R.string.keep)) {
+            if (library.keepCopy(copy, original)) send() else say(R.string.not_downloaded)
+            render()
+        }
     }
 
     private fun restore(file: Trashed) {

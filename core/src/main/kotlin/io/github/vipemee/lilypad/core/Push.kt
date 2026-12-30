@@ -223,6 +223,8 @@ class Push(
         }
         // The server's version is not the one the change started from.
         val theirs = server.get(path)
+        // Unless this phone sent it, and never heard that it arrived.
+        val own = journal.recall(path, theirs)
         val base = journal.base(path)
         if (theirs.contentEquals(data)) {
             done(path, data, data, item.tag)
@@ -236,16 +238,37 @@ class Push(
         val merged = if (base != null && Names.isText(path)) merge(base, data, theirs) else null
         if (merged != null) {
             versions.keep(path, data)
+            journal.trying(path, data, merged)
             val tag = server.put(path, merged, item.tag)
             done(path, data, merged, tag)
             return
         }
-        val copy = Names.free(Names.conflict(path, today)) { taken(it) }
-        journal.split(path, copy)
-        result.conflicts.add(copy)
-        mirror.write(path, theirs)
-        state.items[path] = item.copy(have = item.tag)
-        send(copy)
+        if (change.tag == null && !own) {
+            // A new file never takes the place of another.
+            val copy = Names.free(Names.conflict(path, today)) { taken(it) }
+            journal.split(path, copy)
+            result.conflicts.add(copy)
+            mirror.write(path, theirs)
+            state.items[path] = item.copy(have = item.tag)
+            send(copy)
+            return
+        }
+        // The note keeps the text of this phone, where it may still be typed in: what is typed next would
+        // otherwise be one more conflict. The copy first: both texts are then safe, whatever happens next.
+        result.conflicts.add(aside(path, theirs))
+        upload(path, data, item.tag)
+    }
+
+    /** Puts [theirs], the server's version of [path], in a conflict copy; the one there is, if it holds just that. */
+    private fun aside(path: String, theirs: ByteArray): String {
+        fun holds(copy: String) = copy in state.items && copy !in journal.dirty() && copy !in journal.gone() && mirror.read(copy)?.contentEquals(theirs) == true
+        val copy = Names.free(Names.conflict(path, today)) { taken(it) && !holds(it) }
+        if (copy in state.items) return copy
+        val tag = server.put(copy, theirs, null)
+        mirror.write(copy, theirs)
+        val at = now()
+        state.items[copy] = Item(copy, false, tag ?: "", at, at, have = tag)
+        return copy
     }
 
     /** Null when a side is not text, or both changed the same lines. */
@@ -255,6 +278,7 @@ class Push(
     }
 
     private fun upload(path: String, data: ByteArray, replacing: String?) {
+        if (Names.isText(path)) journal.trying(path, data, data)
         val tag = server.put(path, data, replacing)
         done(path, data, data, tag)
     }

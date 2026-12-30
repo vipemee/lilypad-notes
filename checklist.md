@@ -145,7 +145,11 @@ Update every phone of the group first.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
 
-## Try the next version: background sync, joining a group
+## Try the fifteenth beta (0.1.0-beta15): false conflicts, background sync, joining a group
 
+Update every phone of the group first.
+
+- [ ] **lp78** One person edits a note of the shared folder: type, switch the screen off or leave the app at once, come back and type on in the same line, a few times, also in airplane mode. No "Conflicts" in the menu, on any phone of the group.
+- [ ] **lp81** Menu "Conflicts", tap a copy, "Open the copy" and "Open the other version" to compare, then "Keep the version of the copy": the note has that text, the copy is gone on every phone of the group.
 - [ ] **lp79** Close LilyPad Notes. Change a note on the Murena website. About 30 minutes later (more if the phone is at rest), turn the network off and open the app: the change is there.
-- [ ] **lp80** (both phones on this version) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.
+- [ ] **lp80** (both phones on beta15) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.

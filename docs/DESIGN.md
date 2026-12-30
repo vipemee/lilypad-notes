@@ -51,7 +51,10 @@ in strict mode, no network from the page. Web images load only on a tap.
 - Sync (WebDAV): compare server version tags; upload only if the server version is the one we started from
   (`If-Match`), new files only if absent (`If-None-Match`).
 - Changed on both sides: text is merged when the changed lines do not overlap; otherwise both are kept
-  (`name (conflict date).md`) and listed in Conflicts.
+  (`name (conflict date).md`) and listed in Conflicts. The note keeps the text of the phone that sends last,
+  the copy holds the one that was on the server.
+- What the phone sends is remembered until the server answers: found there later, it is the phone's own text and
+  never a conflict.
 - Before a file is replaced, the previous version is kept (last 10 per note, 30 days).
 - Delete = move to `LilyPad/trash/` on the server, never a direct delete.
 - A sync that would remove 3 files or more, and more than 20% of the notes, stops and asks.

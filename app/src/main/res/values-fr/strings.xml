@@ -149,10 +149,14 @@
     <string name="not_sent_count">Changements pas encore envoyés : %1$d</string>
     <string name="conflict">Conflit</string>
     <string name="conflicts">Conflits</string>
-    <string name="conflicts_explain">Copies gardées parce que les mêmes lignes ont changé à deux endroits, et celles du client de synchronisation de votre ordinateur. Comparez, gardez ce qu’il faut, puis supprimez la copie.</string>
+    <string name="conflicts_explain">Copies gardées parce que les mêmes lignes ont changé à deux endroits, et celles du client de synchronisation de votre ordinateur. Comparez, puis choisissez la version à garder ; l’autre se retrouve encore (corbeille, versions précédentes).</string>
     <string name="open_copy">Ouvrir la copie</string>
     <string name="open_original">Ouvrir l’autre version</string>
     <string name="delete_copy">Supprimer la copie</string>
+    <string name="keep_copy">Garder la version de la copie</string>
+    <string name="keep_original">Garder l’autre version (supprime la copie)</string>
+    <string name="keep_copy_text">« %1$s » prend le texte de la copie, et la copie va dans la corbeille. Son texte actuel reste dans ses versions précédentes, sur ce téléphone.</string>
+    <string name="keep">Garder</string>
     <string name="trash">Corbeille</string>
     <string name="trash_explain">Les notes supprimées avec cette application, gardées dans LilyPad/trash sur votre compte. L’application ne la vide jamais : vous pouvez le faire dans Murena Drive.</string>
     <string name="nothing_here">Rien ici.</string>
