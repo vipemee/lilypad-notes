@@ -16,6 +16,15 @@ object Ingredients {
     private val LISTED = Regex("^\\s*(?:>\\s*)*(?:[-*+•]|\\d+[.)])\\s+.*|^\\s*[☐☑☒].*")
     private val RULE = Regex("^\\s*\\|?[\\s:|-]*-[\\s:|-]*$")
 
+    /** A recipe is a note with an "Ingredients" heading, even with nothing under it yet: no mark to set, none to lose. */
+    fun isRecipe(text: String): Boolean {
+        var fenced = false
+        return body(text).any { row ->
+            if (FENCE.containsMatchIn(row)) fenced = !fenced
+            !fenced && HEADING.matchEntire(row)?.let { TITLE.matches(it.groupValues[2]) } == true
+        }
+    }
+
     /** What is under the "Ingredients" headings of the note, sub-headings included; empty without one. */
     fun of(text: String): List<String> {
         val rows = body(text)

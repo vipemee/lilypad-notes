@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next version
+
+### Improvements
+- "Send ingredients" is in the menu of recipes only, when reading and when editing. A recipe is a note with an "Ingredients" (or "Ingrédients") heading: those made with "+", "Recipe" have it, and adding the heading to any note makes it one.
+
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
 
 ### New features

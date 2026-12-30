@@ -104,3 +104,6 @@ Built in 0.1.0-beta13; tests pass on the phone's side and the bridge's.
 Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] A member who leaves tells the others; the creator's phone takes the access away (owner tests lp70 to lp72)
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
+
+## Recipes are recognised (owner, 2026-12-30)
+- [ ] P1 A note with an "Ingredients" heading is a recipe; "Send ingredients" is in the menu of recipes only, reading and editing (owner test lp82)

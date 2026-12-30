@@ -144,3 +144,7 @@ Update every phone of the group first.
 - [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
+
+## Try the next version: recipes are recognised
+
+- [ ] **lp82** Open a recipe: its menu has "Send ingredients". Open a note that is not one: it does not. In the editor, type a heading "## Ingrédients" in a note: the choice appears in the menu; take the heading out, it goes.

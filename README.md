@@ -13,7 +13,7 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Two-way sync with merge, conflict copies, previous versions, a trash, and a question before many notes are removed.
 - Groups of accounts with safety numbers, each able to share one folder of notes, end-to-end encrypted on the way.
 - Recipes: the app asks for the ingredients, proposes those of your other recipes with their quantities, then asks for the recipe.
-- Send a recipe's ingredients to FrogTick or any app that takes text.
+- Send a recipe's ingredients to FrogTick or any app that takes text (a recipe is a note with an "Ingredients" heading).
 - English and French, light and dark.
 - Encrypted folders: Murena sees neither their notes nor their names. A recovery key opens them on another phone.
 - [LilyPad Bridge](bridge/), for Windows and Linux: a readable copy of the encrypted folders on your computer, for Obsidian or another editor, kept in step both ways.

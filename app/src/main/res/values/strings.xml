@@ -255,7 +255,7 @@
     <string name="tour_recipes_ask">Ingredients, then the recipe</string>
     <string name="tour_recipes_ask_text">+, then Recipe: the app asks for the ingredients one by one and proposes those of your other recipes, with their quantities. Then it asks for the recipe.</string>
     <string name="tour_recipes_send">To a shopping list</string>
-    <string name="tour_recipes_send_text">“Send ingredients”, in the menu of a recipe: untick what you have at home and send the rest to FrogTick. Each quantity goes to its own place, apart from the name.</string>
+    <string name="tour_recipes_send_text">“Send ingredients”, in the menu of a recipe (a note with an “Ingredients” heading): untick what you have at home and send the rest to FrogTick. Each quantity goes to its own place, apart from the name.</string>
     <string name="tour_share_title">Share a folder</string>
     <string name="tour_share_text">Under “Account and groups”, in the menu: create a group, invite people, then “Share a folder”. Everyone in the group can read and change its notes.</string>
     <string name="tour_who_group">What can the members of my group reach?</string>
