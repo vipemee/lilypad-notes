@@ -139,3 +139,8 @@ Released in 0.1.0-beta16.
 ## 22. Recipes are recognised (owner, 2026-12-30)
 Released in 0.1.0-beta16.
 - [ ] P1 A note with an "Ingredients" heading is a recipe; "Send ingredients" is in the menu of recipes only, reading and editing (owner test lp82)
+
+## 23. Bridge: a file just written is left for the next run (found at the release of beta16, 2026-12-30)
+File times are finer than the clock, so a new file could look newer than now and skip the wait. It also made the Windows build of the bridge fail for 0.1.0-beta16, whose release has no `.exe`; the bridge of beta15 is the same.
+- [x] The wait counts either way (`FolderSync.read`), with a test that forces the case
+- [ ] The Windows bridge is in the next release

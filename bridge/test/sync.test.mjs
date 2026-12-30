@@ -144,6 +144,8 @@ test('a file still being written waits', () => {
   w.run();
   w.edit('a.md', 'half');
   assert.equal(w.sync({ settleMs: 60_000 }).run().waiting, 1);
+  // File times are finer than the clock: just written, it can look newer than now.
+  assert.equal(w.sync({ settleMs: 60_000, now: () => Math.floor(fs.statSync(w.at('a.md')).mtimeMs) - 1 }).run().waiting, 1);
   assert.equal(w.onPhone()['a.md'], 'a');
   w.run();
   assert.equal(w.onPhone()['a.md'], 'half');

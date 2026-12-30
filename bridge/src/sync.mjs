@@ -107,7 +107,8 @@ export class FolderSync {
   read(file, known, sealed) {
     if (known && known.size === file.size && known.mtime === file.mtime) return { hash: known.hash };
     const age = this.o.now() - file.mtime;
-    if (age >= 0 && age < this.o.settleMs) return null;
+    // Either way: file times are finer than the clock, so a file just written can look newer than now.
+    if (Math.abs(age) < this.o.settleMs) return null;
     try {
       let data = fs.readFileSync(file.at);
       if (sealed) data = this.key.open(data);

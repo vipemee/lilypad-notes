@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next beta (not published)
+
+### Fixes
+- LilyPad Bridge: a file written at that very moment could be copied before it was finished. It now always waits for the next round.
+
 ## 0.1.0-beta16 (2026-12-30, group colours, group folders, recipes, copying the recovery key)
 
 ### New features
