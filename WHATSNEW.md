@@ -1,5 +1,20 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta16 (2026-12-30, group colours, group folders, recipes, copying the recovery key)
+
+### New features
+- Groups: each group has its own colour, and the group icon on folders, notes and search results now has the colour of the group it is shared with. "Account and groups" shows the colour of each group; tap it to choose another of the eight. The colour is yours: it is kept on this phone, so another member may see another one.
+
+### Improvements
+- "Send ingredients" is in the menu of recipes only, when reading and when editing. A recipe is a note with an "Ingredients" (or "Ingrédients") heading: those made with "+", "Recipe" have it, and adding the heading to any note makes it one.
+- Recovery key: a "Copy" button under the key, for instance to paste it into a password manager. The key stays on screen, and Android 13 and later hide it in the preview of the clipboard.
+- Groups: on the Murena account of someone who was invited, the folder of the group is now in `LilyPad/`, no longer at the top of their files under a name like `1c90173f…`. Folders already there are moved at the next sync. If it is moved by hand, the app finds it again.
+- Leaving a group takes its folder out of your files at once.
+
+### Good to know
+- Two phones on the same Murena account: update both. One left on an earlier version no longer finds the folder and forgets the group.
+- Tested with unit and Robolectric tests and a server in memory only, never on a phone nor on a real Murena account.
+
 ## 0.1.0-beta15 (2026-12-30, false conflicts, background sync, joining a group)
 
 ### New features

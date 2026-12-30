@@ -153,3 +153,12 @@ Update every phone of the group first.
 - [ ] **lp81** Menu "Conflicts", tap a copy, "Open the copy" and "Open the other version" to compare, then "Keep the version of the copy": the note has that text, the copy is gone on every phone of the group.
 - [ ] **lp79** Close LilyPad Notes. Change a note on the Murena website. About 30 minutes later (more if the phone is at rest), turn the network off and open the app: the change is there.
 - [ ] **lp80** (both phones on beta15) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.
+
+## Try the sixteenth beta (0.1.0-beta16): group colours, group folders, recipes, recovery key
+
+Update every phone of the group first, and every phone of the same Murena account together.
+
+- [ ] **lp76** Settings, "Recovery key", "Copy": the key stays on screen; paste it into your password manager, or into "Enter a recovery key" on the second phone: it is accepted.
+- [ ] **lp77** With two groups sharing a folder each: the two folders, their notes and the search results have a group icon of a different colour, the one shown for the group under "Account and groups". Tap "Group colour" and choose another: the icons follow. Also look at it in the dark theme.
+- [ ] **lp82** Open a recipe: its menu has "Send ingredients". Open a note that is not one: it does not. In the editor, type a heading "## Ingrédients" in a note: the choice appears in the menu; take the heading out, it goes.
+- [ ] **lp83** On the Murena website of someone who was invited to a group, after a sync: the folder with a long name of letters and digits is no longer at the top of the files but in `LilyPad`, and the shared notes still sync both ways. Leaving the group takes it away there; the creator's notes stay.

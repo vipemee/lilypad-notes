@@ -118,3 +118,24 @@ The owner chose to keep the way keys are passed on (by the creator's phone, neve
 - [ ] P1 Periodic background sync, as in FrogTick (owner test lp79)
 - [ ] P1 No more "its creator has to approve you"; both phones look for each other while someone is expected, also with the app closed; the shared folder is sent at once (owner test lp80)
 - [x] P1 Tag pond-kit v0.6.1 before the release
+
+## 19. Group folders out of the top of the files (owner, 2026-12-30)
+Released in 0.1.0-beta16, with pond-kit 0.7.0.
+- [x] A member's group folder is moved into the app's folder, groups already joined included; found again when it was moved
+- [x] Leaving a group gives the share back; the files of the group are never deleted by it
+- [x] Tag pond-kit v0.7.0 before the release
+- [ ] Confirmed on phones (owner test lp83)
+
+## 20. Colour of each group (owner, 2026-12-30)
+Released in 0.1.0-beta16, with pond-kit 0.7.0.
+- [x] Each group has its own colour on the phone, given automatically and changed under "Account and groups"
+- [x] The group icon on folders, notes and search results has the colour of the group that reaches them; read aloud, it names the group
+- [ ] Confirmed on phones (owner test lp77)
+
+## 21. Copy the recovery key (owner, 2026-12-30)
+Released in 0.1.0-beta16.
+- [ ] "Copy" button where the recovery key is shown; marked as sensitive for the clipboard (owner test lp76)
+
+## 22. Recipes are recognised (owner, 2026-12-30)
+Released in 0.1.0-beta16.
+- [ ] P1 A note with an "Ingredients" heading is a recipe; "Send ingredients" is in the menu of recipes only, reading and editing (owner test lp82)
