@@ -150,4 +150,4 @@ Update every phone of the group first.
 Update every phone of the group first.
 
 - [ ] **lp78** One person edits a note of the shared folder: type, switch the screen off or leave the app at once, come back and type on in the same line, a few times, also in airplane mode. No "Conflicts" in the menu, on any phone of the group.
-- [ ] **lp79** Menu "Conflicts", tap a copy, "Open the copy" and "Open the other version" to compare, then "Keep the version of the copy": the note has that text, the copy is gone on every phone of the group.
+- [ ] **lp81** Menu "Conflicts", tap a copy, "Open the copy" and "Open the other version" to compare, then "Keep the version of the copy": the note has that text, the copy is gone on every phone of the group.
