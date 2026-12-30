@@ -34,6 +34,19 @@ Pour servir :
         assertEquals(emptyList<String>(), Ingredients.of("## Ingredientsless\n- x\n"))
     }
 
+    @Test fun aRecipeIsANoteWithAnIngredientsHeading() {
+        val recipes = listOf(
+            "# Crêpes\n\n## Ingrédients (4 personnes)\n- lait\n", "**x**\r\n### 🛒 INGREDIENTS:\r\n", "---\ntitle: x\n---\n# Ingredient\n",
+            Templates.recipe("Crêpes", "Ingrédients", "Recette", emptyList(), ""),
+        )
+        for (recipe in recipes) assertEquals(recipe, true, Ingredients.isRecipe(recipe))
+        val others = listOf(
+            "", "# Shopping\n- milk\n", "The ingredients:\n- milk\n", "- ingredients\n", "```\n## Ingredients\n```\n",
+            "## Ingredientsless\n", "---\n# Ingredients\n---\ntext\n",
+        )
+        for (other in others) assertEquals(other, false, Ingredients.isRecipe(other))
+    }
+
     @Test fun nothingEmptyIsEverSent() {
         assertEquals("# Crêpes\n\n## Ingrédients\n\n\n## Recette\n\n", Templates.recipe("Crêpes", "Ingrédients", "Recette", emptyList(), " \n"))
         // The space after the dash may be trimmed by another program.

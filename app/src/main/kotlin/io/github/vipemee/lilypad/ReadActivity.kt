@@ -315,6 +315,12 @@ class ReadActivity : AppCompatActivity() {
         return true
     }
 
+    /** Also called each time the menu opens: the note may have become a recipe, or no longer be one. */
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(INGREDIENTS)?.isVisible = Ingredients.isRecipe(library.text(path).orEmpty())
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             FIND -> {

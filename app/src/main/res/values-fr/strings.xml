@@ -258,7 +258,7 @@
     <string name="tour_recipes_ask">Les ingrédients, puis la recette</string>
     <string name="tour_recipes_ask_text">+, puis Recette : l’application demande les ingrédients un par un et propose ceux de vos autres recettes, avec leurs quantités. Ensuite, elle demande la recette.</string>
     <string name="tour_recipes_send">Vers une liste de courses</string>
-    <string name="tour_recipes_send_text">« Envoyer les ingrédients », dans le menu d’une recette : décochez ce que vous avez déjà et envoyez le reste à FrogTick. Chaque quantité va à sa place, à part du nom.</string>
+    <string name="tour_recipes_send_text">« Envoyer les ingrédients », dans le menu d’une recette (une note avec un titre « Ingrédients ») : décochez ce que vous avez déjà et envoyez le reste à FrogTick. Chaque quantité va à sa place, à part du nom.</string>
     <string name="tour_share_title">Partager un dossier</string>
     <string name="tour_share_text">Dans « Compte et groupes », dans le menu : créez un groupe, invitez des personnes, puis « Partager un dossier ». Chaque membre du groupe peut lire et modifier ses notes.</string>
     <string name="tour_who_group">À quoi les membres de mon groupe ont-ils accès ?</string>

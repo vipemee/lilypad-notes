@@ -210,6 +210,12 @@ class EditActivity : AppCompatActivity() {
         return true
     }
 
+    /** Also called each time the menu opens: goes by the text as it is being written. */
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(INGREDIENTS)?.isVisible = Ingredients.isRecipe(field.text.toString())
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             UNDO -> history.undo()?.let { replay(it) }

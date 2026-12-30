@@ -138,6 +138,37 @@ class WritingTest {
         assertEquals("Crêpes", sent.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
+    @Test fun onlyARecipeOffersToSendItsIngredients() {
+        signInAndSync()
+        library.create("", "Cake", "# Cake\n## Ingredients\n- 3 eggs\n")
+        settle()
+        fun offered(screen: android.app.Activity): Boolean {
+            val bar = all<Toolbar>(screen.window.decorView).single()
+            bar.showOverflowMenu()
+            idle()
+            val offered = (0 until bar.menu.size()).map { bar.menu.getItem(it) }.single { it.title.toString() == "Send ingredients" }.isVisible
+            bar.hideOverflowMenu()
+            idle()
+            return offered
+        }
+        fun read(path: String) = Robolectric.buildActivity(ReadActivity::class.java, ReadActivity.intent(testApp, path)).setup().get().also { idle() }
+        assertTrue(offered(read("Cake.md")))
+        val note = read(welcome)
+        assertFalse(offered(note))
+        edit(welcome) { "$it\n## Ingredients\n- milk\n" }
+        settle()
+        assertTrue("it became a recipe while open", offered(note))
+
+        val editor = Robolectric.buildActivity(EditActivity::class.java, EditActivity.intent(testApp, "Cake.md")).setup().get()
+        idle()
+        assertTrue(offered(editor))
+        val text = all<EditText>(editor.window.decorView).first { "eggs" in it.text }
+        text.setText("# Cake\n- 3 eggs\n")
+        assertFalse(offered(editor))
+        text.append("## Ingredients\n")
+        assertTrue("the heading was just typed", offered(editor))
+    }
+
     private inline fun <reified T : View> all(view: View): List<T> = everyView(view).filterIsInstance<T>()
 
     private fun everyView(view: View): List<View> =
