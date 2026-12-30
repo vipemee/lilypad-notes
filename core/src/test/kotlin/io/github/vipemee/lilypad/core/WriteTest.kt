@@ -185,6 +185,10 @@ class SafetyTest {
         val trash = LinkedHashMap<String, String>()
         val changes = ArrayList<String>()
         var down = false
+        /** Takes what is put, but its answer is lost. */
+        var mute = false
+        /** The file it does not take. */
+        var refuse: String? = null
 
         fun change(path: String, text: String) {
             files[path] = text
@@ -211,10 +215,11 @@ class SafetyTest {
         }
 
         override fun put(path: String, data: ByteArray, tag: String?): String {
-            if (down) throw IOException("offline")
+            if (down || path == refuse) throw IOException("offline")
             if (if (tag == null) path in files else path !in files || tag != tag(path)) throw Changed()
             changes.add("put $path")
             change(path, String(data))
+            if (mute) throw IOException("timeout")
             return tag(path)
         }
 
@@ -330,10 +335,103 @@ class SafetyTest {
         edit("a.md", "mine\n")
         server.change("a.md", "theirs\n")
         val result = sync()!!
-        assertEquals("theirs\n", server.files["a.md"])
-        assertEquals("theirs\n", text("a.md"))
-        assertEquals("mine\n", server.files["a (conflict 2026-12-27).md"])
+        assertEquals("mine\n", server.files["a.md"])
+        assertEquals("mine\n", text("a.md"))
+        assertEquals("theirs\n", server.files["a (conflict 2026-12-27).md"])
         assertEquals(listOf("a (conflict 2026-12-27).md"), result.conflicts)
+        assertTrue(journal.isEmpty)
+    }
+
+    /** What the editor does: the next change starts from the text saved last, whatever a sync did meanwhile. */
+    private fun type(path: String, from: String, new: String) = journal.edit(path, new.toByteArray(), from.toByteArray(), "")
+
+    @Test fun aChangeSentWithoutAnAnswerIsNotSomeoneElses() {
+        start("a.md" to "one\n")
+        edit("a.md", "one\n\n")
+        server.mute = true
+        assertEquals(1, sync()!!.failed)
+        server.mute = false
+        assertEquals("one\n\n", server.files["a.md"])
+        type("a.md", "one\n\n", "one\nabcde\n")
+        assertTrue(sync()!!.conflicts.isEmpty())
+        assertEquals("one\nabcde\n", server.files["a.md"])
+        assertEquals(setOf("a.md"), server.files.keys)
+        assertTrue(journal.isEmpty)
+    }
+
+    @Test fun aNewNoteSentWithoutAnAnswerIsNotSomeoneElses() {
+        start("x.md" to "x")
+        journal.create("a.md", "one\n".toByteArray())
+        server.mute = true
+        sync()
+        server.mute = false
+        type("a.md", "one\n", "one two\n")
+        assertTrue(sync()!!.conflicts.isEmpty())
+        assertEquals("one two\n", server.files["a.md"])
+        assertEquals(setOf("x.md", "a.md"), server.files.keys)
+    }
+
+    @Test fun aMergeSentWithoutAnAnswerKeepsTheChangesOfBoth() {
+        start("a.md" to "one\ntwo\nthree\n")
+        edit("a.md", "ONE\ntwo\nthree\n")
+        server.change("a.md", "one\ntwo\nTHREE\n")
+        server.mute = true
+        sync()
+        server.mute = false
+        assertEquals("ONE\ntwo\nTHREE\n", server.files["a.md"])
+        type("a.md", "ONE\ntwo\nthree\n", "ONE more\ntwo\nthree\n")
+        assertTrue(sync()!!.conflicts.isEmpty())
+        assertEquals("ONE more\ntwo\nTHREE\n", server.files["a.md"])
+    }
+
+    @Test fun whatWasSentWithoutAnAnswerIsRememberedAfterARestartAndARename() {
+        start("a.md" to "one\n")
+        edit("a.md", "one\n\n")
+        server.mute = true
+        sync()
+        server.mute = false
+        type("a.md", "one\n\n", "one\nabcde\n")
+        journal.move("a.md", "b.md")
+        val again = Journal(temp.root.resolve("journal"))
+        pull()
+        val result = Push(server, again, state, mirror, versions, "2026-12-27").run()
+        assertTrue(result.conflicts.isEmpty())
+        assertEquals(mapOf("b.md" to "one\nabcde\n"), server.files.toMap())
+    }
+
+    @Test fun someoneElsesChangeAfterOneSentWithoutAnAnswerIsStillAConflict() {
+        start("a.md" to "one\n")
+        edit("a.md", "mine\n")
+        server.mute = true
+        sync()
+        server.mute = false
+        server.change("a.md", "theirs\n")
+        type("a.md", "mine\n", "mine too\n")
+        assertEquals(1, sync()!!.conflicts.size)
+        assertEquals(setOf("mine too\n", "theirs\n"), server.files.values.toSet())
+    }
+
+    @Test fun typingOnAfterAConflictMakesNoOtherCopy() {
+        start("a.md" to "one\n")
+        edit("a.md", "mine\n")
+        server.change("a.md", "theirs\n")
+        sync()
+        type("a.md", "mine\n", "mine, longer\n")
+        assertTrue(sync()!!.conflicts.isEmpty())
+        type("a.md", "mine, longer\n", "mine, longer still\n")
+        assertTrue(sync()!!.conflicts.isEmpty())
+        assertEquals(mapOf("a.md" to "mine, longer still\n", "a (conflict 2026-12-27).md" to "theirs\n"), server.files.toMap())
+    }
+
+    @Test fun aConflictHalfSentIsNotCopiedTwice() {
+        start("a.md" to "one\n")
+        edit("a.md", "mine\n")
+        server.change("a.md", "theirs\n")
+        server.refuse = "a.md"
+        sync()
+        server.refuse = null
+        sync()
+        assertEquals(mapOf("a.md" to "mine\n", "a (conflict 2026-12-27).md" to "theirs\n"), server.files.toMap())
         assertTrue(journal.isEmpty)
     }
 

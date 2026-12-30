@@ -8,8 +8,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
-internal fun sha(text: String): String =
-    MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+internal fun sha(text: String): String = sha(text.toByteArray())
+
+internal fun sha(data: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 
 /** Whole or not at all. */
 fun writeSafely(file: File, data: ByteArray) {
@@ -83,6 +85,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
 
     private fun contentFile(path: String) = File(dir, "files/${sha(path)}")
     private fun baseFile(path: String) = File(dir, "base/${sha(path)}")
+    /** What was tried to be sent for [path] with no answer yet: named by what was sent, holding what it was made from. */
+    private fun triedDir(path: String) = File(dir, "tried/${sha(path)}")
 
     private fun read(file: File): ByteArray? = if (file.isFile) file.readBytes() else null
 
@@ -117,6 +121,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
         dirty.remove(path)
         contentFile(path).delete()
         baseFile(path).delete()
+        triedDir(path).deleteRecursively()
     }
 
     /**
@@ -244,6 +249,8 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
         read(baseFile(from))?.let { writeSafely(baseFile(to), it) } ?: baseFile(to).delete()
         contentFile(from).delete()
         baseFile(from).delete()
+        triedDir(to).deleteRecursively()
+        triedDir(from).renameTo(triedDir(to))
         dirty[to] = d
     }
 
@@ -283,6 +290,27 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
     }
 
     /**
+     * [held], made from the change [from] of [path], is about to be sent. The server may take it without the phone
+     * hearing of it (screen off, network gone): [recall] then tells it from what someone else wrote.
+     */
+    @Synchronized fun trying(path: String, from: ByteArray, held: ByteArray) {
+        val dir = triedDir(path)
+        val file = File(dir, sha(held))
+        writeSafely(file, from)
+        dir.listFiles().orEmpty().filter { it != file }.sortedByDescending { it.lastModified() }.drop(TRIED - 1).forEach { it.delete() }
+    }
+
+    /** Whether [theirs], found on the server, was sent by this phone: the change of [path] then starts from there. */
+    @Synchronized fun recall(path: String, theirs: ByteArray): Boolean {
+        val d = dirty[path] ?: return false
+        val from = read(File(triedDir(path), sha(theirs))) ?: return false
+        writeSafely(baseFile(path), from)
+        dirty[path] = Dirty("", d.time, d.count)
+        save()
+        return true
+    }
+
+    /**
      * The version of [path] made from [sent] is on the server. When it was changed again meanwhile, that change
      * stays, started from [sent]; [tag] is the server version that holds exactly [sent], "" otherwise.
      */
@@ -292,6 +320,7 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             clean(path)
         } else {
             writeSafely(baseFile(path), sent)
+            triedDir(path).deleteRecursively()
             dirty[path] = Dirty(tag, d.time, d.count)
         }
         gone[path]?.let { gone[path] = tag }
@@ -341,5 +370,10 @@ class Journal(private val dir: File, private val now: () -> Long = System::curre
             }
         }
         return out
+    }
+
+    private companion object {
+        /** How many unanswered sendings of one file are remembered. */
+        const val TRIED = 5
     }
 }

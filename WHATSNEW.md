@@ -1,5 +1,15 @@
 # LilyPad Notes - what's new
 
+## Next beta (false conflicts)
+
+### Fixes
+- A note changed by one person on one phone could end up in "Conflicts": when the answer of the server was lost (screen off, app left, network gone) and the typing went on, the phone took its own text for someone else's. It now knows what it sent.
+- After a conflict, typing on in the open note made a second copy. The note now keeps the text of the phone it is typed on, and the copy holds the other version.
+
+### Good to know
+- Copies made before stay: open "Conflicts", compare, and delete the copy.
+- Tested with unit tests only, never on a phone.
+
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
 
 ### New features
