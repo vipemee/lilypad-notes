@@ -118,7 +118,22 @@ class GuardTest {
         assertEquals(2, sent.size)
     }
 
-    /** A member's group folder sits at the root of their files, outside the app's folder. */
+    @Test fun aReceivedGroupFolderOnlyGoesIntoTheAppsFolder() {
+        val group = "0123456789abcdef0123456789abcdef"
+        refused("MOVE", group, "Documents/$group")
+        refused("MOVE", group, "LilyPad/trash")
+        refused("MOVE", group, "LilyPad/${"f".repeat(32)}")
+        refused("MOVE", group, "Notes/$group")
+        refused("MOVE", "$group/mls", "LilyPad/$group")
+        refused("MOVE", "Photos", "LilyPad/$group")
+        refused("MOVE", "LilyPad/$group", group)
+        assertTrue(sent.isEmpty())
+        ask("MOVE", group, "LilyPad/$group")
+        ask("MOVE", "$group (2)", "LilyPad/$group")
+        assertEquals(2, sent.size)
+    }
+
+    /** A member's group folder is first at the root of their files, outside the app's folder. */
     @Test fun aMemberCanWriteInTheGroupFolderSharedWithThem() {
         val group = "0123456789abcdef0123456789abcdef"
         val cloud = MurenaCloud(

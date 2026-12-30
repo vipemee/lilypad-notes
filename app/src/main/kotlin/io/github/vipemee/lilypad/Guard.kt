@@ -61,6 +61,10 @@ class Guard(
     /** Inside a group folder, wherever the share of another account put it. */
     private fun inGroup(path: List<String>) = path.dropLast(1).any { Confinement.groupIdOf(it) == it.substringBefore(' ') }
 
+    /** A group folder just received, at the top of the files, going as a whole into the app's folder under its own id. */
+    private fun intoRoot(from: List<String>, to: List<String>) =
+        from.size == 1 && to.size == 2 && to[0] == root && Confinement.groupIdOf(to[1]) == to[1] && Confinement.groupIdOf(from[0]) == to[1]
+
     private fun allowed(request: Request): Boolean {
         // Group folders are shared and unshared here; pond-kit limits which.
         if ("files_sharing" in request.url.pathSegments) return request.method == "POST" || request.method == "DELETE"
@@ -69,7 +73,7 @@ class Guard(
             "PUT", "MKCOL" -> inRoot(path) || inNotes(path) || inGroup(path)
             "MOVE" -> {
                 val to = request.header("Destination")?.toHttpUrlOrNull()?.let { path(it) } ?: return false
-                (inRoot(path) || inNotes(path)) && (inRoot(to) || inNotes(to)) && request.header("Overwrite") == "F"
+                ((inRoot(path) || inNotes(path)) && (inRoot(to) || inNotes(to)) || intoRoot(path, to)) && request.header("Overwrite") == "F"
             }
             // Only the app's own files of a group; never a whole app folder, nor the trash.
             "DELETE" -> !inNotes(path) && (inRoot(path) && path.size > 1 && path[1] != TRASH || !inRoot(path) && inGroup(path))

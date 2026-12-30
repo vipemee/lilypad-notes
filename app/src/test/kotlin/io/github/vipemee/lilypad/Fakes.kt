@@ -38,7 +38,10 @@ class Server {
     /** "owner:path" to content. */
     val files = ConcurrentSkipListMap<String, ByteArray>()
     val folders: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    class Share(val id: Long, val owner: String, val path: String, val with: String, val note: String)
+    class Share(val id: Long, val owner: String, val path: String, val with: String, val note: String) {
+        /** Where the recipient has it: at the top of their files, until they move it. */
+        @Volatile var mount = path.substringAfterLast('/')
+    }
     val shares = CopyOnWriteArrayList<Share>()
     private val version = AtomicLong()
     private val tags = ConcurrentHashMap<String, Long>()
@@ -106,9 +109,8 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     private fun real(path: String, write: Boolean = false): String {
         if (offline) throw IOException("offline")
         guard?.check(path, write)
-        val first = path.substringBefore('/')
-        val share = server.shares.firstOrNull { it.with == user && it.path.substringAfterLast('/') == first }
-        return if (share == null) "$user:$path" else "${share.owner}:${share.path}${path.removePrefix(first)}"
+        val share = server.shares.firstOrNull { it.with == user && (path == it.mount || path.startsWith(it.mount + "/")) }
+        return if (share == null) "$user:$path" else "${share.owner}:${share.path}${path.removePrefix(share.mount)}"
     }
 
     override fun list(path: String): List<Cloud.Entry> {
@@ -162,6 +164,11 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
             if (!server.exists(a)) throw Cloud.NotFound("nothing to move")
             parentThere(b)
             if (server.exists(b)) throw Cloud.Changed()
+            // A received folder: only its place in the recipient's files changes.
+            server.shares.firstOrNull { it.with == user && it.mount == from }?.let {
+                it.mount = to
+                return
+            }
             server.move(a, b)
         }
     }
@@ -204,8 +211,7 @@ class FakeCloud(val server: Server, private val user: String) : Cloud {
     }
 
     override fun received(): List<Cloud.Received> = server.shares.filter { it.with == user }.map {
-        val name = it.path.substringAfterLast('/')
-        Cloud.Received("/$name", name, it.owner, it.note)
+        Cloud.Received("/${it.mount}", it.mount, it.owner, it.note, it.id)
     }
 }
 
