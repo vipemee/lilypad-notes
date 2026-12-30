@@ -108,6 +108,6 @@ Built in 0.1.0-beta14 with pond-kit 0.6.0.
 ## 17. Joining a group without waiting, background sync (owner, 2026-12-30)
 Branch `fast-join`, on top of beta14, with pond-kit 0.6.1. Not published; the version number is chosen at the release.
 The owner chose to keep the way keys are passed on (by the creator's phone, never through the server) and to make it faster.
-- [ ] P1 Periodic background sync, as in FrogTick (owner test lp76)
-- [ ] P1 No more "its creator has to approve you"; both phones look for each other while someone is expected, also with the app closed; the shared folder is sent at once (owner test lp77)
+- [ ] P1 Periodic background sync, as in FrogTick (owner test lp79)
+- [ ] P1 No more "its creator has to approve you"; both phones look for each other while someone is expected, also with the app closed; the shared folder is sent at once (owner test lp80)
 - [ ] P1 Tag pond-kit v0.6.1 before the release (after merging)

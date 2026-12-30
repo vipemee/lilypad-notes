@@ -147,5 +147,5 @@ Update every phone of the group first.
 
 ## Try the next version: background sync, joining a group
 
-- [ ] **lp76** Close LilyPad Notes. Change a note on the Murena website. About 30 minutes later (more if the phone is at rest), turn the network off and open the app: the change is there.
-- [ ] **lp77** (both phones on this version) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.
+- [ ] **lp79** Close LilyPad Notes. Change a note on the Murena website. About 30 minutes later (more if the phone is at rest), turn the network off and open the app: the change is there.
+- [ ] **lp80** (both phones on this version) Invite someone to a group that shares a folder, then close LilyPad Notes on your phone, leaving it on and connected. The other person accepts: "Joining the group…", never "approve", and the folder comes within a few minutes (longer for a large folder) without anyone opening your app.
