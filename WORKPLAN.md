@@ -106,7 +106,7 @@ Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
 
 ## Colour of each group (owner, 2026-12-30)
-Branch `group-colors`, on top of 0.1.0-beta14, with pond-kit 0.6.1. Not published; the version number is chosen at the release.
+Branch `group-colors`, on top of 0.1.0-beta14, with pond-kit 0.6.2. Not published; the version number is chosen at the release.
 - [x] Each group has its own colour on the phone, given automatically and changed under "Account and groups"
 - [x] The group icon on folders, notes and search results has the colour of the group that reaches them; read aloud, it names the group
 - [ ] Tag the pond-kit version that holds it before the release, and set `POND_KIT_REF`

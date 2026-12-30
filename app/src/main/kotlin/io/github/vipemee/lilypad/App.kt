@@ -103,7 +103,7 @@ interface Secret {
 }
 
 /** How the app plugs into the account of pond-kit. */
-open class Host(private val context: Context, storage: PondStorage? = null) : PondHost() {
+open class Host(final override val context: Context, storage: PondStorage? = null) : PondHost() {
     override val rootFolder get() = Prefs.ROOT
     override val linkScheme get() = "lilypad"
     override val userAgent get() = "LilyPad/0.1 (Android)"
