@@ -106,7 +106,8 @@ Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
 
 ## 17. False conflicts (owner, 2026-12-30)
-Seen in 0.1.0-beta14: one member edits a note, two conflict copies. On branch `false-conflicts`.
+Seen in 0.1.0-beta14: one member edits a note, two conflict copies. Released in 0.1.0-beta15.
 - [x] P1 A sending whose answer was lost is recognised as the phone's own (`Journal.trying`, `recall`)
 - [x] P1 In a conflict the note keeps the phone's text and the copy takes the server's, so that typing on makes no second copy
-- [ ] P1 Confirmed on phones (owner test lp78)
+- [x] P1 "Conflicts": keep the version of the copy, or the other one (`Library.keepCopy`)
+- [ ] P1 Confirmed on phones (owner tests lp78, lp79)

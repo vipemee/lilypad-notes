@@ -150,10 +150,14 @@
     <string name="not_sent_count">Changes not sent yet: %1$d</string>
     <string name="conflict">Conflict</string>
     <string name="conflicts">Conflicts</string>
-    <string name="conflicts_explain">Copies kept because the same lines changed in two places, and those of your computer’s sync client. Compare, keep what you want, then delete the copy.</string>
+    <string name="conflicts_explain">Copies kept because the same lines changed in two places, and those of your computer’s sync client. Compare, then choose the version to keep; the other one can still be found (trash, previous versions).</string>
     <string name="open_copy">Open the copy</string>
     <string name="open_original">Open the other version</string>
     <string name="delete_copy">Delete the copy</string>
+    <string name="keep_copy">Keep the version of the copy</string>
+    <string name="keep_original">Keep the other version (deletes the copy)</string>
+    <string name="keep_copy_text">“%1$s” takes the text of the copy, and the copy goes to the trash. The text it has now stays in its previous versions, on this phone.</string>
+    <string name="keep">Keep</string>
     <string name="trash">Trash</string>
     <string name="trash_explain">Notes deleted with this app, kept in LilyPad/trash on your account. The app never empties it: you can, in Murena Drive.</string>
     <string name="nothing_here">Nothing here.</string>

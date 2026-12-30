@@ -415,6 +415,40 @@ class WritingTest {
         assertEquals(emptyList<String>(), testApp.cloud.writes)
     }
 
+    @Test fun aConflictEndsWithTheVersionChosen() {
+        signInAndSync()
+        val copy = "Welcome (conflict 2026-12-27).md"
+        val before = library.text(welcome)!!
+        /** Taps the choice [label] of the first conflict, then agrees. */
+        fun choose(label: String) {
+            val screen = Robolectric.buildActivity(ListActivity::class.java, ListActivity.intent(testApp, ListActivity.What.CONFLICTS)).setup().get()
+            screen.adapter.rows.map { it() }.first { "conflict 2026" in texts(it).first() }.performClick()
+            idle()
+            val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+            val at = (0 until list.count).first { list.adapter.getItem(it) == label }
+            list.performItemClick(list.getChildAt(at), at, at.toLong())
+            idle()
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            idle() // the click comes first, then the sync it starts
+            settle()
+        }
+
+        server.set("ann:Notes/$copy", "from the copy\n".toByteArray())
+        sync()
+        choose("Keep the version of the copy")
+        assertEquals("from the copy\n", remote(welcome))
+        assertNull(remote(copy))
+        assertTrue(library.conflicts().isEmpty())
+        assertTrue(library.versions.list(welcome).any { it.file.readText() == before })
+        assertTrue(server.files.any { (path, _) -> "trash" in path && path.endsWith(copy) })
+
+        server.set("ann:Notes/$copy", "not wanted\n".toByteArray())
+        sync()
+        choose("Keep the other version (deletes the copy)")
+        assertEquals("from the copy\n", remote(welcome))
+        assertNull(remote(copy))
+    }
+
     @Test fun otherListsAndQuestions() {
         signInAndSync()
         server.set("ann:Notes/Welcome (conflicted copy 2026-12-27 101010).md", "x".toByteArray())

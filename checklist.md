@@ -145,6 +145,9 @@ Update every phone of the group first.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
 
-## Next beta: false conflicts
+## Try the fifteenth beta (0.1.0-beta15): false conflicts
+
+Update every phone of the group first.
 
 - [ ] **lp78** One person edits a note of the shared folder: type, switch the screen off or leave the app at once, come back and type on in the same line, a few times, also in airplane mode. No "Conflicts" in the menu, on any phone of the group.
+- [ ] **lp79** Menu "Conflicts", tap a copy, "Open the copy" and "Open the other version" to compare, then "Keep the version of the copy": the note has that text, the copy is gone on every phone of the group.

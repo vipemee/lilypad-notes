@@ -702,6 +702,19 @@ class Library(private val context: Context) {
     fun conflicts(): List<String> = files().filter { Paths.isNote(it) && Names.isConflict(it) }.sorted()
 
     /**
+     * Ends a conflict with the text of [copy]: the note [path] takes it, and the copy goes to the trash. What the
+     * note held is among its previous versions. False, and nothing changed, when the phone does not have both.
+     */
+    fun keepCopy(copy: String, path: String): Boolean {
+        val chosen = open(copy) ?: return false
+        val note = open(path) ?: return false
+        versions.keep(path, note.data)
+        save(path, chosen.data, note)
+        delete(copy)
+        return true
+    }
+
+    /**
      * Renames or moves a note. [adjust]: the links of the note to files are written again for its new folder.
      * Returns the new path, or null when the name cannot be used.
      */
