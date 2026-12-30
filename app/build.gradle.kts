@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.vipemee.lilypad"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.1.0-beta13"
+        versionCode = 14
+        versionName = "0.1.0-beta14"
         resourceConfigurations += listOf("en", "fr")
         ndk { abiFilters += "arm64-v8a" }
     }

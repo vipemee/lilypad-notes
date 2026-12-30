@@ -1,5 +1,18 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta14 (2026-12-30, who left a group, what a group shares)
+
+### Improvements
+- "Account and groups": under each group, "Shared with this group" names the folder it shares. Its notes and subfolders are all shared, so they are not listed.
+
+### Fixes
+- Someone who leaves a group no longer stays among its members. The others first see "has left the group" next to the name; the name goes, and the access to the folder with it, once the phone of the group's creator has synced.
+- Leaving needs a network now, so that the others are told. Without one the app says so and you stay in the group.
+
+### Good to know
+- Every phone of the group needs this version. Someone who left with an earlier version told nobody: the creator removes them with "Exclude".
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta13 (2026-12-29, encrypted folders, LilyPad Bridge)
 
 ### New features

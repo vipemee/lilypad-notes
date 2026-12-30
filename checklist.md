@@ -133,3 +133,12 @@ Use a folder of copies, not your only ones. Update every phone of the account fi
 - [ ] **lp67** Delete a note in the readable copy: it is in the trash of LilyPad Notes. Delete many at once: the bridge asks first.
 - [ ] **lp68** Settings, "Remove this computer": the bridge says so after the next sync. "Remove the readable copy" puts it in the computer's trash.
 - [ ] **lp69** "Decrypt the folder": the notes are ordinary files again on the website.
+
+## Try the fourteenth beta (0.1.0-beta14): leaving a group, what a group shares
+
+Update every phone of the group first.
+
+- [ ] **lp70** A member leaves the group. On the creator's phone, pull "Account and groups" down: the name is gone. On a third phone, if there is one: "has left the group", then gone once the creator's phone has synced.
+- [ ] **lp71** Invite that person again: the invitation arrives, and they are back in the group once.
+- [ ] **lp72** Someone who left before this version is still shown: the creator removes them with "Exclude".
+- [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.

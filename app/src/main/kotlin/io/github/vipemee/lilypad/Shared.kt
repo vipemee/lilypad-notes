@@ -28,10 +28,12 @@ import io.github.vipemee.pond.SyncWork
 import io.github.vipemee.pond.pond
 import io.github.vipemee.pond.R as PondR
 import io.github.vipemee.pond.ui.button
+import io.github.vipemee.pond.ui.card
 import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
 import io.github.vipemee.pond.ui.confirm
 import io.github.vipemee.pond.ui.label
+import io.github.vipemee.pond.ui.sharedHeading
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -495,13 +497,14 @@ private fun AppCompatActivity.stopSharing(group: GroupView, folder: String) {
     }
 }
 
+/** What the group shares: the name of the folder, not all that is in it. */
 fun sharedRows(activity: Activity, group: GroupView): List<View> {
     if (!group.joined || activity !is AppCompatActivity) return emptyList()
     val data = activity.app.pond.data(group.id)
     val folder = data?.optString("folder").orEmpty()
-    val rows = ArrayList<View>()
+    val rows = arrayListOf<View>(activity.sharedHeading())
     if (folder.isNotEmpty()) {
-        rows.add(activity.label(activity.getString(R.string.shared_folder, folder)))
+        rows.add(activity.card(folder, activity.getString(R.string.shared_whole), start = activity.sharedMark(R.string.shared_mark_folder)))
         if (data!!.optString("notes") != Prefs.folder(activity)) {
             rows.add(activity.label(activity.getString(R.string.shared_elsewhere, data.optString("notes")), muted = true, size = 13f))
         }

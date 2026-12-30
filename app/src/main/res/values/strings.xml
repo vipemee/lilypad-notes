@@ -186,7 +186,6 @@
     <string name="set_remove_percent">Ask before a sync removes 3 files or more, above (% of notes)</string>
     <string name="set_highlight_max">Editor: colour notes up to (thousands of characters)</string>
     <string name="set_undo_steps">Editor: undo steps</string>
-    <string name="shared_folder">Shared folder: %1$s</string>
     <string name="share_folder">Share a folder</string>
     <string name="share_no_folder">There is no folder with notes to share. Make one first.</string>
     <string name="share_confirm">Share “%1$s” with this group? Everyone in it can read, change and delete these notes. The exchange is end-to-end encrypted, but each member keeps a plain copy in their notes folder, which Murena can read.</string>
@@ -302,4 +301,5 @@
     <string name="tour_locked_text">Murena can read ordinary notes. For the ones it should not read, make a long press on a folder of the first level, then “Encrypt the folder”. A padlock shows that it is.</string>
     <string name="tour_locked_key">Shown when you encrypt your first folder. Keep it away from the phone: without either of them, the notes are lost.</string>
     <string name="tour_locked_computer">LilyPad Bridge, a small program, opens these folders on your computer. Pair it by QR code.</string>
+    <string name="shared_whole">With all its notes and subfolders</string>
 </resources>

@@ -240,7 +240,9 @@ class SharingTest {
         val screen = Robolectric.buildActivity(GroupsActivity::class.java).setup().get()
         settle()
         val all = texts(screen.findViewById(android.R.id.content))
-        assertTrue(all.toString(), all.any { "Shared folder: Kitchen (2)" in it })
+        val at = all.indexOf("Shared with this group")
+        assertEquals(all.toString(), listOf("Kitchen (2)", "With all its notes and subfolders"), all.subList(at + 1, at + 3))
+        assertFalse("only the folder is named", all.any { "Cake" in it })
     }
 
     @Test fun picturesOutsideAreListedAndManyDeletionsAreAsked() {

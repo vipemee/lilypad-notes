@@ -99,3 +99,8 @@ Built in 0.1.0-beta13; tests pass on the phone's side and the bridge's.
 - [ ] Phone: pair a computer by QR code, unpair (owner tests lp65, lp68)
 - [ ] Bridge (`bridge/`): plain local copy, both ways, merge, conflicts, trash, stop before many deletions (owner tests lp65 to lp68)
 - [ ] Later: a paired computer gives the keys back to a new phone (until then: the recovery key); QR code read inside the app, if the camera app does not open the link; signed installer
+
+## 16. Leaving a group, what a group shares (owner, 2026-12-30)
+Built in 0.1.0-beta14 with pond-kit 0.6.0.
+- [ ] A member who leaves tells the others; the creator's phone takes the access away (owner tests lp70 to lp72)
+- [ ] "Shared with this group" on the groups screen (owner test lp73)

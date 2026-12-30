@@ -185,7 +185,6 @@
     <string name="set_remove_percent">Demander avant qu’une synchronisation supprime 3 fichiers ou plus, au-delà de (% des notes)</string>
     <string name="set_highlight_max">Éditeur : colorer les notes jusqu’à (milliers de caractères)</string>
     <string name="set_undo_steps">Éditeur : pas d’annulation</string>
-    <string name="shared_folder">Dossier partagé : %1$s</string>
     <string name="share_folder">Partager un dossier</string>
     <string name="share_no_folder">Aucun dossier avec des notes à partager. Créez-en un d’abord.</string>
     <string name="share_confirm">Partager « %1$s » avec ce groupe ? Chaque membre peut lire, modifier et supprimer ces notes. L’échange est chiffré de bout en bout, mais chacun garde une copie en clair dans son dossier de notes, que Murena peut lire.</string>
@@ -301,4 +300,5 @@
     <string name="tour_locked_text">Murena peut lire les notes ordinaires. Pour celles qu’il ne doit pas lire, faites un appui long sur un dossier du premier niveau, puis « Chiffrer le dossier ». Un cadenas indique qu’il l’est.</string>
     <string name="tour_locked_key">Affichée quand vous chiffrez votre premier dossier. Gardez-la ailleurs que sur le téléphone : sans l’un ni l’autre, les notes sont perdues.</string>
     <string name="tour_locked_computer">LilyPad Bridge, un petit programme, ouvre ces dossiers sur votre ordinateur. Associez-le par code QR.</string>
+    <string name="shared_whole">Avec toutes ses notes et tous ses sous-dossiers</string>
 </resources>

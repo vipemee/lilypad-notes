@@ -1,7 +1,7 @@
 {
   "name": "lilypad-bridge",
   "productName": "LilyPad Bridge",
-  "version": "0.1.0-beta13",
+  "version": "0.1.0-beta14",
   "description": "Keeps a readable copy of the encrypted folders of LilyPad Notes on a computer, both ways.",
   "homepage": "https://github.com/vipemee/lilypad-notes",
   "license": "AGPL-3.0-only",
