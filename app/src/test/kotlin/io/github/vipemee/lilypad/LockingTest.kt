@@ -275,7 +275,7 @@ class LockingTest {
     @Test fun aComputerIsPairedOnlyOnceTheCodesWereCompared() {
         signInAndSync()
         lockProjects()
-        val pc = JSONObject(File("../bridge/test/vectors.json").readText()).getJSONObject("computer")
+        val pc = JSONObject(File("../core/src/test/resources/bridge/vectors.json").readText()).getJSONObject("computer")
         fun open(link: String) = Robolectric.buildActivity(PairActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).setup().get()
         assertTrue(texts(open("lilypad://computer?v=1&id=zz").window.decorView).any { "could not be read" in it })
 

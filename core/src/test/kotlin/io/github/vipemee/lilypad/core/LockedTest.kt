@@ -146,9 +146,9 @@ class LockedTest {
 
     // ── format ───────────────────────────────────────────────────────────
 
-    /** The same file is read by the tests of the bridge. */
+    /** LilyPad Bridge has the same file in its tests. */
     @Test fun theVectorsAreRead() {
-        val v = JSONObject(File("../bridge/test/vectors.json").readText())
+        val v = JSONObject(File("src/test/resources/bridge/vectors.json").readText())
         fun bytes(o: JSONObject, name: String) = B64u.decode(o.getString(name))!!
         val master = bytes(v, "master")
         assertEquals(v.getString("recovery"), RecoveryKey.show(master))
@@ -168,10 +168,10 @@ class LockedTest {
         val computer = Computer.parse(pc.getString("link"), 5)!!
         assertEquals(pc.getString("code"), computer.code)
         assertEquals("Office PC", computer.name)
-        // Read by the tests of the bridge; made again when LILYPAD_VECTORS says so, as it holds random parts.
+        // Read by the tests of LilyPad Bridge, which has its own copy (docs/LOCKED.md); made again when LILYPAD_VECTORS says so, as it holds random parts.
         if (System.getenv("LILYPAD_VECTORS") == "write") {
             val says = JSONObject().put("notes", "Notes").put("folders", JSONObject().put("Private", JSONObject().put("id", key.id).put("key", B64u.encode(key.key))))
-            File("../bridge/test/phone.json").writeBytes(computer.seal(says.toString()))
+            File("src/test/resources/bridge/phone.json").writeBytes(computer.seal(says.toString()))
         }
     }
 
@@ -461,7 +461,7 @@ class LockedTest {
 
     @Test fun computersAreToldAndForgotten() {
         val phone = phone()
-        val link = JSONObject(File("../bridge/test/vectors.json").readText()).getJSONObject("computer").getString("link")
+        val link = JSONObject(File("src/test/resources/bridge/vectors.json").readText()).getJSONObject("computer").getString("link")
         assertNull(Computer.parse(link.replace("v=1", "v=2"), 0))
         assertNull(Computer.parse(link.replaceRange(80, 84, "AAAA"), 0))
         val computer = Computer.parse(link, 0)!!
