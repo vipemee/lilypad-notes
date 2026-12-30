@@ -139,6 +139,8 @@ open class Host(final override val context: Context, storage: PondStorage? = nul
 
     override fun syncWork(): SyncWork = ShareWork(context, sharedChanged)
 
+    override val groupColors get() = true
+
     override fun groupRows(activity: Activity, group: GroupView) = sharedRows(activity, group)
 
     /** Just admitted: the shared folder can be read. */

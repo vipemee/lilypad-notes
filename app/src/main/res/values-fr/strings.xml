@@ -225,8 +225,8 @@
     <string name="set_full_check">Revérifier tous les dossiers après (heures, 0 : à chaque tirage)</string>
     <string name="set_advanced_show">Afficher les réglages avancés</string>
     <string name="set_advanced_hide">Masquer les réglages avancés</string>
-    <string name="shared_mark_folder">Dossier partagé</string>
-    <string name="shared_mark_note">Note partagée</string>
+    <string name="shared_mark_folder">Dossier partagé avec %1$s</string>
+    <string name="shared_mark_note">Note partagée avec %1$s</string>
     <string name="add_new">Nouveau</string>
     <string name="move">Déplacer</string>
     <string name="move_folder_in">« %1$s » va dans le dossier partagé « %2$s » : les membres de ce groupe recevront tout son contenu.</string>

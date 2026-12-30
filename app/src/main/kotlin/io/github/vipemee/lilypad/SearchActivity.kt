@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Search
+import io.github.vipemee.pond.GroupView
 import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
 import io.github.vipemee.pond.ui.input
@@ -77,17 +78,17 @@ class SearchActivity : AppCompatActivity() {
     private fun show(query: String, hits: List<Pair<Search.Hit, String>>) {
         val rows = ArrayList<() -> View>()
         if (hits.isEmpty() && Search.terms(query).isNotEmpty()) rows.add { label(getString(R.string.no_result), muted = true) }
-        val shared = sharedFolders()
-        hits.forEach { (hit, title) -> rows.add { row(hit, title, isShared(hit.id, shared)) } }
+        val shared = sharedGroups()
+        hits.forEach { (hit, title) -> rows.add { row(hit, title, groupOf(hit.id, shared)) } }
         adapter.rows = rows
     }
 
-    private fun row(hit: Search.Hit, title: String, shared: Boolean): View = LinearLayout(this).apply {
+    private fun row(hit: Search.Hit, title: String, shared: GroupView?): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(8), dp(12), dp(8))
         background = cardBackground()
         val heading = label(title).apply { setTypeface(typeface, Typeface.BOLD) }
-        addView(if (shared) marked(heading, R.string.shared_mark_note) else heading)
+        addView(if (shared != null) marked(heading, shared, R.string.shared_mark_note) else heading)
         val folder = Paths.parent(hit.id)
         if (folder.isNotEmpty()) addView(label(folder, muted = true, size = 12f))
         val extract = SpannableString(hit.extract)

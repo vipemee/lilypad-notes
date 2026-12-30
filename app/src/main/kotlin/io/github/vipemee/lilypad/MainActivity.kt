@@ -45,6 +45,7 @@ import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.Photos
 import io.github.vipemee.lilypad.core.Sort
 import io.github.vipemee.lilypad.core.Sorting
+import io.github.vipemee.pond.GroupView
 import io.github.vipemee.pond.R as PondR
 import io.github.vipemee.pond.pond
 import io.github.vipemee.pond.ui.GroupsActivity
@@ -349,19 +350,19 @@ class MainActivity : AppCompatActivity() {
         status.setOnClickListener { if (library.stopped > 0) askRemovals() else if (unnoted) showRecoveryKey() }
         if (library.stopped == 0) asked = 0 else if (library.stopped != asked && !library.syncing) askRemovals()
 
-        val shared = sharedFolders()
+        val shared = sharedGroups()
         val rows = ArrayList<() -> View>()
         if (!signedIn) {
             rows.add { label(getString(R.string.signed_out_text)) }
             rows.add { button(getString(PondR.string.pond_sign_in)) { LoginActivity.ask(this) } }
             rows.add { button(getString(R.string.tour_name), outlined = true) { startActivity(Intent(this, TourActivity::class.java)) } }
         } else {
-            folders.forEach { (path, count) -> rows.add { folderRow(path, count, isShared(path, shared)) } }
+            folders.forEach { (path, count) -> rows.add { folderRow(path, count, groupOf(path, shared)) } }
             val opened = marks.opened()
             val pins = marks.pins
             val byPath = notes.associateBy { it.path }
             Sorting.sort(notes.map { Card(it.path, it.title, it.modified, it.created, opened[it.path] ?: 0) }, marks.sort(folder), pins)
-                .forEach { card -> rows.add { noteRow(byPath.getValue(card.path), card.path in pins, isShared(card.path, shared)) } }
+                .forEach { card -> rows.add { noteRow(byPath.getValue(card.path), card.path in pins, groupOf(card.path, shared)) } }
             if (notes.isEmpty() && folders.isEmpty() && !library.syncing) {
                 rows.add { label(getString(if (folder.isEmpty()) R.string.empty_root else R.string.empty_folder, Prefs.folder(this)), muted = true) }
                 if (folder.isEmpty()) rows.add { button(getString(R.string.change_folder), outlined = true) { startActivity(Intent(this, SettingsActivity::class.java)) } }
@@ -401,7 +402,7 @@ class MainActivity : AppCompatActivity() {
         crumbsScroll.post { crumbsScroll.fullScroll(View.FOCUS_RIGHT) }
     }
 
-    private fun folderRow(path: String, notes: Int, shared: Boolean): View = LinearLayout(this).apply {
+    private fun folderRow(path: String, notes: Int, shared: GroupView?): View = LinearLayout(this).apply {
         val away = library.isAway(path)
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(52)
@@ -425,7 +426,7 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) },
             )
         }
-        if (shared) addView(sharedMark(R.string.shared_mark_folder), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
+        if (shared != null) addView(sharedMark(shared, R.string.shared_mark_folder), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
         if (!away) addView(label(notes.toString(), muted = true, size = 13f))
         setOnClickListener { if (away) enterRecoveryKey() else open(path) }
         if (!away) setOnLongClickListener {
@@ -441,7 +442,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun noteRow(note: NoteRow, pinned: Boolean, shared: Boolean): View = LinearLayout(this).apply {
+    private fun noteRow(note: NoteRow, pinned: Boolean, shared: GroupView?): View = LinearLayout(this).apply {
         val compact = marks.compact
         orientation = LinearLayout.HORIZONTAL
         minimumHeight = dp(48)
@@ -487,7 +488,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.conflict).takeIf { Names.isConflict(note.path) },
         ).joinToString(" \u2013 ")
         val stateLine = label(state, muted = true, size = 12f)
-        texts.addView(if (shared) marked(stateLine, R.string.shared_mark_note) else stateLine)
+        texts.addView(if (shared != null) marked(stateLine, shared, R.string.shared_mark_note) else stateLine)
         addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         if (!compact) thumbnail(note)?.let { addView(it, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(8) }) }
         setOnClickListener { startActivity(ReadActivity.intent(context, note.path)) }
