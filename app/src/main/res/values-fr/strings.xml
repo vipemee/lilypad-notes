@@ -282,6 +282,8 @@
     <string name="recovery_text">Notez-la et gardez-la en lieu sûr, ailleurs que sur ce téléphone. Si le téléphone est perdu ou l’application supprimée, cette clé est le seul moyen de lire vos dossiers chiffrés. Personne ne peut vous la redonner, pas même Murena.</string>
     <string name="recovery_noted">Je l’ai notée</string>
     <string name="recovery_later">Plus tard</string>
+    <string name="recovery_copy">Copier</string>
+    <string name="recovery_copied">Clé de récupération copiée.</string>
     <string name="recovery_reminder">Votre clé de récupération n’est pas encore notée. Touchez pour la voir.</string>
     <string name="recovery_enter">Entrer une clé de récupération</string>
     <string name="recovery_enter_why">Pour les dossiers chiffrés sur un autre téléphone</string>

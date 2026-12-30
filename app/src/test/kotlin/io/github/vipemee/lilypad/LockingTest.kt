@@ -1,5 +1,7 @@
 package io.github.vipemee.lilypad
 
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.view.View
@@ -87,6 +89,13 @@ class LockingTest {
         yes()
         val key = testApp.locks!!.recoveryKeys().single()
         assertTrue("shown at once", key in said())
+        dialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+        idle()
+        val clip = screen.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals(key, clip.getItemAt(0).text.toString())
+        assertTrue("not in the preview", clip.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
+        assertTrue("still on screen", dialog().isShowing && key in said())
+        assertFalse("copied is not written down", testApp.locks!!.noted)
         dialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
         settle()
         sync()

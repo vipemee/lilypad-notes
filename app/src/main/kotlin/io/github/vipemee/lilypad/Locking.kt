@@ -1,8 +1,14 @@
 package io.github.vipemee.lilypad
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.view.WindowManager
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Computer
@@ -44,7 +50,8 @@ fun AppCompatActivity.unlockFolder(name: String) {
 fun AppCompatActivity.showRecoveryKey() {
     val locks = app.locks ?: return
     if (locks.isEmpty) return
-    val key = label(locks.recoveryKeys().joinToString("\n\n"), size = 18f).apply {
+    val keys = locks.recoveryKeys().joinToString("\n\n")
+    val key = label(keys, size = 18f).apply {
         typeface = Typeface.MONOSPACE
         setTextIsSelectable(true)
         setPadding(0, 24, 0, 24)
@@ -55,9 +62,21 @@ fun AppCompatActivity.showRecoveryKey() {
             locks.noted = true
             library.touch()
         }
-        .setNegativeButton(R.string.recovery_later, null).create()
+        .setNegativeButton(R.string.recovery_later, null)
+        .setNeutralButton(R.string.recovery_copy, null).create()
     dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     dialog.show()
+    // Set here, not in the builder: the key stays on screen once copied.
+    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { copySecret(getString(R.string.recovery_key), keys) }
+}
+
+/** Copies [text], which Android is asked not to show in its preview of the clipboard. */
+private fun AppCompatActivity.copySecret(name: String, text: String) {
+    val clip = ClipData.newPlainText(name, text)
+    clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+    // From Android 13 on, the system says it itself.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) say(R.string.recovery_copied)
 }
 
 /** For folders locked on another phone. */
