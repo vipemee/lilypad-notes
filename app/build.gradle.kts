@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.vipemee.lilypad"
         minSdk = 26
         targetSdk = 34
-        versionCode = 17
-        versionName = "0.1.0-beta17"
+        versionCode = 18
+        versionName = "0.1.0-beta18"
         resourceConfigurations += listOf("en", "fr")
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -60,6 +60,7 @@ dependencies {
     implementation(project(":core"))
     implementation("io.github.vipemee:pond-kit:0.7.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0") // scans the QR code of a computer, as in HopMap
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.12.2")
     testImplementation("androidx.test:core:1.5.0")

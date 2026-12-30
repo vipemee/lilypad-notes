@@ -167,13 +167,14 @@ fun AppCompatActivity.about() {
 }
 
 private fun AppCompatActivity.licences() {
-    val text = assets.list(LICENCES).orEmpty().sorted().joinToString("\n\n\n") { name ->
-        name.removeSuffix(".txt") + "\n\n" + assets.open("$LICENCES/$name").bufferedReader().use { it.readText() }
+    val files = LICENCES.flatMap { folder -> assets.list(folder).orEmpty().map { it to "$folder/$it" } }.sortedBy { it.first }
+    val text = files.joinToString("\n\n\n") { (name, path) ->
+        name.removeSuffix(".txt") + "\n\n" + assets.open(path).bufferedReader().use { it.readText() }
     }
     MaterialAlertDialogBuilder(this).setTitle(R.string.licences)
         .setView(ScrollView(this).apply { addView(padded(label(text, size = 12f))) })
         .setPositiveButton(PondR.string.pond_ok, null).show()
 }
 
-private const val LICENCES = "reader/vendor/licenses"
+private val LICENCES = listOf("reader/vendor/licenses", "licenses")
 private const val TEXT = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
