@@ -144,3 +144,4 @@ Update every phone of the group first.
 - [ ] **lp73** Each group shows "Shared with this group" and the name of its folder only.
 - [ ] **lp74** Create a group, share a large folder, and invite someone while the notes are being sent: the name shows at once, "Invited, waiting for their answer" within seconds, and the invitation arrives on the other phone. "Cancel" takes one back.
 - [ ] **lp75** Settings, "Share the journal": send it to yourself. No note name in it.
+- [ ] **lp77** (branch `group-colors`, NOT yet in a published beta) With two groups sharing a folder each: the two folders, their notes and the search results have a group icon of a different colour, the one shown for the group under "Account and groups". Tap "Group colour" and choose another: the icons follow. Also look at it in the dark theme.

@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next beta (not published)
+- Groups: each group has its own colour, and the group icon on folders, notes and search results now has the colour of the group it is shared with. "Account and groups" shows the colour of each group; tap it to choose another of the eight.
+- The colour is yours: it is kept on this phone, so another member may see another one.
+- Tested with unit and Robolectric tests only, never on a phone.
+
 ## 0.1.0-beta14 (2026-12-30, invitations, who left a group, what a group shares)
 
 ### New features

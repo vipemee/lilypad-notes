@@ -13,6 +13,7 @@ import io.github.vipemee.pond.LoginFlow
 import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.SyncWork
 import io.github.vipemee.pond.ui.GroupsActivity
+import io.github.vipemee.pond.ui.groupMark
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -199,14 +200,37 @@ class SharingTest {
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         settle()
         val rows = rows(screen)
-        assertEquals(listOf("Shared folder"), rows.getValue("Projects"))
+        assertEquals(listOf("Folder shared with Family"), rows.getValue("Projects"))
         assertEquals(emptyList<String>(), rows.getValue("Kitchen"))
         assertEquals(emptyList<String>(), rows.getValue("Welcome"))
         assertTrue(isShared("Projects/Pond garden/Planting plan.md", testApp.sharedFolders()))
         assertFalse(isShared("Projects other/a.md", testApp.sharedFolders()))
         screen.adapter.rows.map { it() }.first { "Projects" == texts(it).first() }.performClick()
-        assertEquals(listOf("Shared folder"), rows(screen).getValue("Pond garden"))
-        assertEquals(listOf("Shared note"), rows(screen).getValue("Budget notes"))
+        assertEquals(listOf("Folder shared with Family"), rows(screen).getValue("Pond garden"))
+        assertEquals(listOf("Note shared with Family"), rows(screen).getValue("Budget notes"))
+    }
+
+    private fun images(view: View): List<ImageView> = listOfNotNull(view as? ImageView) +
+        ((view as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { images(g.getChildAt(it)) } } ?: emptyList())
+
+    @Test fun theMarkHasTheColourOfTheGroupThatReachesTheFolder() {
+        val bob = Bob()
+        val family = shareProjects(bob)
+        val work = ann.now { create("Work") }
+        ann.setData(work, JSONObject().put("folder", "Kitchen").put("notes", "Notes").put("outside", false))
+        assertEquals(2, ann.views.map { it.color }.toSet().size)
+        ann.setColor(family, 2)
+        ann.setColor(work, 3)
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        settle()
+        fun mark(name: String) = screen.adapter.rows.map { it() }.first { name == texts(it).first() }.let { images(it) }
+            .single { it.contentDescription?.contains("shared with") == true }
+        assertEquals("Folder shared with Work", mark("Kitchen").contentDescription)
+        assertEquals(screen.groupMark(2).colorFilter, mark("Projects").colorFilter)
+        assertEquals(screen.groupMark(3).colorFilter, mark("Kitchen").colorFilter)
+        ann.setColor(work, 5)
+        settle()
+        assertEquals(screen.groupMark(5).colorFilter, mark("Kitchen").colorFilter)
     }
 
     @Test fun excludingAMemberChangesTheKeyAndKeepsTheirCopy() {

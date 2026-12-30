@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.view.Gravity
 import android.view.View
-import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -26,12 +25,11 @@ import io.github.vipemee.pond.GroupView
 import io.github.vipemee.pond.Pond
 import io.github.vipemee.pond.SyncWork
 import io.github.vipemee.pond.pond
-import io.github.vipemee.pond.R as PondR
 import io.github.vipemee.pond.ui.button
 import io.github.vipemee.pond.ui.card
-import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
 import io.github.vipemee.pond.ui.confirm
+import io.github.vipemee.pond.ui.groupMark
 import io.github.vipemee.pond.ui.label
 import io.github.vipemee.pond.ui.sharedHeading
 import org.json.JSONObject
@@ -401,14 +399,20 @@ class ShareWork(private val context: Context, private val changed: AtomicBoolean
 
 // ── the mark in the lists ─────────────────────────────────────────────────
 
-/** The folders of the notes folder in use that are shared, by this account or with it. */
-fun Context.sharedFolders(): List<String> {
+/** The folders of the notes folder in use that are shared, by this account or with it, each with its group. */
+fun Context.sharedGroups(): Map<String, GroupView> {
     val pond = app.pond
     return pond.views.mapNotNull { view ->
         val data = pond.data(view.id) ?: return@mapNotNull null
-        data.optString("folder").takeIf { it.isNotEmpty() && data.optString("notes") == Prefs.folder(this) }
-    }
+        data.optString("folder").takeIf { it.isNotEmpty() && data.optString("notes") == Prefs.folder(this) }?.let { it to view }
+    }.toMap()
 }
+
+fun Context.sharedFolders(): List<String> = sharedGroups().keys.toList()
+
+/** The group that reaches [path], a file or a folder: one shared folder is never in another. */
+fun groupOf(path: String, shared: Map<String, GroupView>): GroupView? =
+    shared.entries.firstOrNull { isShared(path, listOf(it.key)) }?.value
 
 /** The folder [from] is to be at [to]: what is shared in it goes on being shared. */
 fun Context.sharedMoved(from: String, to: String) {
@@ -431,16 +435,13 @@ fun Context.sharedWithOutside(folder: String): Boolean = app.pond.views.any { vi
 /** Whether [path], a file or a folder, is one of the [shared] folders or in one. */
 fun isShared(path: String, shared: List<String>) = shared.any { path == it || path.startsWith("$it/") }
 
-fun Context.sharedMark(description: Int) = ImageView(this).apply {
-    setImageResource(R.drawable.ic_group)
-    setColorFilter(color(PondR.color.hm_primary))
-    contentDescription = getString(description)
-}
+/** In the colour of the group; read aloud, [description] names it. */
+fun Context.sharedMark(group: GroupView, description: Int) = groupMark(group.color, getString(description, group.name))
 
 /** [line] with the mark of what is shared before it. */
-fun Context.marked(line: View, description: Int) = LinearLayout(this).apply {
+fun Context.marked(line: View, group: GroupView, description: Int) = LinearLayout(this).apply {
     gravity = Gravity.CENTER_VERTICAL
-    addView(sharedMark(description), LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) })
+    addView(sharedMark(group, description), LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) })
     addView(line)
 }
 
@@ -504,7 +505,7 @@ fun sharedRows(activity: Activity, group: GroupView): List<View> {
     val folder = data?.optString("folder").orEmpty()
     val rows = arrayListOf<View>(activity.sharedHeading())
     if (folder.isNotEmpty()) {
-        rows.add(activity.card(folder, activity.getString(R.string.shared_whole), start = activity.sharedMark(R.string.shared_mark_folder)))
+        rows.add(activity.card(folder, activity.getString(R.string.shared_whole), start = activity.sharedMark(group, R.string.shared_mark_folder)))
         if (data!!.optString("notes") != Prefs.folder(activity)) {
             rows.add(activity.label(activity.getString(R.string.shared_elsewhere, data.optString("notes")), muted = true, size = 13f))
         }

@@ -222,8 +222,8 @@
     <string name="set_full_check">Check every folder again after (hours, 0: at each pull)</string>
     <string name="set_advanced_show">Show advanced settings</string>
     <string name="set_advanced_hide">Hide advanced settings</string>
-    <string name="shared_mark_folder">Shared folder</string>
-    <string name="shared_mark_note">Shared note</string>
+    <string name="shared_mark_folder">Folder shared with %1$s</string>
+    <string name="shared_mark_note">Note shared with %1$s</string>
     <string name="add_new">New</string>
     <string name="move">Move</string>
     <string name="move_folder_in">“%1$s” goes into the shared folder “%2$s”: the members of that group will receive all it holds.</string>

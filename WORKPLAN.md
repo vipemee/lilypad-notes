@@ -104,3 +104,10 @@ Built in 0.1.0-beta13; tests pass on the phone's side and the bridge's.
 Built in 0.1.0-beta14 with pond-kit 0.6.0.
 - [ ] A member who leaves tells the others; the creator's phone takes the access away (owner tests lp70 to lp72)
 - [ ] "Shared with this group" on the groups screen (owner test lp73)
+
+## Colour of each group (owner, 2026-12-30)
+Branch `group-colors`, on top of 0.1.0-beta14, with pond-kit 0.6.1. Not published; the version number is chosen at the release.
+- [x] Each group has its own colour on the phone, given automatically and changed under "Account and groups"
+- [x] The group icon on folders, notes and search results has the colour of the group that reaches them; read aloud, it names the group
+- [ ] Tag the pond-kit version that holds it before the release, and set `POND_KIT_REF`
+- [ ] Owner device test (lp77)
