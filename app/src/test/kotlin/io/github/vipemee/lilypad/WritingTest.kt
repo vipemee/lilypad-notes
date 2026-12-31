@@ -101,7 +101,13 @@ class WritingTest {
         press("Add an ingredient")
         fields()[2].setText("Salt")
         fields()[5].setText("2 pinches")
+        val people = all<EditText>(recipe.window.decorView).first { it.hint?.toString() == "Number of people" }
+        people.setText("0")
         press("Next")
+        assertTrue("nobody is no number of people", people.isShown)
+        people.setText("4")
+        press("Next")
+        assertFalse(people.isShown)
         val steps = all<EditText>(recipe.window.decorView).last()
         steps.setText("Mix.\n\nCook.")
         press("Save")
@@ -115,7 +121,7 @@ class WritingTest {
         pressAgain("Save")
         settle()
         assertTrue(turned.isFinishing)
-        val text = "# Pancakes\n\n## Ingredients\n\n- Flour : 250 g\n- Salt\n- Milk: whole : 2 pinches\n\n## Recipe\n\nMix.\n\nCook.\n"
+        val text = "# Pancakes\n\nFor 4 people\n\n## Ingredients\n\n- Flour : 250 g\n- Salt\n- Milk: whole : 2 pinches\n\n## Recipe\n\nMix.\n\nCook.\n"
         assertEquals(text, library.text("Pancakes.md"))
         sync()
         assertEquals(text, remote("Pancakes.md"))

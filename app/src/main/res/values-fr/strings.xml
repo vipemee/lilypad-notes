@@ -248,6 +248,11 @@
     <string name="move_folder_out">« %1$s » quitte le dossier partagé « %2$s » : ses fichiers sont supprimés chez les autres membres du groupe.</string>
     <string name="move_folder_two">Ce dossier est partagé, ou en contient un qui l’est : il ne peut pas aller dans un autre dossier partagé.</string>
     <string name="move_folder_outside">Ce dossier est partagé avec des images placées à côté de lui. Il peut être renommé, mais déplacé, il les perdrait.</string>
+    <string name="recipe_ask_people">Pour combien de personnes ?</string>
+    <string name="recipe_ask_people_how">Les quantités pourront ensuite être adaptées pour plus ou moins de personnes. Laissez vide si vous ne savez pas.</string>
+    <string name="recipe_people_invalid">Entrez un nombre de 1 à 999, ou rien.</string>
+    <string name="recipe_for">Pour %1$d personnes</string>
+    <string name="recipe_for_one">Pour 1 personne</string>
     <string name="recipe_ask_ingredients">Quels ingrédients ?</string>
     <string name="recipe_ask_ingredients_how">Tapez les premières lettres : les ingrédients de vos autres recettes sont proposés, puis leurs quantités.</string>
     <string name="recipe_ingredient">Ingrédient</string>
@@ -270,8 +275,8 @@
     <string name="tour_notes_lost">Rien n’est perdu tout de suite</string>
     <string name="tour_notes_lost_text">Ce que vous supprimez va dans la Corbeille, dans le menu. Le menu d’une note donne ses versions précédentes.</string>
     <string name="tour_recipes_title">Recettes</string>
-    <string name="tour_recipes_ask">Les ingrédients, puis la recette</string>
-    <string name="tour_recipes_ask_text">+, puis Recette : l’application demande les ingrédients un par un et propose ceux de vos autres recettes, avec leurs quantités. Ensuite, elle demande la recette.</string>
+    <string name="tour_recipes_ask">Les personnes, les ingrédients, puis la recette</string>
+    <string name="tour_recipes_ask_text">+, puis Recette : l’application demande pour combien de personnes elle est, puis les ingrédients un par un et propose ceux de vos autres recettes, avec leurs quantités. Ensuite, elle demande la recette.</string>
     <string name="tour_recipes_servings">Pour plus ou moins de personnes</string>
     <string name="tour_recipes_servings_text">« Adapter les quantités », dans le menu d’une recette : les ingrédients s’affichent pour le nombre de personnes voulu. La note, elle, ne change pas.</string>
     <string name="tour_recipes_send">Vers une liste de courses</string>

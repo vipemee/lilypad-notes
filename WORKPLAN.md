@@ -168,3 +168,8 @@ Released in 0.1.0-beta19.
 For 0.1.0-beta20, with 0.3.0-beta2 of the program. Entries above keep the name of their time. "lilypad bridge" stays in the pairing format (`docs/LOCKED.md`), as do the folder `LilyPad/bridges` and the names in the code.
 - [x] P1 The name in the screens, the tour, the README and the design; the addresses of the renamed repository
 - [ ] Released, and confirmed on a phone (owner test lp94)
+
+## 27. A new recipe asks for how many people it is (owner, 2026-12-31)
+For 0.1.0-beta20, with the same in 0.3.0-beta2 of the program for the computer (its LB-27).
+- [x] P1 Asked first, before the ingredients; written "For 4 people" / "Pour 4 personnes" above the "Ingredients" heading, where `Servings` reads it and no list app takes it for an ingredient; may stay empty
+- [ ] Released, and confirmed on a phone (owner test lp95)

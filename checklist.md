@@ -186,6 +186,7 @@ The program for the computer has its own tests, in [lilypad-notes-desktop](https
 - [ ] **lp92** Menu of a note, "Envoyer la note", "PDF": the choice of the app comes, and the PDF received is on white paper, complete, with its pictures. Try a note of several pages and a dark phone. If Android's print screen comes instead, tell us. "Markdown" sends the `.md` file.
 - [ ] **lp93** Phone in dark mode, open a very short note: one background colour down to the bottom of the screen.
 
-## Try the twentieth beta (0.1.0-beta20): LilyPad Notes Desktop
+## Try the twentieth beta (0.1.0-beta20): LilyPad Notes Desktop, recipes for how many people
 
 - [ ] **lp94** Menu, "Appareil associé": it says "LilyPad Notes Desktop", the title and buttons are not cut off, your computer is still listed, and both addresses open the right page.
+- [ ] **lp95** New recipe: "Pour combien de personnes ?" comes first. Enter 4 and finish: the note says "Pour 4 personnes" and "Adapter les quantités" starts from 4. With another recipe leave it empty: nothing is written about it.

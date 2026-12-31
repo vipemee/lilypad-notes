@@ -70,6 +70,18 @@ Pour servir :
         assertEquals("- Farine × 250 g\n- Sel", Ingredients.message(read.take(2)))
     }
 
+    @Test fun aRecipeSaysForHowManyItIs() {
+        for (people in listOf("Pour 4 personnes", "For 4 people")) {
+            val note = Templates.recipe("Crêpes", "Ingrédients", "Recette", listOf(Ingredient("Farine", "250 g")), "Cuire.", people)
+            assertEquals("# Crêpes\n\n$people\n\n## Ingrédients\n\n- Farine : 250 g\n\n## Recette\n\nCuire.\n", note)
+            assertEquals(4, Servings.of(note))
+            assertEquals(listOf("Farine : 500 g"), Ingredients.of(Servings.adapt(note, 4, 8, true)))
+            assertEquals("no ingredient, even alone", emptyList<String>(), Ingredients.of(Templates.recipe("Crêpes", "Ingrédients", "Recette", emptyList(), "", people)))
+        }
+        for (one in listOf("Pour 1 personne", "For 1 person")) assertEquals(1, Servings.of(Templates.recipe("Thé", "Ingrédients", "Recette", emptyList(), "", one)))
+        assertEquals(null, Servings.of(Templates.recipe("Thé", "Ingrédients", "Recette", emptyList(), "")))
+    }
+
     /** As recipes are written by hand. */
     @Test fun quantitiesAreTakenApart() {
         fun read(line: String) = Ingredients.split(Ingredients.of("## Ingredients\n- $line\n").single()).let { it.name to it.quantity }
