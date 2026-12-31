@@ -1,8 +1,8 @@
 # Encrypted (locked) folders: the format
 
-Version 1, since 0.1.0-beta13. This page is the reference for both programs: the phone's side is `core/.../Locked.kt`, the computer's is [LilyPad Bridge](https://github.com/vipemee/lilypad-bridge), in its own repository since 0.1.0-beta18.
+Version 1, since 0.1.0-beta13. This page is the reference for both programs: the phone's side is `core/.../Locked.kt`, the computer's is [LilyPad Notes Desktop](https://github.com/vipemee/lilypad-notes-desktop), in its own repository since 0.1.0-beta18.
 
-Both are tested with the same vectors: `core/src/test/resources/bridge/vectors.json`, and `phone.json`, a message of the phone to that computer. LilyPad Bridge has its own copy of the two files. **Both copies must be the same**: a change of the format is made here first, then in both repositories together.
+Both are tested with the same vectors: `core/src/test/resources/bridge/vectors.json`, and `phone.json`, a message of the phone to that computer. LilyPad Notes Desktop has its own copy of the two files. **Both copies must be the same**: a change of the format is made here first, then in both repositories together.
 
 Text is UTF-8; `b64u` is base64url without padding; `HMAC` is HMAC-SHA256.
 
@@ -38,4 +38,4 @@ Readable copies from before the locking stay in `LilyPad/trash`, in Murena's del
 
 The server never sees the secret: it can neither read nor forge the message. The computer gets the keys of the folders, not the master key. Unpairing asks the computer to forget them; it cannot force it.
 
-LilyPad Bridge signs in to the account by itself, with its own app password: unpairing does not take that away. After a theft, remove that app password on the Murena website, then unlock and lock the folders again.
+LilyPad Notes Desktop signs in to the account by itself, with its own app password: unpairing does not take that away. After a theft, remove that app password on the Murena website, then unlock and lock the folders again.

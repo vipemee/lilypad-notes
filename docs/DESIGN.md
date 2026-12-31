@@ -27,7 +27,7 @@ modified, title, creation, recently opened, remembered per folder. Not in v1: ta
    undo/redo, autosave.
 4. **Search**: results with highlighted extracts; a tap opens at the first match, arrows go to the next.
 5. **Groups** (pond-kit), with a "Shared folder" row per group. **Settings**, **Trash**, **Conflicts**.
-6. **Associated device**, in the menu before Settings, as in HopMap: LilyPad Bridge, the scanner of its QR code, the paired
+6. **Associated device**, in the menu before Settings, as in HopMap: LilyPad Notes Desktop, the scanner of its QR code, the paired
    computers.
 
 ## 4. Markdown rendering — one point to approve
@@ -82,7 +82,7 @@ front matter `created`, else the server date the first time the app sees the fil
 ## 6b. Editing on a computer (owner requirement, 2026-12-27)
 
 No editor of our own on the computer. Notes are edited with an existing Markdown editor, on a folder kept in step by
-LilyPad Bridge (section 6c), or by the Nextcloud/Murena desktop client when no folder is encrypted; not by both on
+LilyPad Notes Desktop (section 6c), or by the Nextcloud/Murena desktop client when no folder is encrypted; not by both on
 the same folder. The app therefore keeps the files portable:
 
 - Plain UTF-8 `.md`, relative standard links for images and notes; `[[wiki]]` links are read, never required.
@@ -101,8 +101,8 @@ attachments in a `resources` subfolder of the current folder. Open-source altern
 Encryption is optional, per folder. A locked folder stays under `Notes/<name>`, but its files and file names are
 encrypted on the phone before upload; Murena and other note apps cannot read them. Unlocked folders are as above.
 
-**LilyPad Bridge** is a program for the computer, with its own repository, guide and releases since beta18
-([lilypad-bridge](https://github.com/vipemee/lilypad-bridge); owner decision, 2026-12-30). The first one, in this
+**LilyPad Notes Desktop** (LilyPad Bridge until 2026-12-31) is a program for the computer, with its own repository, guide and releases since beta18
+([lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop); owner decision, 2026-12-30). The first one, in this
 repository from beta13 to beta17, copied encrypted folders only and needed the Murena desktop client.
 
 - Signs in to Murena by itself (an app password of its own) and keeps all the notes, not only the encrypted ones,
@@ -209,10 +209,10 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
 - A member's copy of a folder shared encrypted is encrypted once by itself; the member may decrypt it.
 - Not built: a computer giving the keys back to a new phone.
 
-On the phone, for LilyPad Bridge (beta18):
+On the phone, for LilyPad Notes Desktop (beta18):
 
 - "Associated device" is in the main menu, in HopMap's place and with HopMap's screen, wording and dialogs (owner,
-  2026-12-31); not in Settings. LilyPad Bridge shows this path: menu, "Associated device", "Pair LilyPad Bridge…".
+  2026-12-31); not in Settings. LilyPad Notes Desktop shows this path: menu, "Associated device", "Pair LilyPad Notes Desktop…".
   Unlike HopMap, several computers can be paired; each is listed with "Unpair…".
 - What is scanned in the app and the link opened by a camera app are handled by the same code
   (`AssociatedDeviceActivity.pair`): same six digits, nothing given before the user has said that they match.
