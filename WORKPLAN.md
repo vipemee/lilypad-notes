@@ -154,4 +154,4 @@ For 0.1.0-beta18, branch `bridge-guide`. The program moves to [lilypad-bridge](h
 - [x] P2 Tour, first encrypted folder, README, licences
 - [x] P2 `bridge/` and its release job removed; the test vectors move to `core/src/test/resources/bridge/`; `docs/LOCKED.md` stays the reference
 - [ ] Confirmed on phones (owner tests lp85 to lp89)
-- [ ] Release 0.1.0-beta18 once LilyPad Bridge has a release: the app leads to its page
+- [x] 0.1.0-beta18 released (2026-12-31), then LilyPad Bridge 0.2.0-beta1 on its own page
