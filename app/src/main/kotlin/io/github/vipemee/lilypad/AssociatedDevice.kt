@@ -55,7 +55,7 @@ private fun AppCompatActivity.launch(intent: Intent) {
 }
 
 /**
- * "Associated device", as in HopMap: LilyPad Bridge, where to get it, and the computers paired with this phone.
+ * "Associated device", as in HopMap: LilyPad Notes Desktop, where to get it, and the computers paired with this phone.
  * Also opened by the link in the QR code, read by a camera app. Any web page or app can open such a link: nothing
  * is given before the user has compared the code with the one on the computer.
  */
@@ -191,7 +191,7 @@ class AssociatedDeviceActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val PROJECT = "https://github.com/vipemee/lilypad-bridge"
+        const val PROJECT = "https://github.com/vipemee/lilypad-notes-desktop"
         const val RELEASES = "$PROJECT/releases"
     }
 }

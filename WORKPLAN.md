@@ -163,3 +163,8 @@ Released in 0.1.0-beta19.
 - [x] P1 Two background colours under a short note in dark mode: the dark colour was on the body of the page only, and was not the green of the app
 - [ ] Confirmed on phones (owner tests lp90 to lp93). The PDF was only checked in a desktop browser, not made by Android
 - [ ] Later: the same in the desktop app (lilypad-bridge)
+
+## 26. LilyPad Bridge becomes LilyPad Notes Desktop (owner, 2026-12-31)
+For 0.1.0-beta20, with 0.3.0-beta2 of the program. Entries above keep the name of their time. "lilypad bridge" stays in the pairing format (`docs/LOCKED.md`), as do the folder `LilyPad/bridges` and the names in the code.
+- [x] P1 The name in the screens, the tour, the README and the design; the addresses of the renamed repository
+- [ ] Released, and confirmed on a phone (owner test lp94)

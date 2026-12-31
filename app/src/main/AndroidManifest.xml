@@ -61,7 +61,7 @@
             android:screenOrientation="portrait"
             tools:replace="android:screenOrientation" />
 
-        <!-- Also opened by the QR code of LilyPad Bridge. It gives nothing before the user has compared the codes. -->
+        <!-- Also opened by the QR code of LilyPad Notes Desktop. It gives nothing before the user has compared the codes. -->
         <activity
             android:name=".AssociatedDeviceActivity"
             android:exported="true"

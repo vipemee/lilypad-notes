@@ -120,7 +120,7 @@ beta8 makes it when "Notes" already has a folder of that name whose files differ
 - [ ] **lp59** The menus: no "Sync now", "New folder" or "Delete the folder" in the list's, no "Move to" in a note's.
 - [ ] **lp60** Go through the guided tour in French (three new pages) and read the sign-in text under "Account and groups" when signed out: is it now clear that the members of a group only reach the shared folder?
 
-## Try the thirteenth beta (0.1.0-beta13): encrypted folders, LilyPad Bridge
+## Try the thirteenth beta (0.1.0-beta13): encrypted folders, LilyPad Notes Desktop
 
 Use a folder of copies, not your only ones. Update every phone of the account first.
 
@@ -128,10 +128,10 @@ Use a folder of copies, not your only ones. Update every phone of the account fi
 - [ ] **lp62** In it: edit, make, rename, move out (the app asks), delete a note, add a photo, restore one from the trash. All is right after a sync.
 - [ ] **lp63** On a second phone of the same account: the folder has a padlock and asks for the recovery key; with it, the notes come.
 - [ ] **lp64** Share the encrypted folder with a group (both phones on beta13): the member reads it, and on the member's Murena website it is encrypted too.
-- **lp65** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
-- **lp66** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
-- **lp67** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
-- **lp68** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+- **lp65** (replaced: it was about the first bridge; see the tests of [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md))
+- **lp66** (replaced: it was about the first bridge; see the tests of [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md))
+- **lp67** (replaced: it was about the first bridge; see the tests of [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md))
+- **lp68** (replaced: it was about the first bridge; see the tests of [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md))
 - [ ] **lp69** "Decrypt the folder": the notes are ordinary files again on the website.
 
 ## Try the fourteenth beta (0.1.0-beta14): leaving a group, what a group shares
@@ -163,18 +163,18 @@ Update every phone of the group first, and every phone of the same Murena accoun
 - [ ] **lp82** Open a recipe: its menu has "Send ingredients". Open a note that is not one: it does not. In the editor, type a heading "## Ingrédients" in a note: the choice appears in the menu; take the heading out, it goes.
 - [ ] **lp83** On the Murena website of someone who was invited to a group, after a sync: the folder with a long name of letters and digits is no longer at the top of the files but in `LilyPad`, and the shared notes still sync both ways. Leaving the group takes it away there; the creator's notes stay.
 
-## Try the seventeenth beta (0.1.0-beta17): LilyPad Bridge
+## Try the seventeenth beta (0.1.0-beta17): LilyPad Notes Desktop
 
 The app itself is the same as in beta16.
 
-- **lp84** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
+- **lp84** (replaced: it was about the first bridge; see the tests of [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md))
 
 ## Try the eighteenth beta (0.1.0-beta18): associated device
 
-The program for the computer has its own tests, in [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md).
+The program for the computer has its own tests, in [lilypad-notes-desktop](https://github.com/vipemee/lilypad-notes-desktop/blob/main/checklist.md).
 
-- [ ] **lp85** Menu, "Appareil associé": the same order and wording as in HopMap. Is it clear what LilyPad Bridge is for and where to get it? "Ouvrir dans le navigateur", "Copier l’adresse" and "Envoyer les deux adresses" work.
-- [ ] **lp86** "Associer LilyPad Bridge…" with LilyPad Bridge showing its code: Android asks for the camera, the scanner stands upright and reads the code, both screens show the same six digits. "Identique": the computer goes on within seconds and is listed. "Dissocier…" takes it away.
+- [ ] **lp85** Menu, "Appareil associé": the same order and wording as in HopMap. Is it clear what LilyPad Notes Desktop is for and where to get it? "Ouvrir dans le navigateur", "Copier l’adresse" and "Envoyer les deux adresses" work.
+- [ ] **lp86** "Associer LilyPad Notes Desktop…" with LilyPad Notes Desktop showing its code: Android asks for the camera, the scanner stands upright and reads the code, both screens show the same six digits. "Identique": the computer goes on within seconds and is listed. "Dissocier…" takes it away.
 - [ ] **lp87** The same with the phone's camera app: it opens LilyPad Notes on the six digits.
 - [ ] **lp88** Pair while no folder is encrypted, then encrypt one: the computer reads it after the phone's sync.
 - [ ] **lp89** In a note, insert a picture, "Take a photo" (before allowing the camera, or after taking it away in Android's settings): Android asks. Refuse: a message says what to do. Allow: the camera opens and the photo is in the note.
@@ -185,3 +185,7 @@ The program for the computer has its own tests, in [lilypad-bridge](https://gith
 - [ ] **lp91** The same with a recipe that does not say for how many it is: the app asks. "Envoyer les ingrédients" while it is adapted sends the adapted quantities.
 - [ ] **lp92** Menu of a note, "Envoyer la note", "PDF": the choice of the app comes, and the PDF received is on white paper, complete, with its pictures. Try a note of several pages and a dark phone. If Android's print screen comes instead, tell us. "Markdown" sends the `.md` file.
 - [ ] **lp93** Phone in dark mode, open a very short note: one background colour down to the bottom of the screen.
+
+## Try the twentieth beta (0.1.0-beta20): LilyPad Notes Desktop
+
+- [ ] **lp94** Menu, "Appareil associé": it says "LilyPad Notes Desktop", the title and buttons are not cut off, your computer is still listed, and both addresses open the right page.

@@ -1,5 +1,13 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta20 (2026-12-31, LilyPad Notes Desktop)
+
+### Improvements
+- The program for the computer, LilyPad Bridge, is now called LilyPad Notes Desktop: "Pair LilyPad Notes Desktop…" in "Associated device". Its page is https://github.com/vipemee/lilypad-notes-desktop; the old address leads there.
+
+### Good to know
+- A computer already paired stays paired. The pairing is the same, whatever the version on either side.
+
 ## 0.1.0-beta19 (2026-12-31, quantities for more people, sending a note)
 
 ### New features

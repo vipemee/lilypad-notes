@@ -34,12 +34,12 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 
-/** LilyPad Bridge on the phone: what is said of it, the scanner, the camera permission, the pairing. */
+/** LilyPad Notes Desktop on the phone: what is said of it, the scanner, the camera permission, the pairing. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestApp::class, sdk = [34])
 class AssociatedDeviceTest {
     private val pc = JSONObject(File("../core/src/test/resources/bridge/vectors.json").readText()).getJSONObject("computer")
-    private val PAIR = "Pair LilyPad Bridge…"
+    private val PAIR = "Pair LilyPad Notes Desktop…"
     private val file = "ann:LilyPad/bridges/${pc.getString("id")}.json"
 
     private fun every(view: View): List<View> =
@@ -78,7 +78,7 @@ class AssociatedDeviceTest {
         val scanner = started(a).single()
         assertEquals(CaptureActivity::class.java.name, scanner.component!!.className)
         assertEquals("QR_CODE", scanner.getStringExtra(Intents.Scan.FORMATS))
-        assertEquals("Scan the QR code shown by LilyPad Bridge", scanner.getStringExtra(Intents.Scan.PROMPT_MESSAGE))
+        assertEquals("Scan the QR code shown by LilyPad Notes Desktop", scanner.getStringExtra(Intents.Scan.PROMPT_MESSAGE))
         shadowOf(a).receiveResult(scanner, Activity.RESULT_OK, Intent().putExtra(Intents.Scan.RESULT, text))
         idle()
     }
@@ -100,12 +100,12 @@ class AssociatedDeviceTest {
         signIn()
         val screen = device()
         val all = shown(screen)
-        val order = listOf("No computer is associated", PAIR, "Get LilyPad Bridge", "Download the program", "Project on GitHub", "Send both addresses").map { all.indexOf(it) }
+        val order = listOf("No computer is associated", PAIR, "Get LilyPad Notes Desktop", "Download the program", "Project on GitHub", "Send both addresses").map { all.indexOf(it) }
         assertTrue(all.toString(), order.none { it < 0 } && order == order.sorted())
         assertTrue(all.any { "Obsidian" in it && "encrypted folders" in it && "do not need" in it })
 
-        val releases = "https://github.com/vipemee/lilypad-bridge/releases"
-        val project = "https://github.com/vipemee/lilypad-bridge"
+        val releases = "https://github.com/vipemee/lilypad-notes-desktop/releases"
+        val project = "https://github.com/vipemee/lilypad-notes-desktop"
         tap(screen, "Copy address: Download the program")
         assertEquals(releases, screen.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
         tap(screen, "Open in browser: Project on GitHub")
@@ -151,7 +151,7 @@ class AssociatedDeviceTest {
         shadowOf(testApp).grantPermissions(Manifest.permission.CAMERA)
         val screen = device()
         scan(screen, "https://example.org/menu")
-        assertTrue("Not a LilyPad Bridge pairing code" in ShadowToast.getTextOfLatestToast())
+        assertTrue("Not a LilyPad Notes Desktop pairing code" in ShadowToast.getTextOfLatestToast())
         assertTrue(testApp.locks!!.computers.isEmpty())
 
         val code = pc.getString("code").chunked(3).joinToString(" ")
@@ -182,7 +182,7 @@ class AssociatedDeviceTest {
         }
         testApp.cloud.trouble = null
         settle()
-        assertEquals("LilyPad Bridge paired. It now reads your encrypted folders.", ShadowToast.getTextOfLatestToast())
+        assertEquals("LilyPad Notes Desktop paired. It now reads your encrypted folders.", ShadowToast.getTextOfLatestToast())
         val first = testApp.server.text(file)!!
 
         // Its keys follow when a folder is encrypted.
@@ -209,7 +209,7 @@ class AssociatedDeviceTest {
         testApp.cloud.trouble = { IOException("cut") }
         yes()
         settle()
-        assertEquals("LilyPad Bridge paired. It goes on once this phone reaches Murena.", ShadowToast.getTextOfLatestToast())
+        assertEquals("LilyPad Notes Desktop paired. It goes on once this phone reaches Murena.", ShadowToast.getTextOfLatestToast())
         settle()
         testApp.cloud.trouble = null
         assertNull(testApp.server.files[file])
@@ -264,7 +264,7 @@ class AssociatedDeviceTest {
         signInAndSync()
         testApp.library.lock("Projects")
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get().also { settle() }
-        fun said() = every(dialog().window!!.decorView).filterIsInstance<TextView>().any { "LilyPad Bridge" in it.text }
+        fun said() = every(dialog().window!!.decorView).filterIsInstance<TextView>().any { "LilyPad Notes Desktop" in it.text }
         screen.showRecoveryKey()
         idle()
         assertTrue(said())
@@ -290,6 +290,6 @@ class AssociatedDeviceTest {
     }
 
     @Test @Config(qualifiers = "fr") fun inFrench() {
-        assertTrue(shown(device()).containsAll(listOf("Appareil associé", "Aucun ordinateur n’est associé", "Associer LilyPad Bridge…", "Obtenir LilyPad Bridge")))
+        assertTrue(shown(device()).containsAll(listOf("Appareil associé", "Aucun ordinateur n’est associé", "Associer LilyPad Notes Desktop…", "Obtenir LilyPad Notes Desktop")))
     }
 }
