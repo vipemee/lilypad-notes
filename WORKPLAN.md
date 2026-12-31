@@ -157,7 +157,7 @@ For 0.1.0-beta18, branch `bridge-guide`. The program moves to [lilypad-bridge](h
 - [x] 0.1.0-beta18 released (2026-12-31), then LilyPad Bridge 0.2.0-beta1 on its own page
 
 ## 25. Recipe for another number of people, sending a note, background (owner, 2026-12-31)
-On branch `recipe-servings`, for the next beta.
+Released in 0.1.0-beta19.
 - [x] P1 "Adapt the quantities" in the menu of a recipe: the ingredients times the number wanted / the number of the recipe, shown only, never saved (`Servings`)
 - [x] P1 "Send the note", as a PDF or as Markdown
 - [x] P1 Two background colours under a short note in dark mode: the dark colour was on the body of the page only, and was not the green of the app
