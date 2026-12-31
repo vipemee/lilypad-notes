@@ -108,7 +108,7 @@ class SettingsActivity : AppCompatActivity() {
             }),
         )
 
-        lockSettings(page) { render() }
+        lockSettings(page)
 
         page.heading(getString(R.string.journal))
         page.note(getString(R.string.journal_explain))

@@ -1,6 +1,6 @@
 # Bundled web libraries (read view)
 
-In `app/src/main/assets/reader/vendor/`, copied unchanged from the packages published on the npm registry by each project, after checking the registry's SHA-512 integrity. Licence texts are in `vendor/licenses/` and shown in the app (Settings).
+In `app/src/main/assets/reader/vendor/`, copied unchanged from the packages published on the npm registry by each project, after checking the registry's SHA-512 integrity. Licence texts are in `vendor/licenses/` and shown in the app (About).
 
 | Library | Version | Licence | Package | Files |
 |---|---|---|---|---|
@@ -11,6 +11,8 @@ In `app/src/main/assets/reader/vendor/`, copied unchanged from the packages publ
 
 `npm audit` of these versions reported no known vulnerability on 2026-12-27. `mermaid.min.js` includes its own dependencies; their notices are in the file.
 
-In `bridge/electron/vendor/`: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4, MIT, `qrcode.min.js`. LilyPad Bridge runs on [Electron](https://www.electronjs.org/) (MIT).
+# QR code scanner
+
+[ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) 4.3.0 (`com.journeyapps:zxing-android-embedded`) and [ZXing](https://github.com/zxing/zxing) 3.4.1 (`com.google.zxing:core`), both Apache-2.0, from Maven Central. The licence text is in `app/src/main/assets/licenses/` and shown in the app (About).
 
 Other dependencies (Gradle): pond-kit (AGPL-3.0) and its libraries, AndroidX, Material Components, OkHttp (Apache-2.0).

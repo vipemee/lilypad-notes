@@ -26,7 +26,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /*
- * Locked folders: the format is written down in docs/LOCKED.md, and the desktop bridge (bridge/src) reads the
+ * Locked folders: the format is written down in docs/LOCKED.md, and LilyPad Bridge (its own repository) reads the
  * same test vectors.
  */
 

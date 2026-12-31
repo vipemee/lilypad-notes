@@ -122,8 +122,11 @@ fun syncPins(cloud: Cloud, locks: LockBook, local: () -> Pins, save: (Pins) -> U
     }
 }
 
+/** One at a time, or an older message could be written over a newer one. */
+private val telling = Any()
+
 /** Gives each paired computer the keys of the folders locked now, encrypted for it alone. */
-fun tellComputers(cloud: Cloud, locks: LockBook, notes: String) {
+fun tellComputers(cloud: Cloud, locks: LockBook, notes: String): Unit = synchronized(telling) {
     if (!locks.untold) return
     val version = locks.version
     val messages = locks.messages(notes)

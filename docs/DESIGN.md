@@ -27,6 +27,8 @@ modified, title, creation, recently opened, remembered per folder. Not in v1: ta
    undo/redo, autosave.
 4. **Search**: results with highlighted extracts; a tap opens at the first match, arrows go to the next.
 5. **Groups** (pond-kit), with a "Shared folder" row per group. **Settings**, **Trash**, **Conflicts**.
+6. **Associated device**, in the menu before Settings, as in HopMap: LilyPad Bridge, the scanner of its QR code, the paired
+   computers.
 
 ## 4. Markdown rendering — one point to approve
 
@@ -79,8 +81,9 @@ front matter `created`, else the server date the first time the app sees the fil
 
 ## 6b. Editing on a computer (owner requirement, 2026-12-27)
 
-No desktop or web app of our own. Notes are edited with an existing Markdown editor on the folder that the
-Nextcloud/Murena desktop client syncs. The app therefore keeps the files portable:
+No editor of our own on the computer. Notes are edited with an existing Markdown editor, on a folder kept in step by
+LilyPad Bridge (section 6c), or by the Nextcloud/Murena desktop client when no folder is encrypted; not by both on
+the same folder. The app therefore keeps the files portable:
 
 - Plain UTF-8 `.md`, relative standard links for images and notes; `[[wiki]]` links are read, never required.
 - No app data inside the notes folder; nothing essential lives only on the phone (pins: see section 6).
@@ -98,14 +101,19 @@ attachments in a `resources` subfolder of the current folder. Open-source altern
 Encryption is optional, per folder. A locked folder stays under `Notes/<name>`, but its files and file names are
 encrypted on the phone before upload; Murena and other note apps cannot read them. Unlocked folders are as above.
 
-The **bridge** is a small local program on the computer, not a web app:
+**LilyPad Bridge** is a program for the computer, with its own repository, guide and releases since beta18
+([lilypad-bridge](https://github.com/vipemee/lilypad-bridge); owner decision, 2026-12-30). The first one, in this
+repository from beta13 to beta17, copied encrypted folders only and needed the Murena desktop client.
 
-- Paired with the phone by QR code, on the model of hopmap-viewer pairing; it receives the folder keys.
-- Reads and writes the encrypted files in the folder the Murena desktop client already syncs (no sign-in of its
-  own) and keeps a plain copy in a local, never-synced folder that Obsidian or another editor opens.
-- Encrypts edits back; same conflict, previous-version and trash rules as the phone.
+- Signs in to Murena by itself (an app password of its own) and keeps all the notes, not only the encrypted ones,
+  in a plain local folder that Obsidian or another editor opens. Both ways, with the phone's rules for conflicts,
+  the trash and many deletions.
+- Paired with the phone by QR code, on the model of hopmap-viewer pairing, for the encrypted folders only: it
+  receives their keys. Without it these folders are listed, not copied.
+- Encrypts edits back; an encrypted folder is never written in plain text on the server.
 - The plain copy is readable on the computer's disk: use disk encryption.
-- "Remove the plain copy" and unpair from the phone.
+- Unpaired from the phone, it loses the encrypted folders; its access to the account ends when the user signs out
+  there or removes its app password on the Murena website.
 
 Recovery: an optional recovery key, shown once when the first folder is locked, to print or save; it can be skipped
 after a clear warning. A paired computer can also give the keys back to a new phone. Without either, the locked
@@ -185,13 +193,23 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
   becomes " - ". Lines written by hand ("200 g de farine") are read too.
 - To a list app, an ingredient is sent as `- name × quantity`, the form FrogTick writes and reads itself.
 
-## 14. Encrypted folders and the bridge as built (beta13; details of section 6c)
+## 14. Encrypted folders and the bridge as built (beta13 and beta18; details of section 6c)
 
 - The format and its limits: [LOCKED.md](LOCKED.md). Only folders at the top of the notes folder.
 - Encryption sits between the sync and the server (`LockedNotes`): the copy on the phone, the search, the merge and
   the sharing work on plain text as before.
 - One master key for the account, whose recovery key opens every folder; one derived key per folder and locking.
 - A member's copy of a folder shared encrypted is encrypted once by itself; the member may decrypt it.
-- The bridge keeps what was last the same on both sides, and compares each side with it. A file it cannot read is
-  left alone. What it replaces is kept 30 days next to its settings; deletions go to `LilyPad/trash`.
 - Not built: a computer giving the keys back to a new phone.
+
+On the phone, for LilyPad Bridge (beta18):
+
+- "Associated device" is in the main menu, in HopMap's place and with HopMap's screen, wording and dialogs (owner,
+  2026-12-31); not in Settings. LilyPad Bridge shows this path: menu, "Associated device", "Pair LilyPad Bridge…".
+  Unlike HopMap, several computers can be paired; each is listed with "Unpair…".
+- What is scanned in the app and the link opened by a camera app are handled by the same code
+  (`AssociatedDeviceActivity.pair`): same six digits, nothing given before the user has said that they match.
+- The message to the computer is written at once, beside a sync that may last, also when no folder is encrypted.
+  Without a network it goes with the next sync; it is written again at each change of the keys.
+- The app declares the camera, so Android refuses to open the camera app until it is allowed: "Take a photo" asks
+  for it too. Refused, a message gives the other way (camera app for the code, gallery for the photo).

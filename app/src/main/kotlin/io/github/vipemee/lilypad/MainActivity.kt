@@ -230,6 +230,7 @@ class MainActivity : AppCompatActivity() {
         menu.add(Menu.NONE, GROUPS, Menu.NONE, PondR.string.pond_groups)
         menu.add(Menu.NONE, TRASH, Menu.NONE, R.string.trash)
         menu.add(Menu.NONE, COMPACT, Menu.NONE, R.string.compact).setCheckable(true).isChecked = marks.compact
+        menu.add(Menu.NONE, DEVICE, Menu.NONE, R.string.device_title)
         menu.add(Menu.NONE, SETTINGS, Menu.NONE, R.string.settings)
         menu.add(Menu.NONE, ABOUT, Menu.NONE, R.string.menu_about)
         return true
@@ -268,6 +269,7 @@ class MainActivity : AppCompatActivity() {
                 item.isChecked = marks.compact
                 render()
             }
+            DEVICE -> startActivity(Intent(this, AssociatedDeviceActivity::class.java))
             SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
@@ -567,5 +569,6 @@ class MainActivity : AppCompatActivity() {
         const val TRASH = 10
         const val TOUR = 11
         const val ABOUT = 12
+        const val DEVICE = 13
     }
 }

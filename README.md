@@ -4,6 +4,14 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 
 **Early beta: not yet proven on a phone or a real Murena server.** It reads and writes the folder `Notes` (it can be made read-only); any other folder is read-only until you allow writing in it. Keep a copy of your notes elsewhere.
 
+## On your computer: LilyPad Bridge
+[LilyPad Bridge](https://github.com/vipemee/lilypad-bridge) is a free program for Windows and Linux. It signs in to your Murena account and keeps all your notes in a folder of your computer, encrypted folders readable there; a change made on either side goes to the other.
+
+- **Why**: to write with a keyboard, in Obsidian or any other editor. It is also the only way to read your encrypted folders on a computer.
+- **When you do not need it**: you only use your phone, or the Murena desktop client already copies your notes and none of your folders is encrypted.
+- **Where**: download it on the computer from its [release page](https://github.com/vipemee/lilypad-bridge/releases); there is nothing to install. How to use it: [its guide](https://github.com/vipemee/lilypad-bridge#readme).
+- **Encrypted folders**: it shows a QR code. On the phone: menu, "Associated device", "Pair LilyPad Bridge…".
+
 ## Features
 - A copy of the notes folder on the phone, readable without a network.
 - Folders and cards, compact view, pinned notes, sorting per folder.
@@ -16,7 +24,6 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - Send a recipe's ingredients to FrogTick or any app that takes text (a recipe is a note with an "Ingredients" heading).
 - English and French, light and dark.
 - Encrypted folders: Murena sees neither their notes nor their names. A recovery key opens them on another phone.
-- [LilyPad Bridge](bridge/), for Windows and Linux: a readable copy of the encrypted folders on your computer, for Obsidian or another editor, kept in step both ways.
 
 ## Install
 Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/lilypad-notes/releases), or add `https://github.com/vipemee/lilypad-notes` to [Obtainium](https://github.com/ImranR98/Obtainium) with "Include prereleases" turned on.
@@ -24,7 +31,8 @@ Android 8 or later. Download the APK from [Releases](https://github.com/vipemee/
 ## Privacy and security
 - Notes are **not encrypted** unless you encrypt their folder (long press on a folder of the first level): Murena can read the others. What it still sees of an encrypted folder is written in [docs/LOCKED.md](docs/LOCKED.md).
 - Without the phone, only the recovery key opens the encrypted folders. Nobody can give it back.
-- LilyPad Bridge makes no network request. Its copy is not encrypted: protect the computer's disk.
+- The copy LilyPad Bridge keeps on your computer is not encrypted: protect the computer's disk. It gets the keys of the encrypted folders only once you have compared six digits on both screens.
+- The camera is asked for when you take a photo for a note or scan the QR code of a computer, never otherwise.
 - The app password gives technical access to your whole account: Nextcloud cannot limit it to a folder. The app limits itself to your notes folder and its own folder `LilyPad`. This concerns your own phone and account: the members of a group never receive that password and can only reach the folder shared with the group.
 - The copy on the phone is in the app's private storage, left out of backups, and removed at sign-out; changes not sent yet are kept until you sign in again.
 - A note cannot run code or load anything from the network. A web picture is fetched only when you tap it.
@@ -37,8 +45,7 @@ Needs JDK 17, Android SDK 37 and [pond-kit](https://github.com/vipemee/pond-kit)
 ## Layout
 - `core/`: paths, links, note parsing, sync, merge, pending changes, search, sorting (plain Kotlin)
 - `app/`: the Android app; `app/src/main/assets/reader/`: the read view
-- `bridge/`: LilyPad Bridge (Electron); `npm ci && npm test && npm start`
-- `docs/DESIGN.md`: design; `docs/LOCKED.md`: the format of encrypted folders; [THIRD_PARTY.md](THIRD_PARTY.md): bundled libraries
+- `docs/DESIGN.md`: design; `docs/LOCKED.md`: the format of encrypted folders, shared with [lilypad-bridge](https://github.com/vipemee/lilypad-bridge); [THIRD_PARTY.md](THIRD_PARTY.md): bundled libraries
 
 ## License
 [AGPL-3.0](LICENSE)

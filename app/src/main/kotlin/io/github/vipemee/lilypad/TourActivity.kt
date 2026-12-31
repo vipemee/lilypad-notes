@@ -1,6 +1,7 @@
 package io.github.vipemee.lilypad
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -147,7 +148,8 @@ class TourActivity : AppCompatActivity() {
         heading(R.string.tour_locked_title)
         text(R.string.tour_locked_text)
         info(R.string.recovery_key, R.string.tour_locked_key)
-        info(R.string.computers, R.string.tour_locked_computer)
+        info(R.string.device_title, R.string.tour_locked_computer)
+        add(button(getString(R.string.device_title), outlined = true) { startActivity(Intent(this, AssociatedDeviceActivity::class.java)) })
     }
 
     private fun privacy() {
@@ -164,6 +166,7 @@ class TourActivity : AppCompatActivity() {
         text(R.string.tour_perm_intro)
         info(R.string.tour_perm_network, R.string.tour_perm_network_why)
         info(R.string.tour_perm_state, R.string.tour_perm_state_why)
+        info(R.string.tour_perm_camera, R.string.tour_perm_camera_why)
         text(R.string.tour_perm_never)
     }
 

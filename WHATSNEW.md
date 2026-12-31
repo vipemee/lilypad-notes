@@ -1,5 +1,21 @@
 # LilyPad Notes - what's new
 
+## 0.1.0-beta18 (2026-12-31, associated device, the new LilyPad Bridge)
+
+### New features
+- "Associated device" in the menu, as in HopMap: what LilyPad Bridge is for, when you do not need it, and where to get it, with the addresses to send to your computer.
+- "Pair LilyPad Bridge…" there scans the QR code in the app; you then compare the code on both screens. Scanning it with the camera app still works. Each paired computer is listed and can be unpaired.
+
+### Improvements
+- LilyPad Bridge is now a program of its own, with its own page: https://github.com/vipemee/lilypad-bridge. It signs in to Murena by itself, keeps all your notes in step, not only the encrypted folders, and no longer needs the Murena client.
+- A computer that was just paired gets its answer at once instead of after the sync, also when no folder is encrypted yet. The keys follow when you encrypt one.
+- The guided tour and the screen shown with the first encrypted folder say how to read these folders on a computer.
+
+### Good to know
+- New permission: the camera. It is asked for when you scan a QR code, and also when you take a photo for a note: Android asks this of every app that can use the camera. If you refuse, insert the photo from the gallery.
+- LilyPad Bridge is no longer attached to the releases of LilyPad Notes. The first download of the new one is not published yet: until it is on its page, keep the one of beta13 to beta17 if you use it. The pairing format is the same.
+- Tested with unit and Robolectric tests, never on a phone.
+
 ## 0.1.0-beta17 (2026-12-30, LilyPad Bridge)
 
 ### Fixes

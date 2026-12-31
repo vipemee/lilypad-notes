@@ -5,13 +5,12 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.graphics.Typeface
 import android.os.Build
-import android.os.Bundle
 import android.os.PersistableBundle
 import android.view.WindowManager
+import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.github.vipemee.lilypad.core.Computer
 import io.github.vipemee.lilypad.core.Paths
 import io.github.vipemee.lilypad.core.RecoveryKey
 import io.github.vipemee.pond.ui.Page
@@ -56,8 +55,10 @@ fun AppCompatActivity.showRecoveryKey() {
         setTextIsSelectable(true)
         setPadding(0, 24, 0, 24)
     }
+    val views = arrayListOf(label(getString(R.string.recovery_text), size = 14f), key)
+    if (!locks.noted) views.add(label(getString(R.string.lock_computer), muted = true, size = 14f)) // the first folder
     val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.recovery_key)
-        .setView(padded(label(getString(R.string.recovery_text), size = 14f), key))
+        .setView(ScrollView(this).apply { addView(padded(*views.toTypedArray())) })
         .setPositiveButton(R.string.recovery_noted) { _, _ ->
             locks.noted = true
             library.touch()
@@ -100,56 +101,13 @@ fun AppCompatActivity.enterRecoveryKey() {
 private const val TEXT_AS_TYPED = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
     android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
 
-/** The part of the settings about locked folders. [again] shows them anew. */
-fun AppCompatActivity.lockSettings(page: Page, again: () -> Unit) {
+/** The part of the settings about locked folders. */
+fun AppCompatActivity.lockSettings(page: Page) {
     val locks = runCatching { app.locks }.getOrNull() ?: return
     page.heading(getString(R.string.locked_folders))
     page.note(getString(R.string.locked_explain))
     if (!locks.isEmpty) page.add(card(getString(R.string.recovery_key), getString(R.string.recovery_show), onClick = { showRecoveryKey() }))
     page.add(card(getString(R.string.recovery_enter), getString(R.string.recovery_enter_why), onClick = { enterRecoveryKey() }))
-    page.heading(getString(R.string.computers))
-    page.note(getString(R.string.computers_explain))
-    for (computer in locks.computers) {
-        page.add(
-            card(computer.name, getString(R.string.computer_unpair), onClick = {
-                confirm(getString(R.string.computer_unpair_text, computer.name), getString(R.string.computer_unpair)) {
-                    locks.unpair(computer.id)
-                    app.syncAll()
-                    again()
-                }
-            }),
-        )
-    }
-}
-
-/**
- * Opened by the QR code the desktop bridge shows. Any web page or app can open such a link: nothing is given
- * before the user has compared the code with the one on the computer.
- */
-class PairActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val page = Page(this, getString(R.string.computers), back = true)
-        page.onPull = { it() }
-        val computer = intent.dataString?.let { Computer.parse(it, System.currentTimeMillis()) }
-        val locks = runCatching { app.locks }.getOrNull()
-        when {
-            computer == null -> page.note(getString(R.string.pair_not_read))
-            locks == null -> page.note(getString(R.string.signed_out_text))
-            else -> {
-                page.add(label(getString(R.string.pair_text, computer.name)))
-                page.add(label(computer.code.chunked(3).joinToString(" "), size = 32f))
-                page.add(label(getString(R.string.pair_warning), muted = true, size = 14f))
-                page.button(getString(R.string.pair_yes)) {
-                    locks.pair(computer)
-                    app.syncAll()
-                    say(R.string.pair_done)
-                    finish()
-                }
-                page.button(getString(PondR.string.pond_cancel), outlined = true) { finish() }
-            }
-        }
-    }
 }
 
 /** What a long press on the folder [path] offers besides the rest. */

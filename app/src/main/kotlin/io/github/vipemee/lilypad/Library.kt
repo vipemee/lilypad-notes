@@ -55,6 +55,8 @@ class Library(private val context: Context) {
     val index = Index(context)
 
     private val io = Executors.newSingleThreadExecutor()
+    /** Its own: a computer being paired does not wait for the end of a sync. */
+    private val teller = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     /** Grows with each clearing: what started before must write nothing more. */
@@ -612,6 +614,16 @@ class Library(private val context: Context) {
         changed()
     }
 
+    /** Tells the paired computers now; [done] gets whether it worked. Else the next sync does it. */
+    fun tellComputers(done: (Boolean) -> Unit) {
+        teller.execute {
+            val told = runCatching {
+                tellComputers(context.app.pond.cloud ?: throw IOException("signed out"), context.app.locks!!, Prefs.folder(context))
+            }.onFailure { AppLog.error("computers", it) }
+            main.post { done(told.isSuccess) }
+        }
+    }
+
     /** Takes the recovery key [master] when it opens a folder locked elsewhere; [done] gets whether it does. */
     fun recover(master: ByteArray, done: (Result<Boolean>) -> Unit) = online({ cloud ->
         val locks = context.app.locks!!
@@ -894,6 +906,7 @@ class Library(private val context: Context) {
 
     /** For tests: waits for what was asked before. */
     internal fun idle() {
+        teller.submit {}.get()
         io.submit {}.get()
         indexer.submit {}.get()
     }

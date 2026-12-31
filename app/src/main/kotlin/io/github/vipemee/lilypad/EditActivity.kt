@@ -64,6 +64,7 @@ class EditActivity : AppCompatActivity() {
     private val autosave = Runnable { save() }
     private val highlight = Runnable { highlight() }
 
+    private val access = CameraAccess(this, R.string.camera_refused_photo) { takePhoto() }
     private val pick = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { insert(it) } }
     private val take = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val file = camera ?: return@registerForActivityResult
@@ -269,19 +270,21 @@ class EditActivity : AppCompatActivity() {
 
     // ── pictures ──────────────────────────────────────────────────────────
 
-    private fun chooseImage() {
+    internal fun chooseImage() {
         val choices = arrayOf(getString(R.string.image_gallery), getString(R.string.image_camera))
         MaterialAlertDialogBuilder(this).setTitle(R.string.tool_image).setItems(choices) { _, i ->
             runCatching {
-                if (i == 0) {
-                    pick.launch("image/*")
-                } else {
-                    val file = File(cacheDir, "open/camera.jpg").apply { parentFile!!.mkdirs(); delete() }
-                    camera = file
-                    take.launch(FileProvider.getUriForFile(this, "$packageName.files", file))
-                }
+                if (i == 0) pick.launch("image/*") else access.use()
             }.onFailure { say(R.string.no_app) }
         }.show()
+    }
+
+    private fun takePhoto() {
+        runCatching {
+            val file = File(cacheDir, "open/camera.jpg").apply { parentFile!!.mkdirs(); delete() }
+            camera = file
+            take.launch(FileProvider.getUriForFile(this, "$packageName.files", file))
+        }.onFailure { say(R.string.no_app) }
     }
 
     private fun stamp() = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())

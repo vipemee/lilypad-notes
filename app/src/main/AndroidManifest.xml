@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- To sign in and copy the notes; the state, for "images on Wi-Fi only". -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -7,6 +8,11 @@
 
     <!-- So that the background sync survives a restart of the phone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- To scan the QR code of a computer; asked for at that moment only. The app works without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:name=".App"
@@ -49,11 +55,18 @@
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".TourActivity" android:exported="false" />
 
-        <!-- The QR code of the desktop bridge. It gives nothing before the user has compared the codes. -->
+        <!-- The scanner; the library would hold it sideways. -->
         <activity
-            android:name=".PairActivity"
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait"
+            tools:replace="android:screenOrientation" />
+
+        <!-- Also opened by the QR code of LilyPad Bridge. It gives nothing before the user has compared the codes. -->
+        <activity
+            android:name=".AssociatedDeviceActivity"
             android:exported="true"
-            android:noHistory="true">
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
