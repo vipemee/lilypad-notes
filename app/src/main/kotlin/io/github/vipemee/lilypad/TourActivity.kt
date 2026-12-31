@@ -135,6 +135,7 @@ class TourActivity : AppCompatActivity() {
     private fun recipes() {
         heading(R.string.tour_recipes_title)
         info(R.string.tour_recipes_ask, R.string.tour_recipes_ask_text)
+        info(R.string.tour_recipes_servings, R.string.tour_recipes_servings_text)
         info(R.string.tour_recipes_send, R.string.tour_recipes_send_text)
     }
 

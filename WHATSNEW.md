@@ -1,5 +1,18 @@
 # LilyPad Notes - what's new
 
+## Next beta (quantities for more people, sending a note)
+
+### New features
+- Recipes: "Adapt the quantities", in the menu, shows the ingredients for the number of people you want. The number the recipe gives ("For 4 people") is read; otherwise the app asks. "+" and "−" change it, "✕" goes back. It is only shown: the note never changes, and its boxes cannot be ticked meanwhile. "Send ingredients" and "Send the note" send what is shown.
+- "Send the note", in the menu of a note: as a PDF, with its pictures, or as a Markdown file.
+
+### Fixes
+- In dark mode, a short note had two background colours.
+
+### Good to know
+- Only the ingredients are adapted, not the quantities written in the preparation, the cooking times or the size of the tin. Results are exact, so an egg may come in halves.
+- The PDF of an encrypted note is not encrypted, nor is its Markdown file.
+
 ## 0.1.0-beta18 (2026-12-31, associated device, the new LilyPad Bridge)
 
 ### New features

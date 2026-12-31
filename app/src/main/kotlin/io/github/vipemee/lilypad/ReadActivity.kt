@@ -7,6 +7,11 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.print.PdfFile
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -14,6 +19,7 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -30,6 +36,7 @@ import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.vipemee.lilypad.core.Note
 import io.github.vipemee.lilypad.core.Paths
+import io.github.vipemee.lilypad.core.Servings
 import io.github.vipemee.pond.ui.button
 import io.github.vipemee.pond.ui.color
 import io.github.vipemee.pond.ui.dp
@@ -41,6 +48,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.text.DecimalFormatSymbols
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import io.github.vipemee.pond.R as PondR
@@ -55,7 +63,16 @@ class ReadActivity : AppCompatActivity() {
     private lateinit var findBar: LinearLayout
     private lateinit var findField: EditText
     private lateinit var position: TextView
+    private lateinit var servingsBar: LinearLayout
+    private lateinit var servingsText: TextView
     private var loaded = false
+    /** A recipe shown for [to] people instead of [from]; 0: as it is written. Never saved in the note. */
+    private var from = 0
+    private var to = 0
+    /** Web images fetched, by address: the PDF has them too. */
+    private val webImages = LinkedHashMap<String, String>()
+    /** The page the PDF is made from, out of sight. */
+    private var printer: WebView? = null
     /** The note as shown. */
     internal var shown: Opened? = null
     private val onChange: () -> Unit = { refresh() }
@@ -70,23 +87,36 @@ class ReadActivity : AppCompatActivity() {
 
         findField = input(getString(R.string.find_hint), "", InputType.TYPE_CLASS_TEXT)
         position = label("", muted = true, size = 13f).apply { setPadding(dp(8), 0, dp(8), 0) }
+        fun LinearLayout.small(text: String, description: Int, action: () -> Unit) {
+            val button = button(text, outlined = true, onClick = action)
+            button.contentDescription = getString(description)
+            button.minWidth = 0
+            button.minimumWidth = 0
+            button.setPadding(0, 0, 0, 0)
+            addView(button, LinearLayout.LayoutParams(dp(48), -2))
+        }
         findBar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), 0, dp(8), 0)
             setBackgroundColor(color(PondR.color.hm_surface))
             addView(findField, LinearLayout.LayoutParams(0, -2, 1f))
             addView(position)
-            fun small(text: String, description: Int, action: () -> Unit) {
-                val button = button(text, outlined = true, onClick = action)
-                button.contentDescription = getString(description)
-                button.minWidth = 0
-                button.minimumWidth = 0
-                button.setPadding(0, 0, 0, 0)
-                addView(button, LinearLayout.LayoutParams(dp(48), -2))
-            }
             small("\u2191", R.string.previous) { web.evaluateJavascript("LilyPad.step(-1)", null) }
             small("\u2193", R.string.next) { web.evaluateJavascript("LilyPad.step(1)", null) }
             small("\u2715", R.string.close) { closeFind() }
+            visibility = View.GONE
+        }
+        from = savedInstanceState?.getInt(FROM) ?: 0
+        to = savedInstanceState?.getInt(TO) ?: 0
+        servingsText = label("", size = 14f)
+        servingsBar = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(8), 0)
+            setBackgroundColor(color(PondR.color.hm_surface))
+            addView(servingsText, LinearLayout.LayoutParams(0, -2, 1f))
+            small("\u2212", R.string.servings_less) { adapt(from, to - 1) }
+            small("+", R.string.servings_more) { adapt(from, to + 1) }
+            small("\u2715", R.string.servings_original) { adapt(0, 0) }
             visibility = View.GONE
         }
         findField.addTextChangedListener(object : TextWatcher {
@@ -100,6 +130,7 @@ class ReadActivity : AppCompatActivity() {
         })
 
         web = WebView(this)
+        web.setBackgroundColor(color(PondR.color.hm_background)) // until the page is there, and around it
         secure(web.settings)
         web.webViewClient = client
         web.webChromeClient = object : WebChromeClient() {
@@ -111,6 +142,7 @@ class ReadActivity : AppCompatActivity() {
         frame(
             Paths.title(path), true,
             findBar to LinearLayout.LayoutParams(-1, -2),
+            servingsBar to LinearLayout.LayoutParams(-1, -2),
             web to LinearLayout.LayoutParams(-1, 0, 1f),
         ).setNavigationOnClickListener { finish() }
         web.loadUrl(ReaderPage.URL)
@@ -161,16 +193,44 @@ class ReadActivity : AppCompatActivity() {
 
     private fun renderNote(words: List<String>) {
         shown = library.open(path)
-        val text = shown?.let { String(it.data) }
+        val adapted = isAdapted()
+        servingsBar.visibility = if (from > 0 && isRecipe()) View.VISIBLE else View.GONE
+        servingsText.text = getString(R.string.servings_shown, to, from)
+        // Nothing is written from a recipe shown with other quantities, its boxes neither.
+        web.evaluateJavascript("LilyPad.render(${pageData(words, tick = library.writable && shown != null && !adapted)})", null)
+    }
+
+    private fun isRecipe() = shown?.let { Ingredients.isRecipe(String(it.data)) } == true
+
+    /** Shown for another number of people than it is written for. */
+    private fun isAdapted() = from > 0 && from != to && isRecipe()
+
+    /** The note as it is on the screen: what is sent, too. */
+    internal fun text(): String? {
+        val text = shown?.let { String(it.data) } ?: return null
+        val comma = DecimalFormatSymbols.getInstance(resources.configuration.locales[0]).decimalSeparator == ','
+        return if (isAdapted()) Servings.adapt(text, from, to, comma) else text
+    }
+
+    /** 0 and 0: back to the recipe as it is written. */
+    internal fun adapt(from: Int, to: Int) {
+        if (from > 0 && to !in 1..MAX_SERVINGS) return
+        this.from = from
+        this.to = to
+        renderNote(emptyList())
+    }
+
+    private fun pageData(words: List<String>, tick: Boolean = false, print: Boolean = false): JSONObject {
+        val text = text()
         val body = text?.let { Note.parse(it).body } ?: getString(R.string.not_downloaded)
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val data = JSONObject()
+        return JSONObject()
             .put("body", body)
-            .put("dark", dark)
+            .put("dark", dark && !print)
+            .put("print", print)
             .put("words", JSONArray(words))
-            .put("tick", if (library.writable && text != null) token else "")
+            .put("tick", if (tick) token else "")
             .put("labels", JSONObject().put("broken", getString(R.string.missing_file)).put("web", getString(R.string.show_web_image)))
-        web.evaluateJavascript("LilyPad.render($data)", null)
     }
 
     override fun onResume() {
@@ -181,12 +241,19 @@ class ReadActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(FROM, from)
+        outState.putInt(TO, to)
+    }
+
     override fun onPause() {
         library.unlisten(onChange)
         super.onPause()
     }
 
     override fun onDestroy() {
+        closePrinter()
         if (::web.isInitialized) {
             (web.parent as? LinearLayout)?.removeView(web)
             web.destroy()
@@ -286,6 +353,7 @@ class ReadActivity : AppCompatActivity() {
                 result.onSuccess { (type, data) ->
                     val key = Integer.toHexString(address.hashCode())
                     page.add(key, type, data)
+                    webImages[address] = key
                     web.evaluateJavascript("LilyPad.webImage(${JSONObject.quote(address)}, '$key')", null)
                 }.onFailure { toast(getString(R.string.web_image_failed)) }
             }
@@ -293,6 +361,100 @@ class ReadActivity : AppCompatActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    // ── sending ───────────────────────────────────────────────────────────
+
+    private fun askServings() {
+        val text = shown?.let { String(it.data) } ?: return toast(getString(R.string.not_downloaded))
+        askServings(if (from > 0) from else Servings.of(text), if (from > 0) to else null) { a, b -> adapt(a, b) }
+    }
+
+    private fun sendNote() {
+        if (shown == null) return toast(getString(R.string.not_downloaded))
+        val kinds = arrayOf(getString(R.string.send_pdf), getString(R.string.send_markdown))
+        MaterialAlertDialogBuilder(this).setTitle(R.string.send_note).setItems(kinds) { _, i -> if (i == 0) sendPdf() else sendMarkdown() }
+            .setNegativeButton(PondR.string.pond_cancel, null).show()
+    }
+
+    /** The file as it is, unless the recipe is shown with other quantities. */
+    private fun sendMarkdown() {
+        val data = if (isAdapted()) text()?.toByteArray() else shown?.data
+        runCatching { fileToSend(path, "md").apply { writeBytes(data ?: throw IOException("no text")) } }
+            .onSuccess { sendFile(it, "text/markdown") }
+            .onFailure { failed(it) }
+    }
+
+    private fun failed(error: Throwable) {
+        AppLog.error("send", error)
+        toast(getString(R.string.send_failed))
+    }
+
+    /** From a page of its own, on white and unfolded; what is on the screen stays as it is. */
+    private fun sendPdf() {
+        closePrinter()
+        val paper = WebView(this)
+        printer = paper
+        secure(paper.settings)
+        paper.settings.textZoom = 100
+        paper.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        // It has a size, which the diagrams need, but is out of the screen.
+        paper.translationX = OUT_OF_SIGHT
+        addContentView(paper, ViewGroup.LayoutParams(-1, -1))
+        val waiting = MaterialAlertDialogBuilder(this).setTitle(R.string.send_note).setMessage(PondR.string.pond_working)
+            .setNegativeButton(PondR.string.pond_cancel) { _, _ -> closePrinter() }.setOnCancelListener { closePrinter() }.create()
+        waiting.setCanceledOnTouchOutside(false)
+        waiting.show()
+        fun check() {
+            if (printer !== paper) return
+            paper.evaluateJavascript("LilyPad.isReady()") { ready ->
+                if (printer !== paper) return@evaluateJavascript
+                if (ready == "true") writePdf(paper) { waiting.dismiss() } else paper.postDelayed({ check() }, CHECK_MS)
+            }
+        }
+        val data = pageData(emptyList(), print = true)
+        paper.webViewClient = object : WebViewClient() {
+            private var started = false
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = page.respond(request.url)
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (url != ReaderPage.URL || started) return
+                started = true
+                paper.evaluateJavascript("LilyPad.render($data)", null)
+                for ((address, key) in webImages) paper.evaluateJavascript("LilyPad.webImage(${JSONObject.quote(address)}, '$key')", null)
+                check()
+            }
+        }
+        paper.loadUrl(ReaderPage.URL)
+    }
+
+    private fun writePdf(paper: WebView, ended: () -> Unit) {
+        val title = Paths.title(path)
+        val attributes = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+            .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+            .setMinMargins(PrintAttributes.Margins(MARGIN, MARGIN, MARGIN, MARGIN)).build()
+        val file = fileToSend(path, "pdf")
+        PdfFile.write(paper.createPrintDocumentAdapter(title), attributes, file) { error ->
+            if (isDestroyed) return@write
+            ended()
+            if (printer !== paper) return@write
+            if (error == null) {
+                closePrinter()
+                return@write sendFile(file, "application/pdf")
+            }
+            // Android's own print screen can still save it as a PDF; it reads the page, closed with this screen.
+            AppLog.error("pdf", error)
+            runCatching { getSystemService(PrintManager::class.java).print(title, paper.createPrintDocumentAdapter(title), attributes) }
+                .onFailure { failed(it) }
+        }
+    }
+
+    private fun closePrinter() {
+        val paper = printer ?: return
+        printer = null
+        (paper.parent as? ViewGroup)?.removeView(paper)
+        // Not from within one of its own calls.
+        Handler(Looper.getMainLooper()).post { paper.destroy() }
+    }
 
     // ── menu ──────────────────────────────────────────────────────────────
 
@@ -308,7 +470,9 @@ class ReadActivity : AppCompatActivity() {
         menu.add(Menu.NONE, RENAME, Menu.NONE, R.string.rename)
         menu.add(Menu.NONE, DELETE, Menu.NONE, R.string.delete)
         menu.add(Menu.NONE, VERSIONS, Menu.NONE, R.string.versions)
+        menu.add(Menu.NONE, SERVINGS, Menu.NONE, R.string.servings)
         menu.add(Menu.NONE, INGREDIENTS, Menu.NONE, R.string.send_ingredients)
+        menu.add(Menu.NONE, SEND, Menu.NONE, R.string.send_note)
         menu.add(Menu.NONE, FOLD, Menu.NONE, R.string.fold_all)
         menu.add(Menu.NONE, UNFOLD, Menu.NONE, R.string.unfold_all)
         menu.add(Menu.NONE, PIN, Menu.NONE, R.string.pin).setCheckable(true).isChecked = path in marks.pins
@@ -317,7 +481,9 @@ class ReadActivity : AppCompatActivity() {
 
     /** Also called each time the menu opens: the note may have become a recipe, or no longer be one. */
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(INGREDIENTS)?.isVisible = Ingredients.isRecipe(library.text(path).orEmpty())
+        val recipe = Ingredients.isRecipe(library.text(path).orEmpty())
+        menu.findItem(INGREDIENTS)?.isVisible = recipe
+        menu.findItem(SERVINGS)?.isVisible = recipe
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -334,7 +500,9 @@ class ReadActivity : AppCompatActivity() {
             EDIT -> if (mayWrite()) startActivity(EditActivity.intent(this, path))
             RENAME -> renameNote(path) { reopen(it) }
             DELETE -> deleteNote(path) { finish() }
-            INGREDIENTS -> sendIngredients(Ingredients.of(library.text(path).orEmpty()), Paths.name(path).substringBeforeLast('.'))
+            INGREDIENTS -> sendIngredients(Ingredients.of(text().orEmpty()), Paths.name(path).substringBeforeLast('.'))
+            SERVINGS -> askServings()
+            SEND -> sendNote()
             VERSIONS -> startActivity(ListActivity.intent(this, ListActivity.What.VERSIONS, path))
             PIN -> {
                 marks.pin(path, path !in marks.pins)
@@ -379,6 +547,14 @@ class ReadActivity : AppCompatActivity() {
         const val PATH = "path"
         const val WORDS = "words"
         private const val INGREDIENTS = 11
+        private const val SERVINGS = 12
+        private const val SEND = 13
+        private const val FROM = "from"
+        private const val TO = "to"
+        private const val OUT_OF_SIGHT = 100_000f
+        /** Thousandths of an inch: 15 mm. */
+        private const val MARGIN = 590
+        private const val CHECK_MS = 100L
         private const val FIND = 1
         private const val OUTLINE = 2
         private const val FOLD = 3
