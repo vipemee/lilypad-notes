@@ -13,7 +13,7 @@
 
 ### Good to know
 - New permission: the camera. It is asked for when you scan a QR code, and also when you take a photo for a note: Android asks this of every app that can use the camera. If you refuse, insert the photo from the gallery.
-- LilyPad Bridge is no longer attached to the releases of LilyPad Notes. If you use the one of beta13 to beta17, get the new one from its page; the pairing format is the same.
+- LilyPad Bridge is no longer attached to the releases of LilyPad Notes. The first download of the new one is not published yet: until it is on its page, keep the one of beta13 to beta17 if you use it. The pairing format is the same.
 - Tested with unit and Robolectric tests, never on a phone.
 
 ## 0.1.0-beta17 (2026-12-30, LilyPad Bridge)
