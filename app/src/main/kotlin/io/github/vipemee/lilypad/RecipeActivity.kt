@@ -3,6 +3,7 @@ package io.github.vipemee.lilypad
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -28,7 +29,7 @@ import io.github.vipemee.pond.ui.label
 import kotlin.concurrent.thread
 
 /**
- * A new recipe: its ingredients first, each with its quantity apart, then the recipe itself. The ingredients of
+ * A new recipe: for how many people it is, its ingredients, each with its quantity apart, then the recipe itself. The ingredients of
  * the other recipes are proposed, then the quantities they give. The note is made at the end only.
  */
 class RecipeActivity : AppCompatActivity() {
@@ -36,6 +37,7 @@ class RecipeActivity : AppCompatActivity() {
 
     private val rows = ArrayList<Row>()
     @Volatile private var known: List<Known> = emptyList()
+    private lateinit var people: EditText
     private lateinit var list: LinearLayout
     private lateinit var first: ScrollView
     private lateinit var second: LinearLayout
@@ -46,12 +48,27 @@ class RecipeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        people = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(InputFilter.LengthFilter(MAX_SERVINGS.toString().length))
+            hint = getString(R.string.servings_number)
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_NEXT
+            setText(savedInstanceState?.getString(PEOPLE).orEmpty())
+            setOnEditorActionListener { _, _, _ ->
+                rows.first().name.requestFocus()
+                true
+            }
+        }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         first = ScrollView(this).apply {
             addView(
                 LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(16), dp(12), dp(16), dp(12))
+                    addView(label(getString(R.string.recipe_ask_people)))
+                    addView(label(getString(R.string.recipe_ask_people_how), muted = true, size = 13f))
+                    addView(people, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
                     addView(label(getString(R.string.recipe_ask_ingredients)))
                     addView(label(getString(R.string.recipe_ask_ingredients_how), muted = true, size = 13f))
                     addView(list)
@@ -86,12 +103,13 @@ class RecipeActivity : AppCompatActivity() {
         ).setNavigationOnClickListener { leave() }
         onBackPressedDispatcher.addCallback(this) { goBack() }
         back.setOnClickListener { goBack() }
-        next.setOnClickListener { if (writing) save() else show(true) }
+        next.setOnClickListener { if (writing) save() else if (peopleGiven()) show(true) }
 
         val names = savedInstanceState?.getStringArrayList(NAMES).orEmpty()
         val quantities = savedInstanceState?.getStringArrayList(QUANTITIES).orEmpty()
         names.zip(quantities).forEach { (name, quantity) -> row(name, quantity) }
-        if (rows.isEmpty()) row().name.requestFocus()
+        if (rows.isEmpty()) row()
+        if (savedInstanceState == null) people.requestFocus()
         show(savedInstanceState?.getBoolean(WRITING) ?: false)
 
         val library = library
@@ -106,6 +124,7 @@ class RecipeActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putString(PEOPLE, people.text.toString())
         outState.putStringArrayList(NAMES, ArrayList(rows.map { it.name.text.toString() }))
         outState.putStringArrayList(QUANTITIES, ArrayList(rows.map { it.quantity.text.toString() }))
         outState.putString(STEPS, steps.text.toString())
@@ -124,8 +143,24 @@ class RecipeActivity : AppCompatActivity() {
 
     private fun ingredients() = rows.map { Ingredient(it.name.text.toString().trim(), it.quantity.text.toString().trim()) }
 
+    /** A number of people, or nothing: a recipe may not say it. */
+    private fun peopleGiven(): Boolean {
+        val said = people.text.toString()
+        if (said.isEmpty() || said.toIntOrNull() in 1..MAX_SERVINGS) return true
+        people.requestFocus()
+        say(R.string.recipe_people_invalid)
+        return false
+    }
+
+    /** "For 4 people", as the note says it. */
+    private fun peopleLine() = when (val n = people.text.toString().toIntOrNull()) {
+        null -> ""
+        1 -> getString(R.string.recipe_for_one)
+        else -> getString(R.string.recipe_for, n)
+    }
+
     private fun leave() {
-        if (steps.text.isBlank() && ingredients().all { it.name.isEmpty() && it.quantity.isEmpty() }) return finish()
+        if (people.text.isEmpty() && steps.text.isBlank() && ingredients().all { it.name.isEmpty() && it.quantity.isEmpty() }) return finish()
         confirm(getString(R.string.recipe_leave), getString(R.string.recipe_leave_yes)) { finish() }
     }
 
@@ -138,7 +173,7 @@ class RecipeActivity : AppCompatActivity() {
             return say(R.string.recipe_no_name)
         }
         val title = intent.getStringExtra(TITLE).orEmpty()
-        val text = Templates.recipe(title, getString(R.string.recipe_ingredients), getString(R.string.recipe_steps), items, steps.text.toString())
+        val text = Templates.recipe(title, getString(R.string.recipe_ingredients), getString(R.string.recipe_steps), items, steps.text.toString(), peopleLine())
         val path = library.create(intent.getStringExtra(FOLDER).orEmpty(), title, text) ?: return say(R.string.name_invalid)
         send()
         startActivity(ReadActivity.intent(this, path))
@@ -227,6 +262,7 @@ class RecipeActivity : AppCompatActivity() {
     companion object {
         private const val FOLDER = "folder"
         private const val TITLE = "title"
+        private const val PEOPLE = "people"
         private const val NAMES = "names"
         private const val QUANTITIES = "quantities"
         private const val STEPS = "steps"

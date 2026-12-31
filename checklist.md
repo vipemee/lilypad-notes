@@ -185,3 +185,7 @@ The program for the computer has its own tests, in [lilypad-bridge](https://gith
 - [ ] **lp91** The same with a recipe that does not say for how many it is: the app asks. "Envoyer les ingrédients" while it is adapted sends the adapted quantities.
 - [ ] **lp92** Menu of a note, "Envoyer la note", "PDF": the choice of the app comes, and the PDF received is on white paper, complete, with its pictures. Try a note of several pages and a dark phone. If Android's print screen comes instead, tell us. "Markdown" sends the `.md` file.
 - [ ] **lp93** Phone in dark mode, open a very short note: one background colour down to the bottom of the screen.
+
+## Try the next beta: a recipe says for how many it is
+
+- [ ] **lp95** New recipe: "Pour combien de personnes ?" comes first. Enter 4 and finish: the note says "Pour 4 personnes" and "Adapter les quantités" starts from 4. With another recipe leave it empty: nothing is written about it.

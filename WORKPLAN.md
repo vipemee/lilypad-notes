@@ -163,3 +163,8 @@ Released in 0.1.0-beta19.
 - [x] P1 Two background colours under a short note in dark mode: the dark colour was on the body of the page only, and was not the green of the app
 - [ ] Confirmed on phones (owner tests lp90 to lp93). The PDF was only checked in a desktop browser, not made by Android
 - [ ] Later: the same in the desktop app (lilypad-bridge)
+
+## 27. A new recipe asks for how many people it is (owner, 2026-12-31)
+On branch `recipe-people`, with the same in the program for the computer (its LB-27).
+- [x] P1 Asked first, before the ingredients; written "For 4 people" / "Pour 4 personnes" above the "Ingredients" heading, where `Servings` reads it and no list app takes it for an ingredient; may stay empty
+- [ ] Released, and confirmed on a phone (owner test lp95)

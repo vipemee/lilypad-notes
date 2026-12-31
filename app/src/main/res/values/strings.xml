@@ -249,6 +249,11 @@
     <string name="move_folder_out">“%1$s” leaves the shared folder “%2$s”: its files are deleted for the other members of the group.</string>
     <string name="move_folder_two">This folder is shared, or holds one that is: it cannot go into another shared folder.</string>
     <string name="move_folder_outside">This folder is shared with pictures kept next to it. It can be renamed, but moved it would lose them.</string>
+    <string name="recipe_ask_people">How many people is it for?</string>
+    <string name="recipe_ask_people_how">The quantities can then be adapted for more people, or fewer. Leave it empty if you do not know.</string>
+    <string name="recipe_people_invalid">Enter a number from 1 to 999, or nothing.</string>
+    <string name="recipe_for">For %1$d people</string>
+    <string name="recipe_for_one">For 1 person</string>
     <string name="recipe_ask_ingredients">Which ingredients?</string>
     <string name="recipe_ask_ingredients_how">Type the first letters: the ingredients of your other recipes are proposed, then their quantities.</string>
     <string name="recipe_ingredient">Ingredient</string>
@@ -271,8 +276,8 @@
     <string name="tour_notes_lost">Nothing is lost at once</string>
     <string name="tour_notes_lost_text">What you delete goes to the Trash, in the menu. The menu of a note has its previous versions.</string>
     <string name="tour_recipes_title">Recipes</string>
-    <string name="tour_recipes_ask">Ingredients, then the recipe</string>
-    <string name="tour_recipes_ask_text">+, then Recipe: the app asks for the ingredients one by one and proposes those of your other recipes, with their quantities. Then it asks for the recipe.</string>
+    <string name="tour_recipes_ask">People, ingredients, then the recipe</string>
+    <string name="tour_recipes_ask_text">+, then Recipe: the app asks for how many people it is, then for the ingredients one by one and proposes those of your other recipes, with their quantities. Then it asks for the recipe.</string>
     <string name="tour_recipes_servings">For more people, or fewer</string>
     <string name="tour_recipes_servings_text">“Adapt the quantities”, in the menu of a recipe: the ingredients are shown for the number of people you want. The note itself does not change.</string>
     <string name="tour_recipes_send">To a shopping list</string>

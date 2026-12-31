@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next beta
+
+### Improvements
+- A new recipe first asks how many people it is for, and the note says it ("For 4 people"). "Adapt the quantities" then knows the number. It may stay empty.
+
 ## 0.1.0-beta19 (2026-12-31, quantities for more people, sending a note)
 
 ### New features
