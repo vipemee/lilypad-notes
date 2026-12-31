@@ -147,7 +147,7 @@ File times are finer than the clock, so a new file could look newer than now and
 
 ## 24. LilyPad Bridge on its own: scanner in the app, where to find it (owner, 2026-12-30)
 For 0.1.0-beta18, branch `bridge-guide`. The program moves to [lilypad-bridge](https://github.com/vipemee/lilypad-bridge): it signs in to Murena by itself, syncs all the notes and no longer needs the Murena client.
-- [x] P1 "Computers" is a screen of its own, the first line of Settings: what LilyPad Bridge is, why, when it is not needed, where to get it, the steps, the paired computers. Not in the menu, which was made shorter in section 14
+- [ ] P1 Owner decision, 2026-12-31: as in HopMap, "Associated device" in the main menu (before Settings) and nowhere in Settings, with HopMap's screen: state, help, "Pair LilyPad Bridge…", "Get LilyPad Bridge", the code compared with "Matches" / "Doesn't match". Here several computers can be paired, each with "Unpair…". It replaces the "Computers" screen of the settings, first made on this branch
 - [x] P1 "Scan the QR code" with a scanner in the app (zxing-android-embedded 4.3.0, as HopMap); the link from a camera app still opens; same six digits, same format
 - [x] P1 Camera asked for at that tap only. "Take a photo" asks for it too: Android refuses to open the camera app for an app that declares the camera and was not given it
 - [x] P1 Pairing without any encrypted folder; the computer gets its message at once, not after the sync, and again when a folder is encrypted
