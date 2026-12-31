@@ -234,6 +234,13 @@ class TestApp : App() {
     val secrets = ConcurrentHashMap<String, String>()
     @Volatile var brokenSecrets = false
 
+    /** FileProvider remembers the folders of the first app it meets; here each test has an app, and folders, of its own. */
+    override fun onCreate() {
+        super.onCreate()
+        val known = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+        (known.get(null) as MutableMap<*, *>).clear()
+    }
+
     override fun makeHost(): Host {
         val fake = cloud
         return object : Host(this, MemoryStorage()) {
