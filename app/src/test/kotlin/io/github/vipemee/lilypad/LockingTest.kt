@@ -278,7 +278,7 @@ class LockingTest {
         val pc = JSONObject(File("../core/src/test/resources/bridge/vectors.json").readText()).getJSONObject("computer")
         fun open(link: String) = Robolectric.buildActivity(AssociatedDeviceActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).setup().get()
         open("lilypad://computer?v=1&id=zz")
-        assertTrue("Not a LilyPad Bridge pairing code" in ShadowToast.getTextOfLatestToast())
+        assertTrue("Not a LilyPad Notes Desktop pairing code" in ShadowToast.getTextOfLatestToast())
 
         open(pc.getString("link"))
         val code = pc.getString("code").chunked(3).joinToString(" ")
