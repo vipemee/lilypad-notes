@@ -55,19 +55,18 @@
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".TourActivity" android:exported="false" />
 
-        <activity android:name=".ComputersActivity" android:exported="false" />
-
         <!-- The scanner; the library would hold it sideways. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="portrait"
             tools:replace="android:screenOrientation" />
 
-        <!-- The QR code of LilyPad Bridge. It gives nothing before the user has compared the codes. -->
+        <!-- Also opened by the QR code of LilyPad Bridge. It gives nothing before the user has compared the codes. -->
         <activity
-            android:name=".PairActivity"
+            android:name=".AssociatedDeviceActivity"
             android:exported="true"
-            android:noHistory="true">
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -33,7 +33,7 @@ Readable copies from before the locking stay in `LilyPad/trash`, in Murena's del
 
 ## Pairing a computer
 1. The computer makes a P-256 key pair and a 16-byte secret, kept by the system's key store, and shows `lilypad://computer?v=1&id=<hex 16 bytes>&k=<b64u public key, 65 bytes>&s=<b64u secret>&n=<name>` as a QR code.
-2. The phone shows six digits, also shown by the computer: `HMAC(secret, "lilypad code" || id || k)`, first 4 bytes, modulo 1 000 000. It goes on only when the user says they are the same.
+2. The phone shows six digits, also shown by the computer: `HMAC(secret, "lilypad code" || id || k)`, first 4 bytes, modulo 1 000 000. It goes on only when the user says they are the same ("Matches"). The code is read under "Associated device", in the menu of LilyPad Notes, or by a camera app that opens the link.
 3. Once paired, at once, then at each change, the phone writes `LilyPad/bridges/<id>.json` = `{ "v": 1, "epk", "ct" }`: a new P-256 key, `key = HMAC(HMAC(secret, ECDH), "lilypad bridge keys" || epk || k || 0x01)`, and `ct` = nonce and AES-256-GCM of the text, aad `"lilypad bridge " || id`. The text is `{ "notes": <notes folder>, "folders": { <name>: { "id", "key" } } }`, or `{ "unpaired": true }`. `folders` is empty when no folder is encrypted yet.
 
 The server never sees the secret: it can neither read nor forge the message. The computer gets the keys of the folders, not the master key. Unpairing asks the computer to forget them; it cannot force it.

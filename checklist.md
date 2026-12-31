@@ -169,12 +169,12 @@ The app itself is the same as in beta16.
 
 - **lp84** (replaced: it was about the first bridge; see the tests of [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md))
 
-## Try the eighteenth beta (0.1.0-beta18): scanning the QR code of a computer
+## Try the eighteenth beta (0.1.0-beta18): associated device
 
 The program for the computer has its own tests, in [lilypad-bridge](https://github.com/vipemee/lilypad-bridge/blob/main/checklist.md).
 
-- [ ] **lp85** Settings, "Computers", in French: is it clear what LilyPad Bridge is, why, and where to get it? "Send the address" and "Open the guide" work. Is it easy enough to find there, or should it also be in the menu?
-- [ ] **lp86** "Scan the QR code" with LilyPad Bridge showing its code: Android asks for the camera, the scanner stands upright and reads the code, both screens show the same six digits. Accept: the computer goes on within seconds.
+- [ ] **lp85** Menu, "Appareil associé": the same order and wording as in HopMap. Is it clear what LilyPad Bridge is for and where to get it? "Ouvrir dans le navigateur", "Copier l’adresse" and "Envoyer les deux adresses" work.
+- [ ] **lp86** "Associer LilyPad Bridge…" with LilyPad Bridge showing its code: Android asks for the camera, the scanner stands upright and reads the code, both screens show the same six digits. "Identique": the computer goes on within seconds and is listed. "Dissocier…" takes it away.
 - [ ] **lp87** The same with the phone's camera app: it opens LilyPad Notes on the six digits.
 - [ ] **lp88** Pair while no folder is encrypted, then encrypt one: the computer reads it after the phone's sync.
 - [ ] **lp89** In a note, insert a picture, "Take a photo" (before allowing the camera, or after taking it away in Android's settings): Android asks. Refuse: a message says what to do. Allow: the camera opens and the photo is in the note.

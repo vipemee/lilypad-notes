@@ -58,9 +58,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         page.clear()
-        // First: LilyPad Bridge tells its user to look for it here.
-        page.add(card(getString(R.string.computers), getString(R.string.computers_card), onClick = { startActivity(Intent(this, ComputersActivity::class.java)) }))
-
         page.heading(getString(R.string.notes_folder))
         page.add(
             card(Prefs.folder(this), getString(R.string.notes_folder_explain), onClick = {

@@ -10,7 +10,7 @@ Your Markdown notes from a Murena / Nextcloud notes folder, on Android. No Googl
 - **Why**: to write with a keyboard, in Obsidian or any other editor. It is also the only way to read your encrypted folders on a computer.
 - **When you do not need it**: you only use your phone, or the Murena desktop client already copies your notes and none of your folders is encrypted.
 - **Where**: download it on the computer from its [release page](https://github.com/vipemee/lilypad-bridge/releases); there is nothing to install. How to use it: [its guide](https://github.com/vipemee/lilypad-bridge#readme).
-- **Encrypted folders**: it shows a QR code. On the phone, open Settings, Computers, "Scan the QR code".
+- **Encrypted folders**: it shows a QR code. On the phone: menu, "Associated device", "Pair LilyPad Bridge…".
 
 ## Features
 - A copy of the notes folder on the phone, readable without a network.

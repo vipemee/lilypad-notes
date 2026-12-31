@@ -1,10 +1,10 @@
 # LilyPad Notes - what's new
 
-## 0.1.0-beta18 (2026-12-30, scanning the QR code of a computer, the new LilyPad Bridge)
+## 0.1.0-beta18 (2026-12-31, associated device, the new LilyPad Bridge)
 
 ### New features
-- Settings, "Computers", "Scan the QR code": the code LilyPad Bridge shows is scanned in the app. The camera app still works too.
-- "Computers" is the first line of the settings. It says what LilyPad Bridge is, why it is useful, when you do not need it and where to get it, with the address to send to your computer.
+- "Associated device" in the menu, as in HopMap: what LilyPad Bridge is for, when you do not need it, and where to get it, with the addresses to send to your computer.
+- "Pair LilyPad Bridge…" there scans the QR code in the app; you then compare the code on both screens. Scanning it with the camera app still works. Each paired computer is listed and can be unpaired.
 
 ### Improvements
 - LilyPad Bridge is now a program of its own, with its own page: https://github.com/vipemee/lilypad-bridge. It signs in to Murena by itself, keeps all your notes in step, not only the encrypted folders, and no longer needs the Murena client.

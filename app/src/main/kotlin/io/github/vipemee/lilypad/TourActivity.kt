@@ -148,8 +148,8 @@ class TourActivity : AppCompatActivity() {
         heading(R.string.tour_locked_title)
         text(R.string.tour_locked_text)
         info(R.string.recovery_key, R.string.tour_locked_key)
-        info(R.string.computers, R.string.tour_locked_computer)
-        add(button(getString(R.string.tour_computer_more), outlined = true) { startActivity(Intent(this, ComputersActivity::class.java)) })
+        info(R.string.device_title, R.string.tour_locked_computer)
+        add(button(getString(R.string.device_title), outlined = true) { startActivity(Intent(this, AssociatedDeviceActivity::class.java)) })
     }
 
     private fun privacy() {

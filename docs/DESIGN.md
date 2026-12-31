@@ -27,7 +27,8 @@ modified, title, creation, recently opened, remembered per folder. Not in v1: ta
    undo/redo, autosave.
 4. **Search**: results with highlighted extracts; a tap opens at the first match, arrows go to the next.
 5. **Groups** (pond-kit), with a "Shared folder" row per group. **Settings**, **Trash**, **Conflicts**.
-6. **Computers**, the first line of Settings: LilyPad Bridge, the scanner of its QR code, the paired computers.
+6. **Associated device**, in the menu before Settings, as in HopMap: LilyPad Bridge, the scanner of its QR code, the paired
+   computers.
 
 ## 4. Markdown rendering — one point to approve
 
@@ -203,10 +204,11 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
 
 On the phone, for LilyPad Bridge (beta18):
 
-- "Computers" is the first line of Settings, which is the path LilyPad Bridge shows: Settings, Computers, "Scan the
-  QR code". Not in the menu, kept short; the guided tour and the first encrypted folder lead there.
-- What is scanned in the app and the link opened by a camera app take the same way (`PairActivity`): same reading,
-  same six digits, nothing given before the user has compared them.
+- "Associated device" is in the main menu, in HopMap's place and with HopMap's screen, wording and dialogs (owner,
+  2026-12-31); not in Settings. LilyPad Bridge shows this path: menu, "Associated device", "Pair LilyPad Bridge…".
+  Unlike HopMap, several computers can be paired; each is listed with "Unpair…".
+- What is scanned in the app and the link opened by a camera app are handled by the same code
+  (`AssociatedDeviceActivity.pair`): same six digits, nothing given before the user has said that they match.
 - The message to the computer is written at once, beside a sync that may last, also when no folder is encrypted.
   Without a network it goes with the next sync; it is written again at each change of the keys.
 - The app declares the camera, so Android refuses to open the camera app until it is allowed: "Take a photo" asks

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import io.github.vipemee.lilypad.core.LockBook
@@ -24,6 +23,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.io.IOException
 
@@ -276,18 +276,18 @@ class LockingTest {
         signInAndSync()
         lockProjects()
         val pc = JSONObject(File("../core/src/test/resources/bridge/vectors.json").readText()).getJSONObject("computer")
-        fun open(link: String) = Robolectric.buildActivity(PairActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).setup().get()
-        assertTrue(texts(open("lilypad://computer?v=1&id=zz").window.decorView).any { "could not be read" in it })
+        fun open(link: String) = Robolectric.buildActivity(AssociatedDeviceActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).setup().get()
+        open("lilypad://computer?v=1&id=zz")
+        assertTrue("Not a LilyPad Bridge pairing code" in ShadowToast.getTextOfLatestToast())
 
-        val screen = open(pc.getString("link"))
-        val shown = texts(screen.window.decorView)
-        assertTrue(shown.toString(), pc.getString("code").chunked(3).joinToString(" ") in shown && shown.any { "Office PC" in it })
+        open(pc.getString("link"))
+        val code = pc.getString("code").chunked(3).joinToString(" ")
+        assertTrue(said().toString(), said().any { code in it && "Office PC" in it })
         sync()
         assertTrue(testApp.locks!!.computers.isEmpty())
         val file = "ann:LilyPad/bridges/${pc.getString("id")}.json"
         assertNull(server.files[file])
-        every(screen.window.decorView).filterIsInstance<Button>().first { it.text.toString() == "The code is the same" }.performClick()
-        settle()
+        yes()
         sync()
         val first = server.text(file)!!
         assertFalse("Projects" in first)
@@ -297,7 +297,7 @@ class LockingTest {
         sync()
         assertFalse("and again when something changes", first == server.text(file))
 
-        val computers = Robolectric.buildActivity(ComputersActivity::class.java).setup().get()
+        val computers = Robolectric.buildActivity(AssociatedDeviceActivity::class.java).setup().get()
         assertTrue("Office PC" in texts(computers.window.decorView))
         testApp.locks!!.unpair(pc.getString("id"))
         sync()
