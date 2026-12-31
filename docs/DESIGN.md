@@ -192,6 +192,11 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
 - An ingredient is written `- name : quantity`; the last " : " separates them, and a " : " typed in a name
   becomes " - ". Lines written by hand ("200 g de farine") are read too.
 - To a list app, an ingredient is sent as `- name × quantity`, the form FrogTick writes and reads itself.
+- For another number of people (owner, 2026-12-31), a recipe is only shown: `Servings.adapt` changes the text given to
+  the page, never the file, and boxes cannot be ticked then. Plain proportion on the lines `Ingredients` reads; a size
+  ("2 tins of 400 g"), a percentage, a temperature or a flour type stays. A number it is not sure of stays as well.
+- A PDF is printed by a second page, out of sight, on white and unfolded (`ReadActivity.sendPdf`, `PdfFile`); when
+  Android refuses to write it directly, its print screen opens.
 
 ## 14. Encrypted folders and the bridge as built (beta13 and beta18; details of section 6c)
 

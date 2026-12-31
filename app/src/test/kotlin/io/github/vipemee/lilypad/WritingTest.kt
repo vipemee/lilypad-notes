@@ -169,6 +169,61 @@ class WritingTest {
         assertTrue("the heading was just typed", offered(editor))
     }
 
+    /** Shown for 6 instead of 4: on the screen and in what is sent, never in the note. */
+    @Test fun aRecipeForMorePeopleIsOnlyShown() {
+        signInAndSync()
+        val text = "# Cake\n\n## Ingredients\n\nFor 4 people\n\n- [ ] 200 g flour\n- 3 eggs\n\n## Recipe\n\nMix 200 g.\n"
+        library.create("", "Cake", text)
+        settle()
+        val screen = Robolectric.buildActivity(ReadActivity::class.java, ReadActivity.intent(testApp, "Cake.md")).setup().get()
+        idle()
+        val bar = all<Toolbar>(screen.window.decorView).single()
+        fun choose(title: String) {
+            val item = (0 until bar.menu.size()).map { bar.menu.getItem(it) }.single { it.title.toString() == title }
+            screen.onOptionsItemSelected(item)
+            idle()
+        }
+        /** The Markdown file handed to the other app. */
+        fun sent(): String {
+            choose("Send the note")
+            val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+            assertEquals(listOf("PDF, as it is shown", "Markdown (.md), the text without its pictures"), (0 until list.count).map { list.adapter.getItem(it) })
+            list.performItemClick(list.getChildAt(1), 1, 1)
+            idle()
+            // FileProvider only knows "/" between folders, so it finds no file on Windows.
+            if (java.io.File.separatorChar == '/') {
+                @Suppress("DEPRECATION")
+                val send = shadowOf(screen).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+                @Suppress("DEPRECATION")
+                val uri = send.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)!!
+                assertEquals(listOf("text/markdown", "Cake.md", "Cake"), listOf(send.type, uri.lastPathSegment, send.getStringExtra(Intent.EXTRA_SUBJECT)))
+            }
+            return java.io.File(screen.cacheDir, "open/sent/Cake.md").readText()
+        }
+        // Only a real web view says that the page is there, which then shows the note.
+        screen.shown = library.open("Cake.md")
+        assertEquals("the file as it is", text, sent())
+
+        choose("Adapt the quantities")
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val fields = all<EditText>(dialog.window!!.decorView)
+        assertEquals("read in the recipe", "4", fields[0].text.toString())
+        fields[1].setText("6")
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertTrue(all<android.widget.TextView>(screen.window.decorView).any { it.isShown && it.text.toString() == "Ingredients for 6 instead of 4. Nothing is saved." })
+        val adapted = text.replace("For 4", "For 6").replace("] 200 g", "] 300 g").replace("3 eggs", "4 \u00BD eggs")
+        assertEquals(adapted, screen.text())
+        assertEquals("what is shown is sent", adapted, sent())
+        all<Button>(screen.window.decorView).single { it.contentDescription == "One person more" }.performClick()
+        assertTrue("350 g flour" in screen.text()!!)
+        assertEquals("the note is untouched", text, library.text("Cake.md"))
+        all<Button>(screen.window.decorView).single { it.contentDescription == "Back to the recipe as written" }.performClick()
+        assertEquals(text, screen.text())
+        sync()
+        assertEquals(text, remote("Cake.md"))
+    }
+
     private inline fun <reified T : View> all(view: View): List<T> = everyView(view).filterIsInstance<T>()
 
     private fun everyView(view: View): List<View> =

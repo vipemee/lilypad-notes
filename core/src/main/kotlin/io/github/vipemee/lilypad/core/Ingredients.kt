@@ -8,11 +8,11 @@ class Known(val name: String, val quantities: List<String>)
 
 /** The ingredients of the recipes: read from the notes, proposed for a new one, sent to a list app. */
 object Ingredients {
-    private val HEADING = Regex("^ {0,3}(#{1,6})\\s+(.*?)\\s*#*\\s*$")
+    internal val HEADING = Regex("^ {0,3}(#{1,6})\\s+(.*?)\\s*#*\\s*$")
     /** "Ingredients", "Ingrédients (4 personnes)", also in bold or after a sign. */
-    private val TITLE = Regex("(?i)^[^\\p{L}]*ingr[eé]dients?(?!\\p{L}).*")
-    private val FENCE = Regex("^\\s*(```|~~~)")
-    private val MARKER = Regex("^\\s*(?:>\\s*)*(?:(?:[-*+•]|\\d+[.)])(?:\\s+|$))?(?:\\[[ xX]?]\\s*|[☐☑☒]\\s*)?")
+    internal val TITLE = Regex("(?i)^[^\\p{L}]*ingr[eé]dients?(?!\\p{L}).*")
+    internal val FENCE = Regex("^\\s*(```|~~~)")
+    internal val MARKER = Regex("^\\s*(?:>\\s*)*(?:(?:[-*+•]|\\d+[.)])(?:\\s+|$))?(?:\\[[ xX]?]\\s*|[☐☑☒]\\s*)?")
     private val LISTED = Regex("^\\s*(?:>\\s*)*(?:[-*+•]|\\d+[.)])\\s+.*|^\\s*[☐☑☒].*")
     private val RULE = Regex("^\\s*\\|?[\\s:|-]*-[\\s:|-]*$")
 
@@ -26,17 +26,19 @@ object Ingredients {
     }
 
     /** What is under the "Ingredients" headings of the note, sub-headings included; empty without one. */
-    fun of(text: String): List<String> {
-        val rows = body(text)
-        val found = ArrayList<String>()
+    fun of(text: String): List<String> = located(body(text)).map { it.value }
+
+    /** The same with the row of each, among [rows]. */
+    internal fun located(rows: List<String>): List<IndexedValue<String>> {
+        val found = ArrayList<IndexedValue<String>>()
         var level = 0
-        val section = ArrayList<String>()
+        val section = ArrayList<IndexedValue<String>>()
         fun close() {
             found.addAll(lines(section))
             section.clear()
         }
         var fenced = false
-        for (row in rows) {
+        for ((i, row) in rows.withIndex()) {
             if (FENCE.containsMatchIn(row)) fenced = !fenced
             val heading = if (fenced) null else HEADING.matchEntire(row)
             if (heading != null) {
@@ -45,7 +47,7 @@ object Ingredients {
                 close()
                 level = if (TITLE.matches(heading.groupValues[2])) depth else 0
             } else if (level > 0 && !fenced) {
-                section.add(row)
+                section.add(IndexedValue(i, row))
             }
         }
         close()
@@ -53,9 +55,10 @@ object Ingredients {
     }
 
     /** The lines of a selected piece of text. */
-    fun selected(text: String): List<String> = lines(Lines.split(text).map { it.trimEnd('\r', '\n') }.filterNot { HEADING.matches(it) })
+    fun selected(text: String): List<String> = lines(Lines.split(text).map { it.trimEnd('\r', '\n') }.filterNot { HEADING.matches(it) }.withIndex().toList()).map { it.value }
 
-    private fun body(text: String): List<String> {
+    /** The rows of the note without its front matter. */
+    internal fun body(text: String): List<String> {
         val rows = text.removePrefix("\uFEFF").lines()
         if (rows.firstOrNull()?.trim() != "---") return rows
         val end = rows.drop(1).indexOfFirst { it.trim() == "---" }
@@ -63,10 +66,11 @@ object Ingredients {
     }
 
     /** With lists, the other lines are prose; without any, each line is an ingredient. Table rows count. */
-    private fun lines(rows: List<String>): List<String> {
+    private fun lines(section: List<IndexedValue<String>>): List<IndexedValue<String>> {
+        val rows = section.map { it.value }
         // An item left empty, as in a new recipe, does not turn the lines around it into prose.
         val listed = rows.any { it.trim().startsWith("|") || LISTED.matches(it) && said(plain(it.replaceFirst(MARKER, ""))) }
-        val out = ArrayList<String>()
+        val out = ArrayList<IndexedValue<String>>()
         for ((i, row) in rows.withIndex()) {
             val trimmed = row.trim()
             val value = when {
@@ -79,7 +83,7 @@ object Ingredients {
                 else -> continue
             }
             // "For the dough:" announces, it is not bought.
-            if (said(value) && !value.endsWith(':')) out.add(value)
+            if (said(value) && !value.endsWith(':')) out.add(IndexedValue(section[i].index, value))
         }
         return out
     }
@@ -87,7 +91,7 @@ object Ingredients {
     /** A bullet, a box or a line of dashes alone says nothing. */
     private fun said(value: String) = value.any { it.isLetterOrDigit() }
 
-    private fun plain(text: String) = text
+    internal fun plain(text: String) = text
         .replace(Regex("\\\\([*_~+.=-])"), "$1")
         .replace(Regex("!\\[\\[[^\\]]*]]|!\\[[^\\]]*]\\([^)]*\\)|<[^>]*>"), "")
         .replace(Regex("\\[\\[(?:[^\\]|]*\\|)?([^\\]]*)]]"), "$1")
@@ -100,7 +104,7 @@ object Ingredients {
 
     private const val NUMBER = "(?:\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+)?(?:\\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔])"
     private const val SPOON = "c(?:uill?(?:[eè]res?|\\.)?)?\\.?[\\s-]*[àa][\\s-]*(?:soupe|caf[eé]|th[eé]|s\\.?|c\\.?)"
-    private const val UNIT = "(?:kg|gr?|mg|cl|ml|dl|l|litres?|liters?|grammes?|grams?|$SPOON|càs|càc|cas|cac|cs|cc|" +
+    internal const val UNIT = "(?:kg|gr?|mg|cl|ml|dl|l|litres?|liters?|grammes?|grams?|$SPOON|càs|càc|cas|cac|cs|cc|" +
         "tbsp|tsp|tablespoons?|teaspoons?|cups?|tasses?|verres?|pincées?|pinch(?:es)?|gousses?|cloves?|tranches?|slices?|" +
         "sachets?|bo[iî]tes?|cans?|tins?|pots?|briques?|bottes?|bunch(?:es)?|brins?|sprigs?|feuilles?|leaves|poignées?|handfuls?|" +
         "oz|lbs?|paquets?|packets?|rouleaux?|noix|noisettes?|doses?|bouchons?|traits?|filets?|gouttes?|drops?|cm)(?![\\p{L}])\\.?"

@@ -178,3 +178,10 @@ The program for the computer has its own tests, in [lilypad-bridge](https://gith
 - [ ] **lp87** The same with the phone's camera app: it opens LilyPad Notes on the six digits.
 - [ ] **lp88** Pair while no folder is encrypted, then encrypt one: the computer reads it after the phone's sync.
 - [ ] **lp89** In a note, insert a picture, "Take a photo" (before allowing the camera, or after taking it away in Android's settings): Android asks. Refuse: a message says what to do. Allow: the camera opens and the photo is in the note.
+
+## Try the nineteenth beta (0.1.0-beta19): quantities for more people, sending a note
+
+- [ ] **lp90** Open a recipe that says "Pour 4 personnes", menu, "Adapter les quantités": 4 is already there; ask for 6. The ingredients change, a line at the top says so, "+" and "−" go on, "✕" goes back. Close and open the note: it is as before. Are the quantities right in your own recipes?
+- [ ] **lp91** The same with a recipe that does not say for how many it is: the app asks. "Envoyer les ingrédients" while it is adapted sends the adapted quantities.
+- [ ] **lp92** Menu of a note, "Envoyer la note", "PDF": the choice of the app comes, and the PDF received is on white paper, complete, with its pictures. Try a note of several pages and a dark phone. If Android's print screen comes instead, tell us. "Markdown" sends the `.md` file.
+- [ ] **lp93** Phone in dark mode, open a very short note: one background colour down to the bottom of the screen.

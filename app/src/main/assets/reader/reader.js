@@ -11,6 +11,8 @@ var LilyPad = (function () {
   var labels = { broken: 'Missing file', web: 'Show web image' };
   /* What the app gave to say a box was ticked; empty when the note cannot be changed. */
   var ticking = '';
+  /* Drawn for a PDF: links go where they say, not through the app. */
+  var printing = false;
 
   function escape(text) {
     return md.utils.escapeHtml(text);
@@ -139,6 +141,7 @@ var LilyPad = (function () {
   md.renderer.rules.wiki = function (tokens, i) {
     var m = tokens[i].meta;
     if (m.embed && isPicture(m.target)) return picture('/file?w=' + encodeURIComponent(m.target), m.target);
+    if (printing) return '<span>' + escape(m.shown) + '</span>';
     return '<a href="/link?w=' + encodeURIComponent(m.target) + '">' + escape(m.shown) + '</a>';
   };
 
@@ -150,7 +153,8 @@ var LilyPad = (function () {
     var alt = self.renderInlineAsText(token.children || [], options, env);
     if (/^data:/i.test(src)) return picture(src, alt);
     if (/^(https?:)?\/\//i.test(src)) {
-      return '<a class="web" href="/webimage?u=' + encodeURIComponent(src) + '">' + escape(labels.web) + ' \u2013 ' + escape(alt || src) + '</a>';
+      var address = printing ? src.replace(/^\/\//, 'https://') : '/webimage?u=' + encodeURIComponent(src);
+      return '<a class="web" data-src="' + escape(src) + '" href="' + escape(address) + '">' + (printing ? '' : escape(labels.web) + ' \u2013 ') + escape(alt || src) + '</a>';
     }
     if (SCHEME.test(src)) return '<span class="broken">' + escape(labels.broken + ': ' + src) + '</span>';
     return picture('/file?p=' + encodeURIComponent(src), alt);
@@ -158,7 +162,10 @@ var LilyPad = (function () {
 
   md.renderer.rules.link_open = function (tokens, i, options, env, self) {
     var href = tokens[i].attrGet('href') || '';
-    if (href.charAt(0) !== '#') tokens[i].attrSet('href', '/link?h=' + encodeURIComponent(href));
+    if (printing) {
+      // The other notes and files are not in the PDF.
+      if (!/^(https?|mailto):/i.test(href)) tokens[i].attrs = null;
+    } else if (href.charAt(0) !== '#') tokens[i].attrSet('href', '/link?h=' + encodeURIComponent(href));
     return self.renderToken(tokens, i, options);
   };
 
@@ -371,7 +378,8 @@ var LilyPad = (function () {
     render: function (data) {
       labels = data.labels || labels;
       ticking = data.tick || '';
-      document.body.classList.toggle('dark', !!data.dark);
+      printing = !!data.print;
+      document.documentElement.classList.toggle('dark', !!data.dark);
       document.getElementById('code-style').setAttribute('href', data.dark ? 'vendor/github-dark.min.css' : 'vendor/github.min.css');
       marks = [];
       current = -1;
@@ -381,9 +389,15 @@ var LilyPad = (function () {
       });
       // Diagrams are drawn while everything is shown: a hidden one has no size.
       return diagrams(data.dark).then(function () {
-        fold();
+        if (!printing) fold();
         if (data.words && data.words.length) { find(data.words, true); step(1); }
         document.body.setAttribute('data-ready', 'true');
+      });
+    },
+    /* Everything is drawn, pictures included (a missing one has been replaced by its name). */
+    isReady: function () {
+      return document.body.hasAttribute('data-ready') && Array.prototype.every.call(note.querySelectorAll('img'), function (img) {
+        return img.complete;
       });
     },
     outline: function () {
@@ -403,7 +417,7 @@ var LilyPad = (function () {
     /* The app fetched a web image the user asked for. */
     webImage: function (url, key) {
       Array.prototype.forEach.call(note.querySelectorAll('a.web'), function (a) {
-        if (a.getAttribute('href') !== '/webimage?u=' + encodeURIComponent(url)) return;
+        if (a.getAttribute('data-src') !== url) return;
         var img = document.createElement('img');
         img.src = '/web/' + key;
         a.replaceWith(img);
