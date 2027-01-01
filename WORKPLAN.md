@@ -173,3 +173,8 @@ For 0.1.0-beta20, with 0.3.0-beta2 of the program. Entries above keep the name o
 For 0.1.0-beta20, with the same in 0.3.0-beta2 of the program for the computer (its LB-27).
 - [x] P1 Asked first, before the ingredients; written "For 4 people" / "Pour 4 personnes" above the "Ingredients" heading, where `Servings` reads it and no list app takes it for an ingredient; may stay empty
 - [ ] Released, and confirmed on a phone (owner test lp95)
+
+## 28. A new recipe looks like the reformatted ones (owner, 2027-01-01)
+For the next beta, with the same in LilyPad Notes Desktop (its LB-29).
+- [x] P1 Signs in the title, the headings and the line of the people, which goes under "Ingredients"; steps numbered
+- [ ] Released, and confirmed on a phone (owner test lp96)

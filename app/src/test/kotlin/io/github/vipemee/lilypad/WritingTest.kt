@@ -121,7 +121,7 @@ class WritingTest {
         pressAgain("Save")
         settle()
         assertTrue(turned.isFinishing)
-        val text = "# Pancakes\n\nFor 4 people\n\n## Ingredients\n\n- Flour : 250 g\n- Salt\n- Milk: whole : 2 pinches\n\n## Recipe\n\nMix.\n\nCook.\n"
+        val text = "# 🍽️ Pancakes\n\n## 🛒 Ingredients\n\n👥 **For 4 people**\n\n- Flour : 250 g\n- Salt\n- Milk: whole : 2 pinches\n\n## 🍳 Recipe\n\n1. Mix.\n2. Cook.\n"
         assertEquals(text, library.text("Pancakes.md"))
         sync()
         assertEquals(text, remote("Pancakes.md"))

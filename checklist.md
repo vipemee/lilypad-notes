@@ -190,3 +190,7 @@ The program for the computer has its own tests, in [lilypad-notes-desktop](https
 
 - [ ] **lp94** Menu, "Appareil associé": it says "LilyPad Notes Desktop", the title and buttons are not cut off, your computer is still listed, and both addresses open the right page.
 - [ ] **lp95** New recipe: "Pour combien de personnes ?" comes first. Enter 4 and finish: the note says "Pour 4 personnes" and "Adapter les quantités" starts from 4. With another recipe leave it empty: nothing is written about it.
+
+## Try the next beta: the look of a new recipe
+
+- [ ] **lp96** New recipe for 4, two ingredients, three steps on three lines: the note has 🍽️ in its title, "🛒 Ingrédients", "👥 **Pour 4 personnes**" and "🍳 Recette", and the steps are numbered. "Envoyer les ingrédients" sends the two ingredients only, and "Adapter les quantités" starts from 4.

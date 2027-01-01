@@ -260,7 +260,7 @@
     <string name="recipe_add">Ajouter un ingrédient</string>
     <string name="recipe_remove">Retirer cet ingrédient</string>
     <string name="recipe_ask_steps">Et la recette ?</string>
-    <string name="recipe_steps_hint">Préparation, cuisson, conseils…</string>
+    <string name="recipe_steps_hint">Une étape par ligne : elles seront numérotées.</string>
     <string name="recipe_save">Enregistrer</string>
     <string name="recipe_leave">Quitter sans enregistrer cette recette ?</string>
     <string name="recipe_leave_yes">Quitter</string>

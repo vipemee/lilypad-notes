@@ -1,5 +1,10 @@
 # LilyPad Notes - what's new
 
+## Next version
+
+### Improvements
+- A new recipe has the look of the reformatted ones: 🍽️ in the title, 🛒 Ingredients, 👥 **For 4 people**, 🍳 Recipe, and its steps numbered, one per line. A text with its own list or headings is left as typed. Recipes already written do not change.
+
 ## 0.1.0-beta20 (2026-12-31, LilyPad Notes Desktop)
 
 ### Improvements
