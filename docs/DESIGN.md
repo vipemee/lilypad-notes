@@ -192,8 +192,10 @@ The default notes folder was `Notes-test` up to beta7 and is now `Notes` (sectio
 - An ingredient is written `- name : quantity`; the last " : " separates them, and a " : " typed in a name
   becomes " - ". Lines written by hand ("200 g de farine") are read too.
 - To a list app, an ingredient is sent as `- name × quantity`, the form FrogTick writes and reads itself.
-- A new recipe asks first for how many people it is (owner, 2026-12-31). It is written "For 4 people" above the
-  "Ingredients" heading, not under it: without a list, each line there is an ingredient. It may stay empty.
+- A new recipe asks first for how many people it is (owner, 2026-12-31). It is written "👥 **For 4 people**" under
+  the "Ingredients" heading, where the owner's own recipes have it; `Ingredients` skips that line. It may stay empty.
+- A new recipe looks like the owner's own (owner, 2027-01-01): a sign in the title, the two headings and the line of
+  the people, never in an ingredient, and the steps numbered, one a line. A text with its own Markdown is left alone.
 - For another number of people (owner, 2026-12-31), a recipe is only shown: `Servings.adapt` changes the text given to
   the page, never the file, and boxes cannot be ticked then. Plain proportion on the lines `Ingredients` reads; a size
   ("2 tins of 400 g"), a percentage, a temperature or a flour type stays. A number it is not sure of stays as well.

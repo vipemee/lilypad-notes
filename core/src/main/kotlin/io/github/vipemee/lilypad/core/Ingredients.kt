@@ -14,6 +14,8 @@ object Ingredients {
     internal val FENCE = Regex("^\\s*(```|~~~)")
     internal val MARKER = Regex("^\\s*(?:>\\s*)*(?:(?:[-*+•]|\\d+[.)])(?:\\s+|$))?(?:\\[[ xX]?]\\s*|[☐☑☒]\\s*)?")
     private val LISTED = Regex("^\\s*(?:>\\s*)*(?:[-*+•]|\\d+[.)])\\s+.*|^\\s*[☐☑☒].*")
+    /** "For 4 people" alone on its line, as [Templates.recipe] writes it. */
+    private val FOR_PEOPLE = Regex("(?i)^[^\\p{L}\\d]*(?:pour|for)\\s+\\d{1,3}\\s+(?:personnes?|people|persons?)[^\\p{L}\\d]*$")
     private val RULE = Regex("^\\s*\\|?[\\s:|-]*-[\\s:|-]*$")
 
     /** A recipe is a note with an "Ingredients" heading, even with nothing under it yet: no mark to set, none to lose. */
@@ -83,7 +85,7 @@ object Ingredients {
                 else -> continue
             }
             // "For the dough:" announces, it is not bought.
-            if (said(value) && !value.endsWith(':')) out.add(IndexedValue(section[i].index, value))
+            if (said(value) && !value.endsWith(':') && !FOR_PEOPLE.matches(value)) out.add(IndexedValue(section[i].index, value))
         }
         return out
     }

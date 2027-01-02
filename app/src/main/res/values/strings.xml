@@ -261,7 +261,7 @@
     <string name="recipe_add">Add an ingredient</string>
     <string name="recipe_remove">Remove this ingredient</string>
     <string name="recipe_ask_steps">And the recipe?</string>
-    <string name="recipe_steps_hint">Preparation, cooking, tips…</string>
+    <string name="recipe_steps_hint">One step per line: they are numbered for you.</string>
     <string name="recipe_save">Save</string>
     <string name="recipe_leave">Leave without saving this recipe?</string>
     <string name="recipe_leave_yes">Leave</string>
