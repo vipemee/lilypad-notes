@@ -175,6 +175,6 @@ For 0.1.0-beta20, with the same in 0.3.0-beta2 of the program for the computer (
 - [ ] Released, and confirmed on a phone (owner test lp95)
 
 ## 28. A new recipe looks like the reformatted ones (owner, 2027-01-01)
-For the next beta, with the same in LilyPad Notes Desktop (its LB-29).
+For 0.1.0-beta21, with the same in 0.3.0-beta3 of LilyPad Notes Desktop (its LB-29).
 - [x] P1 Signs in the title, the headings and the line of the people, which goes under "Ingredients"; steps numbered
 - [ ] Released, and confirmed on a phone (owner test lp96)
